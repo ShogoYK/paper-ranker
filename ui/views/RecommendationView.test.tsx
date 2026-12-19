@@ -77,3 +77,11 @@ test("an empty queue says so while other sections remain", async () => {
   expect(await screen.findByText("A fila está vazia.")).toBeInTheDocument();
   expect(screen.getByRole("region", { name: "Conhecimento extra" })).toBeInTheDocument();
 });
+
+test("notes appear on the card, and a task without notes shows none", async () => {
+  renderApp({ snapshot: monday });
+  await screen.findByRole("region", { name: "Próxima" });
+  const artigo = within(queueItems()[0]);
+  expect(artigo.getByLabelText("Notas")).toHaveTextContent(/^Ler com o caderno ao lado$/);
+  expect(within(queueItems()[2]).queryByLabelText("Notas")).not.toBeInTheDocument();
+});

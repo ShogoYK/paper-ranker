@@ -30,6 +30,11 @@ export function TaskAttributes({ ranked }: { ranked: RankedTask }) {
           <span key={detail}>{detail}</span>
         ))}
       </div>
+      {task.notes.trim() !== "" && (
+        <p aria-label="Notas" className="text-sm whitespace-pre-line wrap-anywhere">
+          {task.notes}
+        </p>
+      )}
       {note && (
         <p className="text-xs text-muted-foreground">
           <span aria-hidden="true">* </span>

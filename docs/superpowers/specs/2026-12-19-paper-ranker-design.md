@@ -118,6 +118,7 @@ Uma janela, em português (pt-BR), com **duas visões de mesmo peso**, alternada
 
 - **Cartão "Próxima"** em destaque com a tarefa nº 1 e o botão Concluir.
 - **Etiquetas** de urgência, importância e extra sempre visíveis, com cor por nível. Valores herdados aparecem marcados.
+- **Notas** aparecem no cartão de cada tarefa, quando preenchidas (decidido pelo usuário em 2026-12-19). Na tabela da visão Tarefas, ficam no editor.
 - **Formulário** de criar/editar (painel ou modal) mostra título, urgência e importância em destaque e os campos opcionais logo abaixo; pré-requisitos são escolhidos numa lista com busca.
 ### Visão "Tarefas"
 
@@ -298,15 +299,6 @@ Lista única do que falta e não é item de entrega. Ao resolver um item, tire-o
 - **E5:** decidir a opção do desinstalador NSIS que apaga os dados do app, e testar o `.exe` num Windows sem VC++ Redistributable.
 - **Migração 2:** antes de criá-la, implementar a cópia de segurança do banco (regra em `.agents/persistence.md`).
 - **Conferir no app real:** títulos longos sem espaço quebram a linha (`wrap-anywhere`); o jsdom não mede layout.
-- **Decisões tomadas sem o usuário, para ele revisar:**
-  - E2: banco danificado fica intacto e o app só mostra a mensagem;
-  - E2: a cópia automática antes de migrar entra junto com a migração 2;
-  - E2: os dados ficam em `%LOCALAPPDATA%`;
-  - E3: notas aparecem só no editor (a seção 2 não as lista entre os atributos sempre visíveis);
-  - E3: "+ Nova tarefa" fica no cabeçalho, nas duas abas;
-  - E3: urgência e importância começam sem nada marcado;
-  - E3: concluídas ficam escondidas por padrão na tabela;
-  - E3: TanStack Table fixado na 8.
 
 ### Onde paramos
 - 2026-12-19: design escrito e revisado com o usuário (duas visões, status em andamento, sem campo Tipo). Próximo passo: aprovação do design e depois o plano de implementação.
@@ -331,7 +323,7 @@ Lista única do que falta e não é item de entrega. Ao resolver um item, tire-o
     - duas instâncias podiam sobrescrever edições uma da outra; agora há instância única;
     - o banco ficava na pasta Roaming; agora fica na Local;
     - a mensagem de banco danificado prometia um backup que ainda não existe.
-  - Decisões tomadas sem o usuário e pendências: em "Pendências abertas".
+  - Decisões tomadas sem o usuário: revisadas na entrada "Decisões revisadas com o usuário". Pendências: em "Pendências abertas".
   - **Próximo passo:** plano da E3 (interface).
 - 2026-12-19: **E3 concluído.**
   - Evidência:
@@ -349,7 +341,7 @@ Lista única do que falta e não é item de entrega. Ao resolver um item, tire-o
   - O revisor frio achou dois problemas, corrigidos com teste RED→GREEN:
     - a tabela não mostrava pré-requisitos;
     - um prazo digitado pela metade era apagado sem aviso.
-  - Decisões tomadas sem o usuário e pendências: em "Pendências abertas". Os menores adiados foram resolvidos no checkup seguinte.
+  - Decisões tomadas sem o usuário: revisadas na entrada "Decisões revisadas com o usuário". Pendências: em "Pendências abertas". Os menores adiados foram resolvidos no checkup seguinte.
   - O banco de dados real da E2 foi devolvido; o da verificação ficou ao lado, como `paper-ranker.db.e3-verificacao`.
   - **Próximo passo:** plano da E4 (backup).
 - 2026-12-19: **Checkup geral e correções.** Evidência: `npm run check` com exit 0 e zero avisos (108 testes Rust, 75 de UI); cada correção entrou com teste vermelho antes, e uma mutação no clique da linha derrubou o teste esperado.
@@ -368,3 +360,5 @@ Lista única do que falta e não é item de entrega. Ao resolver um item, tire-o
   - Organização: helpers de teste em `pr_core::testing` (feature `testing`), usados pelos três crates; o cenário de segunda-feira é montado num só lugar; níveis de urgência, importância e dificuldade vivem numa lista só na UI; pendências e decisões a revisar foram reunidas em "Pendências abertas".
   - O contrato do retrato ganhou `actions`; as fixtures foram regeradas e o diff é só esse campo.
   - **Próximo passo:** revisar com o usuário as decisões em "Pendências abertas" e escrever o plano da E4 (backup).
+- 2026-12-19: **Decisões revisadas com o usuário.** Aprovadas: banco danificado fica intacto e só mostra a mensagem; cópia antes de migrar junto com a migração 2; dados em `%LOCALAPPDATA%`; "+ Nova tarefa" no cabeçalho; urgência e importância começam sem nada marcado; concluídas escondidas por padrão na tabela; TanStack Table na 8. Mudada: as notas passam a aparecer no cartão de cada tarefa (seção 5). Evidência: `npm run check` com exit 0 e zero avisos (76 testes de UI), com teste vermelho antes da mudança.
+  - **Próximo passo:** plano da E4 (backup).

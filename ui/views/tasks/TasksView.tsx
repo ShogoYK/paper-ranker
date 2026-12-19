@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type MouseEvent } from "react";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { flexRender, getCoreRowModel, getSortedRowModel, useReactTable } from "@tanstack/react-table";
-import { allTasks, titleOf } from "@/api/snapshot";
+import { allTasks, prerequisiteLabelOf, titleOf } from "@/api/snapshot";
 import { useDialogs } from "@/dialogs/DialogsProvider";
 import { useLibrary } from "@/library/LibraryProvider";
 import { cn } from "@/lib/utils";
@@ -24,7 +24,13 @@ export function TasksView() {
     () => allTasks(snapshot).filter((ranked) => matchesFilters(ranked, view.filters, search)),
     [snapshot, view.filters, search],
   );
-  const columns = useMemo(() => taskColumns({ titleOf: titleOf(snapshot), onEdit: dialogs.edit, today: new Date() }), [snapshot, dialogs]);
+  const columns = useMemo(
+    () => taskColumns({ titleOf: titleOf(snapshot), prerequisiteLabel: prerequisiteLabelOf(snapshot), onEdit: dialogs.edit }),
+    [snapshot, dialogs],
+  );
+  const editUnlessButton = (event: MouseEvent<HTMLTableRowElement>, id: string) => {
+    if (!(event.target as Element).closest("button")) dialogs.edit(id);
+  };
 
   const table = useReactTable({
     data: rows,
@@ -81,7 +87,11 @@ export function TasksView() {
           </thead>
           <tbody>
             {table.getRowModel().rows.map((row) => (
-              <tr key={row.id} className={cn("border-b last:border-b-0", row.original.task.status === "done" && "text-muted-foreground")}>
+              <tr
+                key={row.id}
+                className={cn("cursor-pointer border-b last:border-b-0 hover:bg-muted/40", row.original.task.status === "done" && "text-muted-foreground")}
+                onClick={(event) => editUnlessButton(event, row.original.task.id)}
+              >
                 {row.getVisibleCells().map((cell) =>
                   cell.column.id === "title" ? (
                     <th key={cell.id} scope="row" className="px-3 py-2 text-left font-normal">

@@ -38,6 +38,10 @@ A usuária só instala o `.exe`. Ela não tem servidor de banco, SQLite instalad
 - **Arquivo danificado ou que não é SQLite:** dá `StoreError::NotADatabase` e o arquivo não é alterado. O app não renomeia nem recria o banco sozinho. A mensagem não promete um backup, porque ele só chega na E4.
 - **Em qualquer erro de abertura,** o app continua aberto. Cada comando devolve a mensagem em pt-BR e tenta abrir de novo (`Backend::run`).
 
+## Erros em pt-BR
+
+`StoreError` (`crates/pr-store/src/error.rs`) traduz os códigos do SQLite que a usuária pode encontrar: banco danificado, travado por outro programa (depois dos 5 s de `busy_timeout`), somente leitura e disco cheio. Outro código chega como "Erro no banco de dados:" seguido do detalhe do SQLite. Uma associação que aponta para tarefa inexistente vira `InvalidData` na leitura, nunca pânico.
+
 ## Uma instância só
 
 O `tauri-plugin-single-instance` faz com que abrir o app de novo só traga a janela que já está aberta para a frente. Sem isso, duas janelas com retratos diferentes poderiam sobrescrever as edições uma da outra, porque o `update_task` envia o rascunho inteiro.
@@ -48,10 +52,8 @@ O `tauri-plugin-single-instance` faz com que abrir o app de novo só traga a jan
 - Todos são `async`, para não travar a janela durante o `busy_timeout` de 5 s.
 - Todos devolvem `Result<Snapshot, String>`: o retrato completo, ou a mensagem em pt-BR.
 - Os argumentos chegam do JS em camelCase: `{ id }` e `{ draft: { title, urgency, importance, … } }`.
-- Os testes IPC (`src-tauri/tests/commands.rs`) invocam cada comando pelo `tauri::test`, com uma pasta temporária. Eles nunca tocam no `%APPDATA%` real.
+- Os testes IPC (`src-tauri/tests/commands.rs`) invocam cada comando pelo `tauri::test`, com uma pasta temporária. Eles nunca tocam na pasta de dados real.
 
-## Pendências registradas
+## Pendências
 
-- E4: com o banco danificado, a tela deve mostrar onde o arquivo está e oferecer começar do zero, guardando o arquivo danificado ao lado (renomeado, nunca apagado).
-
-- E5: decidir a opção do desinstalador NSIS que apaga os dados do app, e testar o `.exe` num Windows sem VC++ Redistributable.
+Ficam no spec, seção 13, "Pendências abertas".

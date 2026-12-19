@@ -1,5 +1,5 @@
-mod support;
-use support::*;
+use pr_core::testing::*;
+use pr_core::*;
 
 fn requiring(prerequisite: &Task, title: &str, urgency: u8, importance: u8, minute: i64) -> Task {
     make(TaskDraft { prerequisites: [prerequisite.id].into(), ..draft(title, urgency, importance) }, minute)

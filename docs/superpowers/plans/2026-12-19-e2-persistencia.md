@@ -1,5 +1,7 @@
 # E2: Persistência — Plano de implementação
 
+> **Executado.** Os checkboxes deste plano não foram mantidos durante a execução; o progresso real e a evidência ficam no spec, seção 13. O código atual pode ter divergido dos trechos daqui.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** As tarefas ficam guardadas num arquivo SQLite na pasta de dados do app. O Tauri expõe os comandos de CRUD, de status e de fila. Cada comando devolve o retrato completo, e nenhum comando perde dados quando falha.

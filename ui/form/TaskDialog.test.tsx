@@ -1,6 +1,6 @@
 import { screen, within } from "@testing-library/react";
 import { renderApp } from "@/test/renderApp";
-import { idOf, monday } from "@/test/fixtures";
+import { idOf, monday, mondayNextDone } from "@/test/fixtures";
 import type { Snapshot } from "@/api/types";
 import type { Handlers } from "@/test/ipc";
 
@@ -115,14 +115,14 @@ test("the task being edited is not offered as its own prerequisite and done task
 test("a refused save keeps the form and shows the core message", async () => {
   const { user } = await openApp({
     update_task: () => {
-      throw "Dependência circular entre Artigo 1 e Artigo paralelo 1.";
+      throw "Esses pré-requisitos criariam uma dependência circular.";
     },
   });
   await user.click(screen.getByRole("button", { name: "Editar “Artigo paralelo 1”" }));
   await user.clear(dialog().getByLabelText("Título"));
   await user.type(dialog().getByLabelText("Título"), "Artigo paralelo revisado");
   await user.click(dialog().getByRole("button", { name: "Salvar" }));
-  expect(await dialog().findByRole("alert")).toHaveTextContent("Dependência circular entre Artigo 1 e Artigo paralelo 1.");
+  expect(await dialog().findByRole("alert")).toHaveTextContent("Esses pré-requisitos criariam uma dependência circular.");
   expect(dialog().getByLabelText("Título")).toHaveValue("Artigo paralelo revisado");
   const next = screen.getByRole("region", { name: "Próxima", hidden: true });
   expect(within(next).getByRole("heading", { name: "Artigo paralelo 1", hidden: true })).toBeInTheDocument();
@@ -170,4 +170,38 @@ test("a half-typed deadline keeps the dialog open instead of erasing the deadlin
   await user.click(dialog().getByRole("button", { name: "Salvar" }));
   expect(deadline).toHaveAccessibleDescription("Use uma data completa, com ano de 4 dígitos.");
   expect(calls.some((c) => c.cmd === "update_task")).toBe(false);
+});
+
+test("cancelling a delete from the editor goes back to the edit in progress", async () => {
+  const { user, calls } = await openApp({ delete_task: () => monday });
+  await user.click(screen.getByRole("button", { name: "Editar “Assunto X”" }));
+  await user.clear(dialog().getByLabelText("Título"));
+  await user.type(dialog().getByLabelText("Título"), "Assunto X revisado");
+  await user.click(dialog().getByRole("button", { name: "Excluir" }));
+  await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Cancelar" }));
+  expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  expect(dialog().getByLabelText("Título")).toHaveValue("Assunto X revisado");
+
+  await user.click(dialog().getByRole("button", { name: "Excluir" }));
+  await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Excluir" }));
+  expect(calls).toContainEqual({ cmd: "delete_task", args: { id: idOf(monday, "Assunto X") } });
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+});
+
+test("a done prerequisite is marked in the editor", async () => {
+  const { user } = await openApp({}, mondayNextDone);
+  await user.click(screen.getByRole("button", { name: "Editar “Artigo 1”" }));
+  expect(dialog().getByText("Artigo paralelo 1 (concluída)")).toBeInTheDocument();
+});
+
+test("clicking anywhere on a table row opens its editor, but its buttons do their own action", async () => {
+  const { user, calls } = renderApp({ snapshot: monday, handlers: { complete_task: () => monday } });
+  await user.click(await screen.findByRole("tab", { name: "Tarefas" }));
+  const row = within(screen.getByRole("table")).getByRole("rowheader", { name: "Assunto Y" }).closest("tr") as HTMLElement;
+  await user.click(within(row).getByRole("button", { name: "Concluir “Assunto Y”" }));
+  expect(calls.map((c) => c.cmd)).toContain("complete_task");
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  await user.click(within(row).getByText("~1h"));
+  expect(await screen.findByRole("dialog", { name: "Editar tarefa" })).toBeInTheDocument();
+  expect(dialog().getByLabelText("Título")).toHaveValue("Assunto Y");
 });

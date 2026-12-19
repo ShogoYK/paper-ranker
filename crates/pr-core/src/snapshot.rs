@@ -7,6 +7,7 @@ use crate::estimate::estimated_minutes;
 use crate::graph::{dependents_of, reachable_dependents};
 use crate::inherit::{effective_attributes, Effective};
 use crate::rank::{order_with_prerequisites_first, sort_by_criteria, Criterion, DEFAULT_CRITERIA, EXTRAS_CRITERIA};
+use crate::status::Action;
 use crate::task::{Status, Task, TaskId};
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -16,6 +17,7 @@ pub struct RankedTask {
     pub effective: Effective,
     pub estimated_minutes: Option<u32>,
     pub queue_position: Option<u32>,
+    pub actions: Vec<Action>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
@@ -41,6 +43,7 @@ pub fn snapshot_with(tasks: &[Task], criteria: &[Criterion]) -> Snapshot {
             effective: effective[&task.id],
             estimated_minutes: estimated_minutes(task),
             queue_position: None,
+            actions: task.available_actions(),
         };
         let section = match task.status {
             Status::InProgress => &mut sections.in_progress,

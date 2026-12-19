@@ -1,19 +1,8 @@
-mod support;
-
 use std::path::PathBuf;
 
-use chrono::NaiveDate;
 use serde_json::Value;
-use support::*;
-use uuid::Uuid;
-
-fn fixed(n: u128, draft: TaskDraft) -> Task {
-    Task::create(draft, TaskId(Uuid::from_u128(0x101 + n)), at(n as i64)).unwrap()
-}
-
-fn day(text: &str) -> Option<NaiveDate> {
-    Some(text.parse().unwrap())
-}
+use pr_core::testing::*;
+use pr_core::*;
 
 struct Monday {
     tasks: Vec<Task>,
@@ -21,25 +10,14 @@ struct Monday {
 
 impl Monday {
     fn new() -> Self {
-        let paralelo = fixed(0, TaskDraft { pages: Some(8), ..draft("Artigo paralelo 1", 1, 3) });
-        let artigo = fixed(
-            1,
-            TaskDraft {
-                deadline: day("2026-12-25"),
-                pages: Some(30),
-                difficulty: Some(3),
-                notes: "Ler com o caderno ao lado".to_string(),
-                prerequisites: [paralelo.id].into(),
-                ..draft("Artigo 1", 5, 4)
-            },
-        );
-        let relatorio = fixed(2, TaskDraft { deadline: day("2026-12-30"), ..draft("Relatório mensal", 3, 5) });
-        let assunto_x = fixed(3, draft("Assunto X", 1, 5));
-        let assunto_y = fixed(4, TaskDraft { minutes: Some(60), ..draft("Assunto Y", 1, 4) });
+        let mut tasks = monday();
         let foucault = fixed(5, TaskDraft { pages: Some(12), difficulty: Some(3), ..extra("Curiosidade Foucault", 1, 3) });
         let mut fichamento = fixed(6, draft("Fichamento antigo", 1, 2));
         fichamento.complete(at(50)).unwrap();
-        Self { tasks: vec![paralelo, artigo, relatorio, assunto_x, assunto_y, foucault, fichamento] }
+        tasks.extend([foucault, fichamento]);
+        Self { tasks }
+            .with("Artigo 1", |t| t.notes = "Ler com o caderno ao lado".to_string())
+            .with("Assunto Y", |t| t.minutes = Some(60))
     }
 
     fn with(mut self, title: &str, change: impl FnOnce(&mut Task)) -> Self {

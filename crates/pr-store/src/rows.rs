@@ -59,11 +59,14 @@ pub(crate) fn read_tasks(conn: &Connection) -> Result<Vec<Task>, StoreError> {
     let raw: Vec<RawTask> = statement.query_map([], RawTask::from_row)?.collect::<Result<_, _>>()?;
     let mut tasks = raw.into_iter().map(RawTask::into_task).collect::<Result<Vec<_>, _>>()?;
     let index: HashMap<TaskId, usize> = tasks.iter().enumerate().map(|(i, t)| (t.id, i)).collect();
+    let owner = |task_id: Uuid| {
+        index.get(&TaskId(task_id)).copied().ok_or_else(|| StoreError::InvalidData(format!("associação aponta para a tarefa inexistente {task_id}")))
+    };
     for (task_id, tag_id) in pairs(conn, "SELECT task_id, tag_id FROM task_tags")? {
-        tasks[index[&TaskId(task_id)]].tags.insert(TagId(tag_id));
+        tasks[owner(task_id)?].tags.insert(TagId(tag_id));
     }
     for (task_id, prerequisite_id) in pairs(conn, "SELECT task_id, prerequisite_id FROM task_prerequisites")? {
-        tasks[index[&TaskId(task_id)]].prerequisites.insert(TaskId(prerequisite_id));
+        tasks[owner(task_id)?].prerequisites.insert(TaskId(prerequisite_id));
     }
     Ok(tasks)
 }

@@ -5,7 +5,7 @@ import { DialogsProvider } from "@/dialogs/DialogsProvider";
 import { allTasks } from "@/api/snapshot";
 import type { Snapshot } from "@/api/types";
 import { mockCommands, type Handlers } from "@/test/ipc";
-import { idOf, monday, mondayRelatorioStarted } from "@/test/fixtures";
+import { idOf, monday, mondayNextDone, mondayRelatorioStarted } from "@/test/fixtures";
 import { TaskAttributes } from "./TaskAttributes";
 import { TaskActions } from "./TaskActions";
 
@@ -95,4 +95,9 @@ test("deleting a task without dependents does not mention prerequisites", async 
   const { user } = await renderBoard(monday);
   await user.click(screen.getByRole("button", { name: "Excluir “Assunto X”" }));
   expect(within(screen.getByRole("alertdialog")).queryByText(/pré-requisito/)).not.toBeInTheDocument();
+});
+
+test("a done prerequisite is marked as done", async () => {
+  await renderBoard(mondayNextDone);
+  expect(card("Artigo 1").getByText("pré-requisitos: Artigo paralelo 1 (concluída)")).toBeInTheDocument();
 });

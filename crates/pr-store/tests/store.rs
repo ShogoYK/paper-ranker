@@ -2,9 +2,10 @@ mod support;
 
 use chrono::{NaiveDate, TimeZone, Utc};
 use pr_core::{snapshot, Changes, Library, Status, Store, TagId, Task, TaskDraft, TaskId};
-use pr_store::SqliteStore;
+use pr_store::{SqliteStore, StoreError};
 use rusqlite::Connection;
-use support::*;
+use pr_core::testing::{at, draft, make};
+use support::db_path;
 
 fn upsert(store: &mut SqliteStore, tasks: Vec<Task>) {
     store.commit(Changes { upserts: tasks, deletes: vec![] }).unwrap();
@@ -102,7 +103,8 @@ fn failed_commit_writes_nothing() {
     let dir = tempfile::tempdir().unwrap();
     let mut store = SqliteStore::open(&db_path(&dir)).unwrap();
     let ok = make(draft("Válida", 1, 1), 0);
-    let bad = make(TaskDraft { tags: [TagId(uuid::Uuid::from_u128(99))].into(), ..draft("Tag inexistente", 1, 1) }, 1);
+    let mut bad = make(draft("Tag inexistente", 1, 1), 1);
+    bad.tags.insert(TagId(uuid::Uuid::from_u128(99)));
     assert!(store.commit(Changes { upserts: vec![ok, bad], deletes: vec![] }).is_err());
     assert!(store.load().unwrap().is_empty());
 }
@@ -169,4 +171,57 @@ fn v1_database_from_a_real_install_loads_exactly() {
     artigo.start().unwrap();
     let assunto = fixed("Assunto", TaskDraft { minutes: Some(45), ..draft("", 3, 5) }, 103, 2);
     assert_eq!(store.load().unwrap(), vec![base, artigo, assunto]);
+}
+
+#[test]
+fn an_association_to_a_missing_task_is_reported_instead_of_crashing() {
+    for insert in [
+        "INSERT INTO task_tags (task_id, tag_id) VALUES ('00000000-0000-0000-0000-0000000000ff', '00000000-0000-0000-0000-000000000001')",
+        "INSERT INTO task_prerequisites (task_id, prerequisite_id) VALUES ('00000000-0000-0000-0000-0000000000ff', '00000000-0000-0000-0000-0000000000fe')",
+    ] {
+        let dir = tempfile::tempdir().unwrap();
+        let store = SqliteStore::open(&db_path(&dir)).unwrap();
+        let damaging = Connection::open(db_path(&dir)).unwrap();
+        damaging.pragma_update(None, "foreign_keys", false).unwrap();
+        damaging.execute(insert, []).unwrap();
+        let err = store.load().unwrap_err();
+        assert!(matches!(err, StoreError::InvalidData(_)), "{err:?}");
+        assert!(err.to_string().starts_with("Dado inválido no banco"), "{err}");
+    }
+}
+
+#[test]
+fn a_database_held_by_another_program_explains_in_portuguese() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut store = SqliteStore::open(&db_path(&dir)).unwrap();
+    let other = Connection::open(db_path(&dir)).unwrap();
+    other.execute_batch("BEGIN EXCLUSIVE").unwrap();
+    let err = store.commit(Changes { upserts: vec![make(draft("A", 1, 1), 0)], deletes: vec![] }).unwrap_err();
+    assert!(matches!(err, StoreError::Locked), "{err:?}");
+    assert_eq!(err.to_string(), "Os dados do Paper Ranker estão em uso por outro programa. Feche esse programa e tente de novo.");
+}
+
+#[test]
+fn a_read_only_database_explains_in_portuguese() {
+    let dir = tempfile::tempdir().unwrap();
+    drop(SqliteStore::open(&db_path(&dir)).unwrap());
+    let set_read_only = |read_only| {
+        let mut permissions = std::fs::metadata(db_path(&dir)).unwrap().permissions();
+        permissions.set_readonly(read_only);
+        std::fs::set_permissions(db_path(&dir), permissions).unwrap();
+    };
+    set_read_only(true);
+    let result = SqliteStore::open(&db_path(&dir)).and_then(|mut store| store.commit(Changes { upserts: vec![make(draft("A", 1, 1), 0)], deletes: vec![] }));
+    set_read_only(false);
+    let err = result.unwrap_err();
+    assert!(matches!(err, StoreError::ReadOnly), "{err:?}");
+    assert_eq!(err.to_string(), "O Paper Ranker não tem permissão para gravar o arquivo de dados.");
+}
+
+#[test]
+fn a_full_disk_explains_in_portuguese() {
+    let full = rusqlite::Error::SqliteFailure(rusqlite::ffi::Error::new(rusqlite::ffi::SQLITE_FULL), None);
+    let err = StoreError::from(full);
+    assert!(matches!(err, StoreError::DiskFull), "{err:?}");
+    assert_eq!(err.to_string(), "O disco está cheio. Libere espaço e tente de novo.");
 }

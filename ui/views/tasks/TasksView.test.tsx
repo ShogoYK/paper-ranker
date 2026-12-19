@@ -1,7 +1,7 @@
 import { screen, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import { renderApp } from "@/test/renderApp";
-import { idOf, monday, mondayRelatorioStarted } from "@/test/fixtures";
+import { idOf, monday, mondayNextDone, mondayRelatorioStarted } from "@/test/fixtures";
 import type { Snapshot } from "@/api/types";
 import type { Handlers } from "@/test/ipc";
 
@@ -145,4 +145,10 @@ test("sorting and filters survive reopening", async () => {
   await openTasks();
   expect(table().getAllByRole("columnheader")[headerIndex("Prazo")]).toHaveAttribute("aria-sort", "ascending");
   expect(rowTitles()).toEqual(["Relatório mensal", "Assunto X"]);
+});
+
+test("a done prerequisite is marked in the table", async () => {
+  const { user } = await openTasks(mondayNextDone);
+  await toggle(user, /^Status/, "concluída");
+  expect(cell("Artigo 1", "Pré-requisitos")).toHaveTextContent(/^Artigo paralelo 1 \(concluída\)$/);
 });

@@ -7,6 +7,8 @@ mod snapshot;
 mod status;
 mod store;
 mod task;
+#[cfg(feature = "testing")]
+pub mod testing;
 
 pub use estimate::estimated_minutes;
 pub use graph::{validate_prerequisites, GraphError};

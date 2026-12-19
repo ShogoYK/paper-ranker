@@ -1,5 +1,5 @@
-mod support;
-use support::*;
+use pr_core::testing::*;
+use pr_core::*;
 
 fn create(draft: TaskDraft) -> Result<Task, ValidationError> {
     Task::create(draft, TaskId::new(), at(0))
@@ -90,4 +90,12 @@ fn task_serializes_in_camel_case() {
 fn validation_errors_explain_in_portuguese() {
     assert_eq!(ValidationError::EmptyTitle.to_string(), "O título não pode ficar vazio.");
     assert_eq!(ValidationError::InvalidUrgency(2).to_string(), "Urgência deve ser 1, 3 ou 5 (recebido 2).");
+}
+
+#[test]
+fn unknown_tag_is_rejected() {
+    let ghost = TagId(uuid::Uuid::from_u128(99));
+    let result = create(TaskDraft { tags: [TagId::EXTRA, ghost].into(), ..draft("t", 1, 1) });
+    assert_eq!(result.unwrap_err(), ValidationError::UnknownTag(ghost));
+    assert_eq!(ValidationError::UnknownTag(ghost).to_string(), "Uma das etiquetas escolhidas não existe.");
 }

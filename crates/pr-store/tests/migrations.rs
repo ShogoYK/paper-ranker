@@ -1,12 +1,9 @@
-use std::path::PathBuf;
+mod support;
 
 use pr_core::TagId;
 use pr_store::{SqliteStore, StoreError, SCHEMA_VERSION};
 use rusqlite::Connection;
-
-fn db_path(dir: &tempfile::TempDir) -> PathBuf {
-    dir.path().join("paper-ranker.db")
-}
+use support::db_path;
 
 #[test]
 fn new_database_is_created_at_the_current_version() {

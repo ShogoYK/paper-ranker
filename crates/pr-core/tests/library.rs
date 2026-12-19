@@ -1,6 +1,5 @@
-mod support;
-use support::store::{MemoryError, MemoryStore};
-use support::*;
+use pr_core::testing::*;
+use pr_core::*;
 
 fn library() -> (Library<MemoryStore>, MemoryStore) {
     let store = MemoryStore::default();
@@ -116,4 +115,15 @@ fn library_errors_explain_in_portuguese() {
     assert_eq!(LibraryError::<MemoryError>::NotFound(TaskId::new()).to_string(), "Essa tarefa não existe mais.");
     assert_eq!(LibraryError::<MemoryError>::Validation(ValidationError::EmptyTitle).to_string(), "O título não pode ficar vazio.");
     assert_eq!(LibraryError::Storage(MemoryError).to_string(), "Não foi possível acessar os dados: falha simulada");
+}
+
+#[test]
+fn a_save_whose_reload_fails_says_the_change_was_kept() {
+    let (mut lib, store) = library();
+    store.state.borrow_mut().fail_loads_after_next_commit = true;
+    let err = lib.create(draft("Nova", 1, 1), at(0)).unwrap_err();
+    assert!(matches!(err, LibraryError::SavedButNotReloaded(MemoryError)));
+    assert_eq!(err.to_string(), "A alteração foi gravada, mas não foi possível recarregar os dados: falha simulada");
+    store.heal();
+    assert_eq!(titles(&lib.snapshot().unwrap().queue), ["Nova"]);
 }

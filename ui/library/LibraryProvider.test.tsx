@@ -26,8 +26,8 @@ function Probe({ draft }: { draft?: TaskDraft }) {
       <button onClick={() => void library.start(paralelo)}>começar</button>
       <button
         onClick={async () => {
-          const message = await library.save(null, draft!);
-          screen.getByTestId("save-result").textContent = message ?? "salvo";
+          const outcome = await library.save(null, draft!);
+          screen.getByTestId("save-result").textContent = outcome.kind === "failed" ? outcome.message : outcome.kind;
         }}
       >
         salvar
@@ -74,7 +74,7 @@ test("a failed action shows the core message and keeps the snapshot", async () =
   mockCommands({
     get_snapshot: () => monday,
     start_task: () => {
-      throw "A tarefa já está em andamento.";
+      throw "Não é possível começar uma tarefa em andamento.";
     },
   });
   const user = userEvent.setup();
@@ -84,7 +84,7 @@ test("a failed action shows the core message and keeps the snapshot", async () =
     </LibraryProvider>,
   );
   await user.click(await screen.findByRole("button", { name: "começar" }));
-  expect(await screen.findByText("Erro: A tarefa já está em andamento.")).toBeInTheDocument();
+  expect(await screen.findByText("Erro: Não é possível começar uma tarefa em andamento.")).toBeInTheDocument();
   expect(screen.getByText("Próxima: Artigo paralelo 1")).toBeInTheDocument();
 });
 
@@ -104,4 +104,23 @@ test("save returns the core message instead of setting the banner", async () => 
   await user.click(await screen.findByRole("button", { name: "salvar" }));
   expect(await screen.findByText("O título não pode ficar vazio.")).toBeInTheDocument();
   expect(screen.getByText("Erro: nenhum")).toBeInTheDocument();
+});
+
+test("a save ignored while another action runs is not reported as saved", async () => {
+  let finish: (s: typeof mondayNextDone) => void = () => {};
+  const { calls } = mockCommands({
+    get_snapshot: () => monday,
+    complete_task: () => new Promise((resolve) => (finish = resolve)),
+  });
+  const user = userEvent.setup();
+  render(
+    <LibraryProvider>
+      <Probe draft={draft} />
+    </LibraryProvider>,
+  );
+  await user.click(await screen.findByRole("button", { name: "concluir duas vezes" }));
+  await user.click(screen.getByRole("button", { name: "salvar" }));
+  expect(await screen.findByText("ignored")).toBeInTheDocument();
+  expect(calls.some((c) => c.cmd === "create_task")).toBe(false);
+  await act(async () => finish(mondayNextDone));
 });

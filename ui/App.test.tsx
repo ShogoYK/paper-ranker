@@ -18,7 +18,8 @@ test("a failed first load explains and retries", async () => {
   let broken = true;
   const { calls } = mockCommands({
     get_snapshot: () => {
-      if (broken) throw "O arquivo de dados do Paper Ranker está danificado ou não é um arquivo de dados.";
+      if (broken)
+        throw "Não foi possível abrir os dados do Paper Ranker: O arquivo de dados do Paper Ranker está danificado ou não é um arquivo de dados. Ele não foi alterado. Feche o app e peça ajuda antes de continuar, para não perder os dados.";
       return monday;
     },
   });
@@ -37,13 +38,13 @@ test("a failed action shows its message in a dismissable alert", async () => {
     snapshot: monday,
     handlers: {
       start_task: () => {
-        throw "A tarefa já está em andamento.";
+        throw "Não é possível começar uma tarefa em andamento.";
       },
     },
   });
   await screen.findByRole("tab", { name: "Recomendação" });
   await user.click(screen.getByRole("button", { name: "Começar “Artigo paralelo 1”" }));
-  expect(await screen.findByRole("alert")).toHaveTextContent("A tarefa já está em andamento.");
+  expect(await screen.findByRole("alert")).toHaveTextContent("Não é possível começar uma tarefa em andamento.");
   await user.click(screen.getByRole("button", { name: "Fechar" }));
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 });

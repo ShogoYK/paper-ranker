@@ -1,18 +1,14 @@
 use std::sync::{Mutex, PoisonError};
 
 use chrono::Utc;
-use pr_core::{Library, LibraryError, Snapshot, TaskDraft, TaskId};
-use pr_store::{SqliteStore, StoreError};
+use pr_core::{Snapshot, TaskDraft, TaskId};
 use tauri::State;
 
-use crate::backend::Backend;
+use crate::backend::{AppLibrary, Backend, Outcome};
 
 type Shared<'a> = State<'a, Mutex<Backend>>;
 
-fn run(
-    state: &Shared<'_>,
-    command: impl FnOnce(&mut Library<SqliteStore>) -> Result<Snapshot, LibraryError<StoreError>>,
-) -> Result<Snapshot, String> {
+fn run(state: &Shared<'_>, command: impl FnOnce(&mut AppLibrary) -> Outcome) -> Result<Snapshot, String> {
     state.lock().unwrap_or_else(PoisonError::into_inner).run(command)
 }
 

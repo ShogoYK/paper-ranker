@@ -15,6 +15,7 @@ pub enum LibraryError<E> {
     Graph(GraphError),
     NotFound(TaskId),
     Storage(E),
+    SavedButNotReloaded(E),
 }
 
 impl<E> From<ValidationError> for LibraryError<E> {
@@ -107,7 +108,8 @@ impl<S: Store> Library<S> {
 
     fn save(&mut self, changes: Changes) -> Outcome<S> {
         self.store.commit(changes).map_err(LibraryError::Storage)?;
-        self.snapshot()
+        let saved = self.store.load().map_err(LibraryError::SavedButNotReloaded)?;
+        Ok(snapshot(&saved))
     }
 
     fn load(&self) -> Result<Vec<Task>, LibraryError<S::Error>> {
@@ -127,6 +129,7 @@ impl<E: fmt::Display> fmt::Display for LibraryError<E> {
             Self::Graph(e) => e.fmt(f),
             Self::NotFound(_) => write!(f, "Essa tarefa não existe mais."),
             Self::Storage(e) => write!(f, "Não foi possível acessar os dados: {e}"),
+            Self::SavedButNotReloaded(e) => write!(f, "A alteração foi gravada, mas não foi possível recarregar os dados: {e}"),
         }
     }
 }

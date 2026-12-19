@@ -1,5 +1,5 @@
-mod support;
-use support::*;
+use pr_core::testing::*;
+use pr_core::*;
 
 #[test]
 fn self_reference_is_rejected() {

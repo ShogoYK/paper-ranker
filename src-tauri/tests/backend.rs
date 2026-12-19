@@ -1,10 +1,6 @@
 use chrono::Utc;
 use paper_ranker_lib::backend::Backend;
-use pr_core::TaskDraft;
-
-fn draft(title: &str, urgency: u8, importance: u8) -> TaskDraft {
-    TaskDraft { title: title.to_string(), urgency, importance, ..TaskDraft::default() }
-}
+use pr_core::testing::draft;
 
 #[test]
 fn missing_data_folder_is_created_on_first_run() {

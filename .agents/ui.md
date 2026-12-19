@@ -4,15 +4,15 @@ React 19 + TypeScript + Vite, Tailwind 4 e componentes shadcn/ui (Radix + cmdk) 
 
 ## A regra
 
-A UI só exibe o `Snapshot` que os comandos devolvem. Fila, posição (`queuePosition`), valores efetivos, origem da herança, estimativa e em qual seção cada tarefa está vêm do core. A UI formata (tempo, prazo), filtra e ordena **a tabela** pela coluna escolhida, e mais nada. Validação também é do core: a UI só converte texto em número ou data (`ui/form/draft.ts`) e mostra a mensagem que o comando devolveu.
+A UI só exibe o `Snapshot` que os comandos devolvem. Fila, posição (`queuePosition`), valores efetivos, origem da herança, estimativa, em qual seção cada tarefa está e quais ações de status ela permite (`actions`) vêm do core. A UI formata (tempo, prazo), filtra e ordena **a tabela** pela coluna escolhida, e mais nada. Validação também é do core: a UI só converte texto em número ou data (`ui/form/draft.ts`), recusando o que não cabe no tipo do contrato (número acima de u32, ano com mais de 4 dígitos), e mostra a mensagem que o comando devolveu. Os níveis de urgência, importância e dificuldade ficam numa lista só, em `api/types.ts`.
 
 ## Pastas
 
 | Pasta | O que tem |
 |---|---|
-| `api/` | Tipos do contrato (`types.ts`), um wrapper de `invoke` por comando (`commands.ts`), leituras do retrato (`snapshot.ts`) |
-| `library/` | `LibraryProvider` e `useLibrary`: o retrato atual, carregamento, erro e ações. Uma ação por vez; as outras são ignoradas enquanto `busy` |
-| `dialogs/` | `DialogsProvider` e `useDialogs`: qual diálogo está aberto (criar, editar, confirmar exclusão) |
+| `api/` | Tipos do contrato e níveis (`types.ts`), um wrapper de `invoke` por comando (`commands.ts`), leituras do retrato (`snapshot.ts`: `isExtra`, títulos, rótulo de pré-requisito concluído) |
+| `library/` | `LibraryProvider` e `useLibrary`: o retrato atual, carregamento, erro e ações. Uma ação por vez; as outras são ignoradas enquanto `busy`, e `save` devolve `done`, `ignored` ou `failed`, para o formulário só fechar quando gravou |
+| `dialogs/` | `DialogsProvider` e `useDialogs`: qual diálogo está aberto (criar, editar, confirmar exclusão). Excluir a partir do editor abre a confirmação por cima dele, e Cancelar volta à edição intacta |
 | `components/` | Etiquetas, atributos, ações e confirmação de exclusão, comuns às duas visões; `ui/` são os componentes shadcn |
 | `views/` | Visão Recomendação e visão Tarefas (`tasks/`: colunas, filtros, estado salvo) |
 | `form/` | Formulário, conversão do rascunho e seletor de pré-requisitos |
@@ -43,7 +43,7 @@ A visão Tarefas guarda a ordenação e os filtros em `localStorage`, na chave `
 ## Testes
 
 - Ficam ao lado do componente, como `*.test.tsx`, e consultam a tela por papel e texto.
-- `renderApp({ snapshot, handlers })` monta o app com `mockIPC`. Cada handler devolve uma fixture ou lança a mensagem do core, e `calls` registra cada comando com os argumentos.
+- `renderApp({ snapshot, handlers })` monta o app com `mockIPC`. Cada handler devolve uma fixture ou lança uma mensagem que o core realmente produz (copie do `Display` do erro no Rust), e `calls` registra cada comando com os argumentos.
 - `setupTests.ts` traz os polyfills que o Radix e o cmdk exigem no jsdom (`ResizeObserver`, `scrollIntoView`, pointer capture). Ele também fixa a data em 21/12/2026 (só `Date` é falso; os timers são reais) e limpa os mocks e o `localStorage` depois de cada teste.
 - Um diálogo modal deixa o resto da página `aria-hidden`. Para consultar a página por trás dele, use `{ hidden: true }`.
 

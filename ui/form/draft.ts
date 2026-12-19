@@ -1,4 +1,5 @@
 import { EXTRA_TAG_ID, type Task, type TaskDraft, type TaskId } from "@/api/types";
+import { isExtra } from "@/api/snapshot";
 
 export interface FormValues {
   title: string;
@@ -17,6 +18,7 @@ export interface FormValues {
 export type DraftResult = { draft: TaskDraft } | { field: keyof FormValues; message: string };
 
 const NOT_A_WHOLE_NUMBER = "Use um número inteiro, sem vírgula.";
+const LARGEST_STORED_NUMBER = 4_294_967_295;
 
 export function emptyForm(): FormValues {
   return {
@@ -41,7 +43,7 @@ export function formFromTask(task: Task): FormValues {
     title: task.title,
     urgency: String(task.urgency),
     importance: String(task.importance),
-    extra: task.tags.includes(EXTRA_TAG_ID),
+    extra: isExtra(task),
     otherTags: task.tags.filter((tag) => tag !== EXTRA_TAG_ID),
     pages: textOf(task.pages),
     difficulty: textOf(task.difficulty),
@@ -63,7 +65,9 @@ function wholeNumber(values: FormValues, field: "pages" | "minutes" | "difficult
   const text = values[field].trim();
   if (text === "") return null;
   if (!/^\d+$/.test(text)) throw new FieldError(field, NOT_A_WHOLE_NUMBER);
-  return Number(text);
+  const value = Number(text);
+  if (value > LARGEST_STORED_NUMBER) throw new FieldError(field, "Número grande demais.");
+  return value;
 }
 
 function calendarDate(values: FormValues, dateFieldIncomplete: boolean): string | null {

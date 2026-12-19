@@ -1,10 +1,12 @@
 use std::fmt;
 
 use chrono::{DateTime, Utc};
+use serde::Serialize;
 
 use crate::task::{Status, Task};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub enum Action {
     Start,
     Pause,
@@ -18,35 +20,52 @@ pub struct TransitionError {
     pub action: Action,
 }
 
+impl Action {
+    pub const ALL: [Action; 4] = [Action::Start, Action::Pause, Action::Complete, Action::Reopen];
+
+    fn allowed_from(self) -> &'static [Status] {
+        match self {
+            Self::Start => &[Status::Pending],
+            Self::Pause => &[Status::InProgress],
+            Self::Complete => &[Status::Pending, Status::InProgress],
+            Self::Reopen => &[Status::Done],
+        }
+    }
+}
+
 impl Task {
+    pub fn available_actions(&self) -> Vec<Action> {
+        Action::ALL.into_iter().filter(|action| action.allowed_from().contains(&self.status)).collect()
+    }
+
     pub fn start(&mut self) -> Result<(), TransitionError> {
-        self.require(Action::Start, &[Status::Pending])?;
+        self.require(Action::Start)?;
         self.status = Status::InProgress;
         Ok(())
     }
 
     pub fn pause(&mut self) -> Result<(), TransitionError> {
-        self.require(Action::Pause, &[Status::InProgress])?;
+        self.require(Action::Pause)?;
         self.status = Status::Pending;
         Ok(())
     }
 
     pub fn complete(&mut self, now: DateTime<Utc>) -> Result<(), TransitionError> {
-        self.require(Action::Complete, &[Status::Pending, Status::InProgress])?;
+        self.require(Action::Complete)?;
         self.status = Status::Done;
         self.completed_at = Some(now);
         Ok(())
     }
 
     pub fn reopen(&mut self) -> Result<(), TransitionError> {
-        self.require(Action::Reopen, &[Status::Done])?;
+        self.require(Action::Reopen)?;
         self.status = Status::Pending;
         self.completed_at = None;
         Ok(())
     }
 
-    fn require(&self, action: Action, allowed: &[Status]) -> Result<(), TransitionError> {
-        if allowed.contains(&self.status) {
+    fn require(&self, action: Action) -> Result<(), TransitionError> {
+        if action.allowed_from().contains(&self.status) {
             Ok(())
         } else {
             Err(TransitionError { from: self.status, action })

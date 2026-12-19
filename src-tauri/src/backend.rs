@@ -5,9 +5,12 @@ use pr_store::{SqliteStore, StoreError};
 
 pub const DATABASE_FILE: &str = "paper-ranker.db";
 
+pub type AppLibrary = Library<SqliteStore>;
+pub type Outcome = Result<Snapshot, LibraryError<StoreError>>;
+
 pub struct Backend {
     data_dir: Option<PathBuf>,
-    library: Result<Library<SqliteStore>, String>,
+    library: Result<AppLibrary, String>,
 }
 
 impl Backend {
@@ -19,10 +22,7 @@ impl Backend {
         Backend { data_dir: None, library: Err(message) }
     }
 
-    pub fn run(
-        &mut self,
-        command: impl FnOnce(&mut Library<SqliteStore>) -> Result<Snapshot, LibraryError<StoreError>>,
-    ) -> Result<Snapshot, String> {
+    pub fn run(&mut self, command: impl FnOnce(&mut AppLibrary) -> Outcome) -> Result<Snapshot, String> {
         if let (Err(_), Some(data_dir)) = (&self.library, &self.data_dir) {
             self.library = connect(data_dir);
         }
@@ -33,7 +33,7 @@ impl Backend {
     }
 }
 
-fn connect(data_dir: &Path) -> Result<Library<SqliteStore>, String> {
+fn connect(data_dir: &Path) -> Result<AppLibrary, String> {
     std::fs::create_dir_all(data_dir)
         .map_err(|e| e.to_string())
         .and_then(|()| SqliteStore::open(&data_dir.join(DATABASE_FILE)).map_err(|e| e.to_string()))

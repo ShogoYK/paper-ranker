@@ -1,5 +1,13 @@
 export type TaskId = string;
 export type Status = "pending" | "inProgress" | "done";
+export type Action = "start" | "pause" | "complete" | "reopen";
+
+export const URGENCY_LEVELS = [1, 3, 5] as const;
+export const IMPORTANCE_LEVELS = [1, 2, 3, 4, 5] as const;
+export const DIFFICULTY_LEVELS = [1, 2, 3] as const;
+export type UrgencyLevel = (typeof URGENCY_LEVELS)[number];
+export type ImportanceLevel = (typeof IMPORTANCE_LEVELS)[number];
+export type DifficultyLevel = (typeof DIFFICULTY_LEVELS)[number];
 
 export interface Task {
   id: TaskId;
@@ -30,6 +38,7 @@ export interface RankedTask {
   effective: Effective;
   estimatedMinutes: number | null;
   queuePosition: number | null;
+  actions: Action[];
 }
 
 export interface Snapshot {

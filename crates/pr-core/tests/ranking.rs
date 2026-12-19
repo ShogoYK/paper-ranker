@@ -1,6 +1,6 @@
-mod support;
 use chrono::NaiveDate;
-use support::*;
+use pr_core::testing::*;
+use pr_core::*;
 
 fn queue(tasks: &[Task]) -> Vec<String> {
     titles(&snapshot(tasks).queue).into_iter().map(String::from).collect()

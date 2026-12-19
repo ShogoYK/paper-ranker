@@ -2,16 +2,17 @@ import type { ColumnDef } from "@tanstack/react-table";
 import type { RankedTask, Status, TaskId } from "@/api/types";
 import { ExtraBadge, ImportanceBadge, UrgencyBadge } from "@/components/Badges";
 import { TaskActions } from "@/components/TaskActions";
+import { isExtra } from "@/api/snapshot";
 import { formatDeadline, formatMinutes } from "@/format";
-import { isExtra, STATUS_LABELS } from "./filters";
+import { STATUS_LABELS } from "./filters";
 import type { ColumnId } from "./viewState";
 
 const STATUS_ORDER: Record<Status, number> = { inProgress: 0, pending: 1, done: 2 };
 
 interface ColumnContext {
   titleOf: (id: TaskId) => string;
+  prerequisiteLabel: (id: TaskId) => string;
   onEdit: (id: TaskId) => void;
-  today: Date;
 }
 
 type Column = ColumnDef<RankedTask, unknown> & { id: ColumnId | "prerequisites" | "actions"; header: string };
@@ -21,7 +22,7 @@ function queueLabel(ranked: RankedTask): string {
   return ranked.queuePosition === null ? "—" : `${ranked.queuePosition}º`;
 }
 
-export function taskColumns({ titleOf, onEdit, today }: ColumnContext): Column[] {
+export function taskColumns({ titleOf, prerequisiteLabel, onEdit }: ColumnContext): Column[] {
   return [
     {
       id: "title",
@@ -29,7 +30,7 @@ export function taskColumns({ titleOf, onEdit, today }: ColumnContext): Column[]
       accessorFn: (r) => r.task.title,
       sortingFn: (a, b) => a.original.task.title.localeCompare(b.original.task.title, "pt-BR"),
       cell: ({ row }) => (
-        <button className="text-left font-title text-base hover:underline" onClick={() => onEdit(row.original.task.id)}>
+        <button className="text-left font-title text-base wrap-anywhere hover:underline" onClick={() => onEdit(row.original.task.id)}>
           {row.original.task.title}
         </button>
       ),
@@ -49,8 +50,8 @@ export function taskColumns({ titleOf, onEdit, today }: ColumnContext): Column[]
     {
       id: "extra",
       header: "Extra",
-      accessorFn: (r) => (isExtra(r) ? 1 : 0),
-      cell: ({ row }) => (isExtra(row.original) ? <ExtraBadge /> : null),
+      accessorFn: (r) => (isExtra(r.task) ? 1 : 0),
+      cell: ({ row }) => (isExtra(row.original.task) ? <ExtraBadge /> : null),
     },
     { id: "pages", header: "Pág", accessorFn: (r) => r.task.pages ?? undefined, sortUndefined: "last" },
     { id: "difficulty", header: "Dif.", accessorFn: (r) => r.task.difficulty ?? undefined, sortUndefined: "last" },
@@ -67,14 +68,14 @@ export function taskColumns({ titleOf, onEdit, today }: ColumnContext): Column[]
       accessorFn: (r) => r.task.deadline ?? undefined,
       sortUndefined: "last",
       sortingFn: "basic",
-      cell: ({ row }) => (row.original.task.deadline ? formatDeadline(row.original.task.deadline, today) : null),
+      cell: ({ row }) => (row.original.task.deadline ? formatDeadline(row.original.task.deadline, new Date()) : null),
     },
     {
       id: "prerequisites",
       header: "Pré-requisitos",
       enableSorting: false,
       cell: ({ row }) => (
-        <span className="block max-w-56 break-words whitespace-normal">{row.original.task.prerequisites.map(titleOf).join(", ")}</span>
+        <span className="block max-w-56 wrap-anywhere whitespace-normal">{row.original.task.prerequisites.map(prerequisiteLabel).join(", ")}</span>
       ),
     },
     {

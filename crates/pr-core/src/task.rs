@@ -27,6 +27,10 @@ pub struct TagId(pub Uuid);
 
 impl TagId {
     pub const EXTRA: TagId = TagId(Uuid::from_u128(1));
+
+    fn is_known(self) -> bool {
+        self == Self::EXTRA
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -185,6 +189,9 @@ impl TryFrom<TaskDraft> for ValidFields {
         if title.is_empty() {
             return Err(ValidationError::EmptyTitle);
         }
+        if let Some(unknown) = draft.tags.iter().find(|tag| !tag.is_known()) {
+            return Err(ValidationError::UnknownTag(*unknown));
+        }
         Ok(Self {
             title: title.to_string(),
             urgency: Urgency::try_from(draft.urgency)?,
@@ -260,6 +267,7 @@ pub enum ValidationError {
     InvalidDifficulty(u8),
     ZeroPages,
     ZeroMinutes,
+    UnknownTag(TagId),
 }
 
 impl fmt::Display for ValidationError {
@@ -271,6 +279,7 @@ impl fmt::Display for ValidationError {
             Self::InvalidDifficulty(v) => write!(f, "Dificuldade deve ser de 1 a 3 (recebido {v})."),
             Self::ZeroPages => write!(f, "O número de páginas deve ser maior que zero."),
             Self::ZeroMinutes => write!(f, "O tempo estimado deve ser maior que zero."),
+            Self::UnknownTag(_) => write!(f, "Uma das etiquetas escolhidas não existe."),
         }
     }
 }

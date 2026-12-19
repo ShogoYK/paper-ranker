@@ -3,13 +3,15 @@ import { commands } from "@/api/commands";
 import type { Snapshot, TaskDraft, TaskId } from "@/api/types";
 import { Button } from "@/components/ui/button";
 
+export type Outcome = { kind: "done" } | { kind: "ignored" } | { kind: "failed"; message: string };
+
 interface Actions {
   start(id: TaskId): Promise<void>;
   pause(id: TaskId): Promise<void>;
   complete(id: TaskId): Promise<void>;
   reopen(id: TaskId): Promise<void>;
   remove(id: TaskId): Promise<void>;
-  save(id: TaskId | null, draft: TaskDraft): Promise<string | null>;
+  save(id: TaskId | null, draft: TaskDraft): Promise<Outcome>;
   dismissError(): void;
 }
 
@@ -42,21 +44,25 @@ function requestSnapshot(setLoad: Setters["setLoad"]) {
 
 function createActions({ setLoad, setBusy, setError }: Setters): Actions {
   let inFlight = false;
-  const exclusive = async (command: () => Promise<Snapshot>): Promise<string | null> => {
-    if (inFlight) return null;
+  const exclusive = async (command: () => Promise<Snapshot>): Promise<Outcome> => {
+    if (inFlight) return { kind: "ignored" };
     inFlight = true;
     setBusy(true);
     try {
       setLoad({ kind: "ready", snapshot: await command() });
-      return null;
+      return { kind: "done" };
     } catch (reason) {
-      return messageOf(reason);
+      return { kind: "failed", message: messageOf(reason) };
     } finally {
       inFlight = false;
       setBusy(false);
     }
   };
-  const act = async (command: () => Promise<Snapshot>) => setError(await exclusive(command));
+  const act = async (command: () => Promise<Snapshot>) => {
+    const outcome = await exclusive(command);
+    if (outcome.kind === "done") setError(null);
+    if (outcome.kind === "failed") setError(outcome.message);
+  };
   return {
     start: (id) => act(() => commands.startTask(id)),
     pause: (id) => act(() => commands.pauseTask(id)),

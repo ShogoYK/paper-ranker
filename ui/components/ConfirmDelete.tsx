@@ -30,7 +30,13 @@ export function ConfirmDelete({ ranked, dependents, onCancel, onConfirm }: Confi
         )}
         <AlertDialogFooter>
           <AlertDialogCancel>Cancelar</AlertDialogCancel>
-          <AlertDialogAction variant="destructive" onClick={onConfirm}>
+          <AlertDialogAction
+            variant="destructive"
+            onClick={(event) => {
+              event.preventDefault();
+              onConfirm();
+            }}
+          >
             Excluir
           </AlertDialogAction>
         </AlertDialogFooter>

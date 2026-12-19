@@ -29,6 +29,8 @@ test("a number field must hold a whole number", () => {
   }
   expect(toDraft(filled({ minutes: " 45 " }))).toMatchObject({ draft: { minutes: 45 } });
   expect(toDraft(filled({ pages: "0" }))).toMatchObject({ draft: { pages: 0 } });
+  expect(toDraft(filled({ pages: "4294967295" }))).toMatchObject({ draft: { pages: 4294967295 } });
+  expect(toDraft(filled({ minutes: "4294967296" }))).toEqual({ field: "minutes", message: "Número grande demais." });
 });
 
 test("urgency and importance must be chosen", () => {

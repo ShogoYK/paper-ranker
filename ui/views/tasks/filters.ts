@@ -1,8 +1,7 @@
-import { EXTRA_TAG_ID, type RankedTask, type Status } from "@/api/types";
+import type { RankedTask, Status } from "@/api/types";
+import { isExtra } from "@/api/snapshot";
 import { normalizeForSearch } from "@/format";
 
-export const URGENCY_OPTIONS = [1, 3, 5] as const;
-export const IMPORTANCE_OPTIONS = [1, 2, 3, 4, 5] as const;
 export const EXTRA_OPTIONS = ["all", "only", "none"] as const;
 export const STATUS_OPTIONS: readonly Status[] = ["pending", "inProgress", "done"];
 
@@ -27,14 +26,10 @@ export const EXTRA_LABELS: Record<ExtraFilter, string> = {
   none: "Sem extras",
 };
 
-export function isExtra(ranked: RankedTask): boolean {
-  return ranked.task.tags.includes(EXTRA_TAG_ID);
-}
-
 const allowsAny = <T>(chosen: readonly T[], value: T) => chosen.length === 0 || chosen.includes(value);
 
 export function matchesFilters(ranked: RankedTask, filters: TaskFilters, search: string): boolean {
-  const extraMatches = filters.extra === "all" || (filters.extra === "only") === isExtra(ranked);
+  const extraMatches = filters.extra === "all" || (filters.extra === "only") === isExtra(ranked.task);
   return (
     allowsAny(filters.urgency, ranked.effective.urgency) &&
     allowsAny(filters.importance, ranked.effective.importance) &&

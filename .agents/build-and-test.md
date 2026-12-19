@@ -10,8 +10,8 @@ Avisos do Rust falham o gate: clippy roda com `-D warnings`, e dependência decl
 
 ## Onde ficam os testes
 
-- **Core:** testes de integração em `crates/pr-core/tests/`, usando só a API pública do crate. Helpers compartilhados em `crates/pr-core/tests/support/mod.rs`.
-- **Armazenamento:** testes de integração em `crates/pr-store/tests/`, sobre um banco em pasta temporária, com as fixtures de schema em `tests/fixtures/` (regras em `.agents/persistence.md`).
+- **Core:** testes de integração em `crates/pr-core/tests/`, usando só a API pública do crate. Os helpers compartilhados pelos três crates ficam em `pr_core::testing` (ver `.agents/core.md`).
+- **Armazenamento:** testes de integração em `crates/pr-store/tests/`, sobre um banco em pasta temporária, com as fixtures de schema em `tests/fixtures/` (regras em `.agents/persistence.md`). O teste de banco travado espera os 5 s reais do `busy_timeout`.
 - **Comandos Tauri:** `src-tauri/tests/`; os comandos são invocados pelo IPC do `tauri::test`, sem abrir janela real.
 - **Interface:** `*.test.tsx` ao lado do componente em `ui/`, consultando a tela por papel e texto, como a usuária enxerga. Os retratos usados vêm de `ui/fixtures/`, gerados pelo core (ver `.agents/ui.md`).
 - **Contrato UI ↔ core:** `crates/pr-core/tests/ui_contract.rs` falha se o JSON do retrato mudar sem as fixtures serem regeradas.

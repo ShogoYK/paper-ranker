@@ -161,7 +161,7 @@ Estrutura no estilo do `gray-matter-desktop`:
 
 - `crates/pr-core/`: Rust puro, sem Tauri nem banco. Contém o modelo de tarefa, a validação, o tempo estimado, a herança de pré-requisitos, a detecção de ciclos e o ranqueamento. Também contém o que cada comando faz (`Library`) e a interface de armazenamento (trait `Store`), para poder trocá-la por um servidor no futuro. Toda a regra de negócio fica aqui.
 - `crates/pr-store/`: implementa `Store` com SQLite (`rusqlite` com SQLite embutido no executável e migrações versionadas). Só converte tarefas em linhas e de volta. Fica fora do `src-tauri` para ser testado sem o Tauri (decidido na E2).
-- `src-tauri/`: casca do Tauri 2. Abre o banco na pasta de dados do app e expõe comandos (listar fila, criar, editar, concluir, reabrir, excluir, exportar, importar) que só chamam a `Library`.
+- `src-tauri/`: casca do Tauri 2. Abre o banco na pasta de dados do app e expõe comandos (listar fila, criar, editar, começar, pausar, concluir, reabrir, excluir, exportar, importar) que só chamam a `Library`.
 - `ui/`: React + TypeScript + Vite. Exibe o que o core devolve e **não reimplementa o ranqueamento**.
 - O core devolve a fila já ordenada, com a origem de cada valor herdado.
 - **Sincronização UI ↔ Rust (decidido pelo usuário):** todo comando que altera dados devolve o **retrato completo** já calculado (em andamento, fila, extras, todas as tarefas). A UI guarda esse retrato num Context do React e só o substitui; não há cache nem invalidação. O acesso fica atrás de um único hook, para trocar por TanStack Query se um dia houver servidor. Estado só de tela (aba, filtros, ordenação da tabela, modal) fica em estado local do React; filtros e ordenação são persistidos para a próxima abertura.
@@ -289,16 +289,35 @@ O trabalho vai se estender por várias sessões. **Cada sessão começa lendo es
 ### v1
 - [ ] Uma semana real de uso pela amiga, e o que ela relatar foi registrado
 
+### Pendências abertas
+
+Lista única do que falta e não é item de entrega. Ao resolver um item, tire-o daqui e registre em "Onde paramos".
+
+- **E4:** com o banco danificado, a tela mostra onde o arquivo está e oferece começar do zero, guardando o arquivo danificado ao lado (renomeado, nunca apagado).
+- **E4:** `Task` deriva `Deserialize`, então a importação precisa validar cada tarefa (título, faixas, tags, ciclos) antes de gravar.
+- **E5:** decidir a opção do desinstalador NSIS que apaga os dados do app, e testar o `.exe` num Windows sem VC++ Redistributable.
+- **Migração 2:** antes de criá-la, implementar a cópia de segurança do banco (regra em `.agents/persistence.md`).
+- **Conferir no app real:** títulos longos sem espaço quebram a linha (`wrap-anywhere`); o jsdom não mede layout.
+- **Decisões tomadas sem o usuário, para ele revisar:**
+  - E2: banco danificado fica intacto e o app só mostra a mensagem;
+  - E2: a cópia automática antes de migrar entra junto com a migração 2;
+  - E2: os dados ficam em `%LOCALAPPDATA%`;
+  - E3: notas aparecem só no editor (a seção 2 não as lista entre os atributos sempre visíveis);
+  - E3: "+ Nova tarefa" fica no cabeçalho, nas duas abas;
+  - E3: urgência e importância começam sem nada marcado;
+  - E3: concluídas ficam escondidas por padrão na tabela;
+  - E3: TanStack Table fixado na 8.
+
 ### Onde paramos
 - 2026-12-19: design escrito e revisado com o usuário (duas visões, status em andamento, sem campo Tipo). Próximo passo: aprovação do design e depois o plano de implementação.
 - 2026-12-19: `CLAUDE.md` e `roadmap.md` criados; seção 11 virou ponteiro para o roadmap; preparações de tags genéricas e ordenação por lista de critérios adicionadas à seção 7.
 - 2026-12-19: **E0 concluído.** Evidência: `npm run check` com exit 0 e zero avisos; `npm run tauri dev` abriu a janela "Paper Ranker" com o título (screenshot conferido). Revisor frio rodou; achados corrigidos: lint `unused_dependencies = "deny"` no workspace (o `-D warnings` não pegava dependência sem uso; provado RED→GREEN), `vite build` adicionado ao gate, plano alinhado, lista de comandos duplicada removida dos docs.
   - Decisões tomadas na execução: dependências do `pr-core` entram só na Task 3; `src-tauri` só passa a depender do `pr-core` na E2; `.gitattributes` força LF; ícones são provisórios.
-  - Estado do git: branch `main`, E0 commitado em `5ab4233` a pedido do usuário. Commits futuros só quando o usuário pedir.
+  - Estado do git: branch `main`, E0 commitado em `5ab4233` a pedido do usuário.
   - **Próximo passo:** E1, começando pela Task 3 do plano `docs/superpowers/plans/2026-12-19-e0-e1-fundacao-e-core.md` (os passos das Tasks 1–2 já estão marcados lá). Execução nativa, com TDD, e revisor frio no fim da E1.
-- 2026-12-19: **E1 concluído** (Tasks 3–8 do plano, sem commit, tudo em stage). Evidência: `cargo test -p pr-core`, 9 binários de teste verdes, incluindo o exemplo de segunda-feira; `npm run check` com exit 0 e zero avisos; mutações (sem restrição de pré-requisito, sem U5 no topo, sem `CreatedAt`, herança com `>=`) derrubam os testes esperados. O revisor frio achou 2 bugs na ordenação: uma tarefa sem relação passava à frente da cadeia pré-requisito→dependente, e um pré-requisito indireto via tarefa em andamento saía depois do dependente. Os dois foram corrigidos com teste RED→GREEN.
+- 2026-12-19: **E1 concluído** (Tasks 3–8 do plano). Evidência: `cargo test -p pr-core`, 9 binários de teste verdes, incluindo o exemplo de segunda-feira; `npm run check` com exit 0 e zero avisos; mutações (sem restrição de pré-requisito, sem U5 no topo, sem `CreatedAt`, herança com `>=`) derrubam os testes esperados. O revisor frio achou 2 bugs na ordenação: uma tarefa sem relação passava à frente da cadeia pré-requisito→dependente, e um pré-requisito indireto via tarefa em andamento saía depois do dependente. Os dois foram corrigidos com teste RED→GREEN.
   - Decisões: tarefas em andamento também recebem herança, para mostrar "herdado de" enquanto ela trabalha; isso só afeta a ordem entre elas. A seção de extras ordena pela importância efetiva. Erros do core têm mensagem em pt-BR. Urgência, importância e dificuldade vão no JSON como números.
-  - Pendências: **E2**: excluir uma tarefa deixa o ID órfão nos pré-requisitos dos dependentes, e editar um deles falha com `UnknownPrerequisite`; a exclusão precisa limpar essas referências. **E4**: `Task` deriva `Deserialize`, então a importação precisa validar cada tarefa (título, faixas, ciclos).
+  - Pendências: a exclusão de referências órfãs foi resolvida na E2; as demais estão em "Pendências abertas".
   - Git: o usuário autorizou commitar ao fim de cada entrega (E0–E5), sem pedir de novo. E1 commitado.
   - **Próximo passo:** escrever o plano da E2 (persistência).
 - 2026-12-19: **E2 concluído.**
@@ -312,14 +331,7 @@ O trabalho vai se estender por várias sessões. **Cada sessão começa lendo es
     - duas instâncias podiam sobrescrever edições uma da outra; agora há instância única;
     - o banco ficava na pasta Roaming; agora fica na Local;
     - a mensagem de banco danificado prometia um backup que ainda não existe.
-  - Decisões tomadas sem o usuário, para revisar:
-    - banco danificado fica intacto e o app só mostra a mensagem;
-    - a cópia automática antes de migrar entra junto com a migração 2;
-    - os dados ficam em `%LOCALAPPDATA%`.
-  - Pendências:
-    - **E3/E4:** com banco danificado, oferecer começar do zero guardando o arquivo ao lado;
-    - **E5:** a opção do desinstalador NSIS que apaga os dados e o teste num Windows sem VC++ Redistributable;
-    - adiadas da revisão: validar no core IDs de tag desconhecidos, traduzir erros do SQLite que ainda chegam em inglês (ex.: "database is locked"), devolver erro em vez de pânico se uma associação apontar para tarefa inexistente, e o caso raro de o commit dar certo e a releitura falhar.
+  - Decisões tomadas sem o usuário e pendências: em "Pendências abertas".
   - **Próximo passo:** plano da E3 (interface).
 - 2026-12-19: **E3 concluído.**
   - Evidência:
@@ -337,20 +349,22 @@ O trabalho vai se estender por várias sessões. **Cada sessão começa lendo es
   - O revisor frio achou dois problemas, corrigidos com teste RED→GREEN:
     - a tabela não mostrava pré-requisitos;
     - um prazo digitado pela metade era apagado sem aviso.
-  - Decisões tomadas sem o usuário, para revisar:
-    - notas aparecem só no editor (a seção 2 não as lista entre os atributos sempre visíveis);
-    - "+ Nova tarefa" fica no cabeçalho, nas duas abas;
-    - urgência e importância começam sem nada marcado;
-    - concluídas ficam escondidas por padrão na tabela;
-    - TanStack Table fixado na 8.
-  - Menores adiados (para a E4 ou depois):
-    - uma ação ignorada enquanto outra roda volta como sucesso;
-    - Editar → Excluir → Cancelar perde a edição;
-    - pré-requisito concluído sem marca;
-    - número acima de u32 dá mensagem em inglês;
-    - os botões por status repetem a tabela de transições do core;
-    - clicar fora do título da linha não abre o editor;
-    - títulos longos sem espaço podem estourar a largura.
-  - Pendência: banco danificado com "começar do zero" vai para a E4.
+  - Decisões tomadas sem o usuário e pendências: em "Pendências abertas". Os menores adiados foram resolvidos no checkup seguinte.
   - O banco de dados real da E2 foi devolvido; o da verificação ficou ao lado, como `paper-ranker.db.e3-verificacao`.
   - **Próximo passo:** plano da E4 (backup).
+- 2026-12-19: **Checkup geral e correções.** Evidência: `npm run check` com exit 0 e zero avisos (108 testes Rust, 75 de UI); cada correção entrou com teste vermelho antes, e uma mutação no clique da linha derrubou o teste esperado.
+  - Resolvidos os menores adiados da E2 e da E3:
+    - o core recusa tag desconhecida;
+    - erros de banco travado, somente leitura e disco cheio chegam em pt-BR;
+    - associação para tarefa inexistente vira erro em vez de pânico;
+    - commit gravado com releitura falha avisa que a alteração foi gravada;
+    - os botões de status vêm do core (`actions` no retrato);
+    - ação ignorada não conta como salva;
+    - Excluir → Cancelar volta ao editor sem perder a edição;
+    - pré-requisito concluído aparece marcado;
+    - número acima de u32 é recusado em pt-BR;
+    - clicar em qualquer ponto da linha abre o editor;
+    - títulos longos quebram a linha.
+  - Organização: helpers de teste em `pr_core::testing` (feature `testing`), usados pelos três crates; o cenário de segunda-feira é montado num só lugar; níveis de urgência, importância e dificuldade vivem numa lista só na UI; pendências e decisões a revisar foram reunidas em "Pendências abertas".
+  - O contrato do retrato ganhou `actions`; as fixtures foram regeradas e o diff é só esse campo.
+  - **Próximo passo:** revisar com o usuário as decisões em "Pendências abertas" e escrever o plano da E4 (backup).

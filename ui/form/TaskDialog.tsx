@@ -1,6 +1,6 @@
 import { useId, useRef, useState, type ReactNode } from "react";
-import type { Task } from "@/api/types";
-import { allTasks, titleOf } from "@/api/snapshot";
+import { DIFFICULTY_LEVELS, IMPORTANCE_LEVELS, URGENCY_LEVELS, type DifficultyLevel, type Task, type UrgencyLevel } from "@/api/types";
+import { allTasks, prerequisiteLabelOf } from "@/api/snapshot";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -11,18 +11,12 @@ import { cn } from "@/lib/utils";
 import { emptyForm, formFromTask, toDraft, type FormValues } from "./draft";
 import { PrerequisitePicker } from "./PrerequisitePicker";
 
-const URGENCY_CHOICES = [
-  ["1", "1 · não é urgente"],
-  ["3", "3 · preciso para a próxima etapa"],
-  ["5", "5 · urgente imediato"],
-] as const;
-const IMPORTANCE_CHOICES = ["1", "2", "3", "4", "5"].map((value) => [value, value] as const);
-const DIFFICULTY_CHOICES = [
-  ["", "—"],
-  ["1", "1 · simples ou conhecido"],
-  ["2", "2 · normal"],
-  ["3", "3 · denso ou novo"],
-] as const;
+const URGENCY_MEANINGS: Record<UrgencyLevel, string> = { 1: "não é urgente", 3: "preciso para a próxima etapa", 5: "urgente imediato" };
+const DIFFICULTY_MEANINGS: Record<DifficultyLevel, string> = { 1: "simples ou conhecido", 2: "normal", 3: "denso ou novo" };
+
+const URGENCY_CHOICES = URGENCY_LEVELS.map((level) => [String(level), `${level} · ${URGENCY_MEANINGS[level]}`] as const);
+const IMPORTANCE_CHOICES = IMPORTANCE_LEVELS.map((level) => [String(level), String(level)] as const);
+const DIFFICULTY_CHOICES = [["", "—"] as const, ...DIFFICULTY_LEVELS.map((level) => [String(level), `${level} · ${DIFFICULTY_MEANINGS[level]}`] as const)];
 
 type FieldErrors = Partial<Record<keyof FormValues, string>>;
 
@@ -93,13 +87,10 @@ function Field({ label, children }: { label: string; children: (id: string) => R
   );
 }
 
-interface TaskDialogProps {
-  task: Task | null;
-  onClose: () => void;
-  onDelete: (task: Task) => void;
-}
+type TaskDialogProps = { onClose: () => void } & ({ task: null } | { task: Task; onDelete: (task: Task) => void });
 
-export function TaskDialog({ task, onClose, onDelete }: TaskDialogProps) {
+export function TaskDialog(props: TaskDialogProps) {
+  const { task, onClose } = props;
   const library = useLibrary();
   const [values, setValues] = useState<FormValues>(() => (task ? formFromTask(task) : emptyForm()));
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
@@ -115,9 +106,9 @@ export function TaskDialog({ task, onClose, onDelete }: TaskDialogProps) {
       return;
     }
     setFieldErrors({});
-    const failure = await library.save(task?.id ?? null, result.draft);
-    if (failure) setRefusal(failure);
-    else onClose();
+    const outcome = await library.save(task?.id ?? null, result.draft);
+    if (outcome.kind === "failed") setRefusal(outcome.message);
+    if (outcome.kind === "done") onClose();
   };
 
   const numberField = (key: "pages" | "minutes", label: string) => (
@@ -191,7 +182,7 @@ export function TaskDialog({ task, onClose, onDelete }: TaskDialogProps) {
               <PrerequisitePicker
                 candidates={candidates}
                 chosen={values.prerequisites}
-                titleOf={titleOf(library.snapshot)}
+                labelOf={prerequisiteLabelOf(library.snapshot)}
                 onChange={set("prerequisites")}
               />
             </div>
@@ -203,8 +194,8 @@ export function TaskDialog({ task, onClose, onDelete }: TaskDialogProps) {
             </p>
           )}
           <DialogFooter className="items-center sm:justify-between">
-            {task ? (
-              <Button type="button" variant="ghost" className="text-destructive" onClick={() => onDelete(task)}>
+            {props.task ? (
+              <Button type="button" variant="ghost" className="text-destructive" onClick={() => props.onDelete(props.task)}>
                 Excluir
               </Button>
             ) : (

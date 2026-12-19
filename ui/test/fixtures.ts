@@ -1,4 +1,4 @@
-import type { Snapshot, Status, TaskId } from "@/api/types";
+import type { Action, Snapshot, Status, TaskId } from "@/api/types";
 import { allTasks } from "@/api/snapshot";
 import mondayJson from "../fixtures/monday.json";
 import mondayNextDoneJson from "../fixtures/monday-next-done.json";
@@ -13,10 +13,13 @@ type AsJson<T> = T extends string
       : T;
 
 const STATUSES: readonly string[] = ["pending", "inProgress", "done"] satisfies Status[];
+const ACTIONS: readonly string[] = ["start", "pause", "complete", "reopen"] satisfies Action[];
 
 export function snapshotFromJson(json: AsJson<Snapshot>): Snapshot {
   for (const ranked of allTasks(json as Snapshot)) {
     if (!STATUSES.includes(ranked.task.status)) throw new Error(`Status desconhecido na fixture: ${ranked.task.status}`);
+    const unknown = ranked.actions.find((action) => !ACTIONS.includes(action));
+    if (unknown) throw new Error(`Ação desconhecida na fixture: ${unknown}`);
   }
   return json as Snapshot;
 }

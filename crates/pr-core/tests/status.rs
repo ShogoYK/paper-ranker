@@ -1,5 +1,5 @@
-mod support;
-use support::*;
+use pr_core::testing::*;
+use pr_core::*;
 
 #[test]
 fn full_lifecycle() {
@@ -43,4 +43,30 @@ fn invalid_transitions_are_rejected_without_change() {
 fn transition_error_explains_in_portuguese() {
     let err = TransitionError { from: Status::Done, action: Action::Start };
     assert_eq!(err.to_string(), "Não é possível começar uma tarefa concluída.");
+}
+
+#[test]
+fn available_actions_are_exactly_the_transitions_that_succeed() {
+    let pending = make(draft("t", 1, 1), 0);
+    let mut in_progress = pending.clone();
+    in_progress.start().unwrap();
+    let mut done = pending.clone();
+    done.complete(at(1)).unwrap();
+    for (task, expected) in [
+        (pending, vec![Action::Start, Action::Complete]),
+        (in_progress, vec![Action::Pause, Action::Complete]),
+        (done, vec![Action::Reopen]),
+    ] {
+        assert_eq!(task.available_actions(), expected, "{:?}", task.status);
+        for action in Action::ALL {
+            let mut copy = task.clone();
+            let result = match action {
+                Action::Start => copy.start(),
+                Action::Pause => copy.pause(),
+                Action::Complete => copy.complete(at(9)),
+                Action::Reopen => copy.reopen(),
+            };
+            assert_eq!(result.is_ok(), expected.contains(&action), "{action:?} a partir de {:?}", task.status);
+        }
+    }
 }

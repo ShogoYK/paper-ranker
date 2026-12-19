@@ -55,10 +55,10 @@ test("each command invokes its Tauri name with camelCase arguments", async () =>
 test("a rejected command surfaces the core message", async () => {
   mockCommands({
     start_task: () => {
-      throw "A tarefa já está em andamento.";
+      throw "Não é possível começar uma tarefa em andamento.";
     },
   });
-  await expect(commands.startTask(idOf(monday, "Artigo 1"))).rejects.toBe("A tarefa já está em andamento.");
+  await expect(commands.startTask(idOf(monday, "Artigo 1"))).rejects.toBe("Não é possível começar uma tarefa em andamento.");
 });
 
 test("fixtures match the TypeScript contract", () => {

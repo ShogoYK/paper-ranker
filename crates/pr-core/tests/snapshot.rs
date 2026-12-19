@@ -1,8 +1,7 @@
-mod support;
 use std::collections::HashSet;
 
-use chrono::NaiveDate;
-use support::*;
+use pr_core::testing::*;
+use pr_core::*;
 
 #[test]
 fn in_progress_is_pinned_apart_including_extras() {
@@ -111,18 +110,20 @@ fn snapshot_serializes_in_camel_case() {
 
 #[test]
 fn monday_scenario_produces_the_expected_order() {
-    let date = |d| NaiveDate::from_ymd_opt(2026, 12, d).unwrap();
-    let paralelo = make(TaskDraft { pages: Some(8), ..draft("Artigo paralelo 1", 1, 3) }, 1);
-    let artigo = make(
-        TaskDraft { prerequisites: [paralelo.id].into(), deadline: Some(date(25)), pages: Some(30), difficulty: Some(3), ..draft("Artigo 1", 5, 4) },
-        0,
-    );
-    let relatorio = make(TaskDraft { deadline: Some(date(30)), ..draft("Relatório mensal", 3, 5) }, 2);
-    let x = make(draft("Assunto X", 1, 5), 3);
-    let y = make(draft("Assunto Y", 1, 4), 4);
-    let s = snapshot(&[y, x, relatorio, artigo.clone(), paralelo]);
+    let mut tasks = monday();
+    tasks.reverse();
+    let s = snapshot(&tasks);
     assert_eq!(titles(&s.queue), ["Artigo paralelo 1", "Artigo 1", "Relatório mensal", "Assunto X", "Assunto Y"]);
     let first = &s.queue[0];
-    assert_eq!((first.effective.urgency.value(), first.effective.urgency_source, first.estimated_minutes), (5, Some(artigo.id), Some(40)));
+    assert_eq!((first.effective.urgency.value(), first.effective.urgency_source, first.estimated_minutes), (5, Some(id_of(&s, "Artigo 1")), Some(40)));
     assert_eq!(s.queue[1].estimated_minutes, Some(240));
+}
+
+#[test]
+fn each_task_carries_the_actions_it_allows() {
+    let mut running = make(draft("Rodando", 1, 1), 0);
+    running.start().unwrap();
+    let json = serde_json::to_value(snapshot(&[running, make(draft("Parada", 1, 1), 1)])).unwrap();
+    assert_eq!(json["inProgress"][0]["actions"], serde_json::json!(["pause", "complete"]));
+    assert_eq!(json["queue"][0]["actions"], serde_json::json!(["start", "complete"]));
 }

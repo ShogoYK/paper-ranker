@@ -18,7 +18,7 @@ function TaskItem({ ranked, position, large = false }: { ranked: RankedTask; pos
           </span>
         )}
         <div className="flex min-w-0 flex-col gap-1.5">
-          <h3 className={cn("font-title break-words", large ? "text-3xl leading-tight" : "text-lg")}>{ranked.task.title}</h3>
+          <h3 className={cn("font-title wrap-anywhere", large ? "text-3xl leading-tight" : "text-lg")}>{ranked.task.title}</h3>
           <TaskAttributes ranked={ranked} />
         </div>
       </div>

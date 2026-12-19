@@ -1,4 +1,5 @@
-import { EXTRA_OPTIONS, IMPORTANCE_OPTIONS, STATUS_OPTIONS, URGENCY_OPTIONS, type TaskFilters } from "./filters";
+import { IMPORTANCE_LEVELS, URGENCY_LEVELS } from "@/api/types";
+import { EXTRA_OPTIONS, STATUS_OPTIONS, type TaskFilters } from "./filters";
 
 export const SORTABLE_COLUMNS = ["title", "urgency", "importance", "extra", "pages", "difficulty", "time", "deadline", "queue", "status"] as const;
 
@@ -38,8 +39,8 @@ function filtersFrom(value: unknown): TaskFilters {
   const defaults = DEFAULT_VIEW_STATE.filters;
   if (!isObject(value)) return defaults;
   return {
-    urgency: kept<number>(value.urgency, URGENCY_OPTIONS, defaults.urgency),
-    importance: kept<number>(value.importance, IMPORTANCE_OPTIONS, defaults.importance),
+    urgency: kept<number>(value.urgency, URGENCY_LEVELS, defaults.urgency),
+    importance: kept<number>(value.importance, IMPORTANCE_LEVELS, defaults.importance),
     extra: EXTRA_OPTIONS.find((option) => option === value.extra) ?? defaults.extra,
     status: kept(value.status, STATUS_OPTIONS, defaults.status),
   };

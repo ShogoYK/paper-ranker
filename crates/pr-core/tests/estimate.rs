@@ -1,5 +1,5 @@
-mod support;
-use support::*;
+use pr_core::testing::*;
+use pr_core::*;
 
 #[test]
 fn informed_minutes_win_over_pages() {

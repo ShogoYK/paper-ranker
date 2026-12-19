@@ -1,6 +1,9 @@
 {
   "done": [
     {
+      "actions": [
+        "reopen"
+      ],
       "effective": {
         "importance": 2,
         "importanceSource": null,
@@ -29,6 +32,10 @@
   ],
   "extras": [
     {
+      "actions": [
+        "start",
+        "complete"
+      ],
       "effective": {
         "importance": 3,
         "importanceSource": null,
@@ -59,6 +66,10 @@
   ],
   "inProgress": [
     {
+      "actions": [
+        "pause",
+        "complete"
+      ],
       "effective": {
         "importance": 5,
         "importanceSource": null,
@@ -87,6 +98,10 @@
   ],
   "queue": [
     {
+      "actions": [
+        "start",
+        "complete"
+      ],
       "effective": {
         "importance": 4,
         "importanceSource": "00000000-0000-0000-0000-000000000102",
@@ -113,6 +128,10 @@
       }
     },
     {
+      "actions": [
+        "start",
+        "complete"
+      ],
       "effective": {
         "importance": 4,
         "importanceSource": null,
@@ -141,6 +160,10 @@
       }
     },
     {
+      "actions": [
+        "start",
+        "complete"
+      ],
       "effective": {
         "importance": 5,
         "importanceSource": null,
@@ -167,6 +190,10 @@
       }
     },
     {
+      "actions": [
+        "start",
+        "complete"
+      ],
       "effective": {
         "importance": 4,
         "importanceSource": null,

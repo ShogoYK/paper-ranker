@@ -2,16 +2,8 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import type { Status } from "@/api/types";
-import {
-  EXTRA_LABELS,
-  EXTRA_OPTIONS,
-  IMPORTANCE_OPTIONS,
-  STATUS_LABELS,
-  STATUS_OPTIONS,
-  URGENCY_OPTIONS,
-  type TaskFilters,
-} from "./filters";
+import { IMPORTANCE_LEVELS, URGENCY_LEVELS, type Status } from "@/api/types";
+import { EXTRA_LABELS, EXTRA_OPTIONS, STATUS_LABELS, STATUS_OPTIONS, type TaskFilters } from "./filters";
 
 function FilterPopover({ label, active, children }: { label: string; active: number; children: ReactNode }) {
   return (
@@ -67,10 +59,10 @@ export function FilterBar({ filters, search, onFilters, onSearch }: FilterBarPro
   return (
     <div role="group" aria-label="Filtros" className="flex flex-wrap items-center gap-2">
       <FilterPopover label="Urgência" active={filters.urgency.length}>
-        <Choices options={URGENCY_OPTIONS} chosen={filters.urgency} labelOf={String} onChange={set("urgency")} />
+        <Choices options={URGENCY_LEVELS} chosen={filters.urgency} labelOf={String} onChange={set("urgency")} />
       </FilterPopover>
       <FilterPopover label="Importância" active={filters.importance.length}>
-        <Choices options={IMPORTANCE_OPTIONS} chosen={filters.importance} labelOf={String} onChange={set("importance")} />
+        <Choices options={IMPORTANCE_LEVELS} chosen={filters.importance} labelOf={String} onChange={set("importance")} />
       </FilterPopover>
       <FilterPopover label="Extra" active={filters.extra === "all" ? 0 : 1}>
         {EXTRA_OPTIONS.map((option) => (

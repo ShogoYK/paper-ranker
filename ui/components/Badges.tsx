@@ -1,19 +1,19 @@
-import type { RankedTask, TaskId } from "@/api/types";
+import type { ImportanceLevel, RankedTask, TaskId, UrgencyLevel } from "@/api/types";
 import { cn } from "@/lib/utils";
 
-const URGENCY_LEVELS: Record<number, string> = {
+const URGENCY_TONES: Record<number, string> = {
   5: "bg-urgency-5 text-white",
   3: "bg-urgency-3 text-foreground",
   1: "bg-urgency-1 text-foreground",
-};
+} satisfies Record<UrgencyLevel, string>;
 
-const IMPORTANCE_LEVELS: Record<number, string> = {
+const IMPORTANCE_TONES: Record<number, string> = {
   1: "bg-importance-1 text-foreground",
   2: "bg-importance-2 text-foreground",
   3: "bg-importance-3 text-foreground",
   4: "bg-importance-4 text-white",
   5: "bg-importance-5 text-white",
-};
+} satisfies Record<ImportanceLevel, string>;
 
 interface BadgeProps {
   ranked: RankedTask;
@@ -49,7 +49,7 @@ export function UrgencyBadge({ ranked, titleOf, compact = false }: BadgeProps) {
       text={compact ? `${urgency}` : `U${urgency}`}
       label={describe("Urgência", urgency, urgencySource, titleOf)}
       inherited={urgencySource !== null}
-      tone={URGENCY_LEVELS[urgency]}
+      tone={URGENCY_TONES[urgency]}
     />
   );
 }
@@ -61,7 +61,7 @@ export function ImportanceBadge({ ranked, titleOf, compact = false }: BadgeProps
       text={compact ? `${importance}` : `I${importance}`}
       label={describe("Importância", importance, importanceSource, titleOf)}
       inherited={importanceSource !== null}
-      tone={IMPORTANCE_LEVELS[importance]}
+      tone={IMPORTANCE_TONES[importance]}
     />
   );
 }

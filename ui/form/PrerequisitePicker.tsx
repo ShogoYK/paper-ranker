@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { X } from "lucide-react";
 import type { RankedTask, TaskId } from "@/api/types";
+import { taskLabel } from "@/api/snapshot";
 import { Button } from "@/components/ui/button";
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -9,17 +10,15 @@ import { normalizeForSearch } from "@/format";
 interface PrerequisitePickerProps {
   candidates: RankedTask[];
   chosen: TaskId[];
-  titleOf: (id: TaskId) => string;
+  labelOf: (id: TaskId) => string;
   onChange: (chosen: TaskId[]) => void;
 }
-
-const labelOf = (ranked: RankedTask) => (ranked.task.status === "done" ? `${ranked.task.title} (concluída)` : ranked.task.title);
 
 function matches(_value: string, search: string, keywords: string[] = []): number {
   return normalizeForSearch(keywords.join(" ")).includes(normalizeForSearch(search)) ? 1 : 0;
 }
 
-export function PrerequisitePicker({ candidates, chosen, titleOf, onChange }: PrerequisitePickerProps) {
+export function PrerequisitePicker({ candidates, chosen, labelOf, onChange }: PrerequisitePickerProps) {
   const [open, setOpen] = useState(false);
   const available = candidates.filter((ranked) => !chosen.includes(ranked.task.id));
   return (
@@ -28,12 +27,12 @@ export function PrerequisitePicker({ candidates, chosen, titleOf, onChange }: Pr
         <ul className="flex flex-wrap gap-1.5">
           {chosen.map((id) => (
             <li key={id} className="flex items-center gap-1 rounded-sm border bg-muted py-0.5 pr-0.5 pl-2 text-sm">
-              {titleOf(id)}
+              {labelOf(id)}
               <Button
                 type="button"
                 variant="ghost"
                 size="icon-xs"
-                aria-label={`Remover “${titleOf(id)}”`}
+                aria-label={`Remover “${labelOf(id)}”`}
                 onClick={() => onChange(chosen.filter((c) => c !== id))}
               >
                 <X />
@@ -63,7 +62,7 @@ export function PrerequisitePicker({ candidates, chosen, titleOf, onChange }: Pr
                     setOpen(false);
                   }}
                 >
-                  {labelOf(ranked)}
+                  {taskLabel(ranked.task)}
                 </CommandItem>
               ))}
             </CommandList>

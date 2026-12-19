@@ -1,0 +1,6 @@
+[workspace]
+resolver = "2"
+members = ["crates/pr-core", "src-tauri"]
+
+[workspace.lints.cargo]
+unused_dependencies = "deny"

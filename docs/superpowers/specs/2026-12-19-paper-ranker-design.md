@@ -1,0 +1,297 @@
+# Paper Ranker — Documento de design (v1)
+
+Data: 2026-12-19 · Status: aprovado
+
+## 1. O que é o projeto
+
+Um app desktop com dois papéis igualmente centrais para o estudante pesquisador:
+
+1. **Recomendar a próxima etapa.** Ele cadastra suas leituras e tarefas (artigos, livros, relatórios, assuntos a dominar) com urgência, importância e atributos de tamanho, e o app monta uma fila ranqueada.
+2. **Mostrar todas as tarefas e seus atributos.** A recomendação é uma sugestão, não uma ordem. Se ele quiser seguir com outra tarefa, precisa conseguir olhar para todas as tarefas e para os atributos de cada uma e decidir por conta própria.
+
+### Por quê
+
+Pesquisadores acumulam leituras, entregas e assuntos novos ao mesmo tempo; artigos dependem de outros artigos; há prazos. A usuária inicial já organiza leituras em caderno + Obsidian e isso não a incomoda. **A dor real é ter que decidir, toda vez que tem tempo livre, qual é a próxima etapa.** O app toma essa decisão por ela quando ela quiser. Quando preferir escolher sozinha, o app dá a visão completa das tarefas e dos atributos para ela decidir rápido.
+
+### Para quem
+
+- **v1:** uma pessoa (amiga do autor), num computador Windows 11.
+- **Futuro:** qualquer estudante. A v1 não implementa isso, mas não pode fechar esse caminho (ver Restrições).
+
+## 2. Objetivos, não-objetivos, anti-objetivos
+
+**Objetivos da v1**
+- Ao abrir o app, ela vê de imediato **a próxima tarefa** e a fila completa em ordem.
+- Toda tarefa mostra visivelmente todos os seus atributos: grau de urgência, grau de importância e a tag de conhecimento extra (além de prazo, páginas, tempo estimado, dificuldade e pré-requisitos, quando preenchidos).
+- Uma visão de **todas as tarefas** em que ela compara os atributos lado a lado, ordena e filtra por qualquer atributo e consegue começar ou concluir qualquer tarefa, não só a recomendada.
+- Criar, editar, concluir e excluir tarefas é rápido.
+- A ordem segue as regras da seção 4, de forma previsível.
+
+**Não-objetivos (fora da v1, alguns planejados para depois)**
+- Contas, login, sincronização, servidor, uso por vários estudantes.
+- Urgência automática ou híbrida baseada em prazo (o prazo é guardado já pensando nisso).
+- Considerar energia/disposição do dia.
+- Algoritmo próprio para os extras (incluindo intercalar extras rápidos entre leituras importantes).
+- Integração com Obsidian, kanban, app mobile.
+
+**Anti-objetivos (falharia mesmo funcionando)**
+- Uma fila que muda de ordem sem ela entender por quê. Toda posição herdada precisa ser explicada na tela (ex.: "pré-requisito de Artigo 1").
+- Ter que preencher muitos campos para cadastrar uma tarefa: só título, urgência e importância são obrigatórios.
+- Esconder atributos atrás de cliques: se ela precisa abrir uma tarefa para saber a urgência ou a importância, a visão falhou.
+- Tratar a recomendação como obrigatória: escolher outra tarefa precisa ser tão fácil quanto seguir a recomendada.
+- Perder os dados dela.
+
+## 3. Modelo de tarefa
+
+| Campo | Valores | Obrigatório | Origem |
+|---|---|---|---|
+| Título | texto | sim | |
+| Urgência | 1, 3 ou 5 | sim | decisão do usuário |
+| Importância | 1 a 5 | sim | decisão do usuário |
+| Conhecimento extra | tag manual (aplicada ou não) | não | decisão do usuário; guardada como tag genérica, ver seção 7 |
+| Páginas | inteiro > 0 | não | decisão do usuário |
+| Dificuldade | 1 (simples/conhecido), 2 (normal), 3 (denso/novo, ex.: Foucault) | não | manual, decisão do usuário; escala 1–3 é minha decisão |
+| Tempo estimado (min) | inteiro > 0 | não | decisão do usuário |
+| Prazo | data | não | informativo na v1 |
+| Pré-requisitos | lista de outras tarefas | não | |
+| Notas | texto livre | não | minha decisão |
+| Status | `pendente`, `em andamento` ou `concluída` | nada a preencher | muda só pelas ações: criar → pendente · **Começar** → em andamento · **Pausar** → pendente · **Concluir** → concluída · **Reabrir** → pendente |
+| Criada em / concluída em | data e hora | nada a preencher | registrado em silêncio pelo app; não aparece no formulário nem na tabela por padrão; usado só como último desempate |
+
+O campo "Tipo" (leitura/outra) **foi removido por enquanto**: todos os campos de tamanho são opcionais em qualquer tarefa.
+
+Significado da urgência: **1** não é urgente · **3** não é urgente agora, mas preciso para a próxima etapa · **5** urgente imediato.
+
+O campo "Importante: sim/não" das primeiras conversas **foi removido**: a importância de 1 a 5 cobre isso.
+
+**Tempo estimado** (minha decisão): se ela informar o tempo, vale o que ela informou. Se não informar, mas houver páginas, o app calcula páginas × minutos por página conforme a dificuldade: 1 → 3 min, 2 → 5 min, 3 → 8 min (sem dificuldade, usa 2). Os valores são iniciais e ficam como constantes no core; a tela de ajuste fica para depois. Sem tempo e sem páginas, a tarefa fica sem estimativa. Leitura "rápida" vs "demorada" (limite proposto de 45 min) só será usada quando o algoritmo dos extras for definido.
+
+## 4. Regra de ranqueamento
+
+**Em andamento.** Tarefas em andamento (inclusive extras) ficam **fixadas no topo** da Recomendação, acima de qualquer sugestão, até ela concluir ou pausar. Pode haver mais de uma ao mesmo tempo (minha decisão: ela pode ler dois livros em paralelo); entre elas vale a mesma ordem da regra abaixo. Uma tarefa em andamento continua repassando herança aos seus pré-requisitos.
+
+A fila principal contém as tarefas **pendentes sem a tag de extra**.
+
+1. **Urgência efetiva 5 vem sempre no topo.**
+2. Todo o resto vem depois, ordenado **pela importância efetiva**. Urgência 1 com importância 5 vem antes de urgência 3 com importância 4.
+3. Dentro de cada grupo, a ordem é: importância efetiva (maior primeiro) → urgência efetiva (maior primeiro) → prazo (mais próximo primeiro; sem prazo por último) → tempo estimado (menor primeiro; sem estimativa por último) → data de criação (mais antiga primeiro).
+
+**Pré-requisitos (herança)**, proposta minha que foi aceita como direção:
+- Uma tarefa pendente herda a **maior urgência e a maior importância** das tarefas pendentes que ela destrava, inclusive de forma indireta (A destrava B, B destrava C).
+- Um pré-requisito sempre aparece **antes** da tarefa que ele destrava, mesmo empatado.
+- A tela mostra a origem da herança: "U5 herdado de Artigo 1".
+- Concluir ou excluir a tarefa destravada remove a herança.
+- Dependências circulares são recusadas ao salvar, com mensagem clara.
+- Uma tarefa com tag de extra que é pré-requisito de uma tarefa da fila principal **entra na fila principal** (minha decisão: senão a tarefa principal nunca fica realmente pronta para ser feita).
+
+**Extras.** Tarefas com a tag ficam numa seção separada, abaixo da fila, ordenadas provisoriamente por importância e depois por data de criação. O algoritmo real dos extras está no `roadmap.md`.
+
+**Exemplo de aceitação (o cenário de segunda-feira):**
+- Artigo 1: U5, I4, prazo sexta, 30 páginas, dificuldade 3
+- Artigo paralelo 1: U1, I3, 8 páginas, pré-requisito de Artigo 1
+- Relatório mensal: U3, I5, prazo quarta da semana seguinte
+- Assunto X: U1, I5 · Assunto Y: U1, I4
+
+Ordem esperada: **Artigo paralelo 1 → Artigo 1 → Relatório mensal → Assunto X → Assunto Y**.
+
+## 5. Como o usuário usa
+
+Uma janela, em português (pt-BR), com **duas visões de mesmo peso**, alternadas por abas no topo: **Recomendação** e **Tarefas**.
+
+### Visão "Recomendação"
+
+```
+ ── Em andamento ────────────────────────────────
+    Livro Y               U1  I5  ~6h   [Pausar] [Concluir]
+┌ PRÓXIMA ───────────────────────────────────────┐
+│ Artigo paralelo 1   U5* I4*  ~40min            │
+│ * herdado de Artigo 1     [Começar] [Concluir] │
+└────────────────────────────────────────────────┘
+ 2. Artigo 1            U5  I4  ~4h    prazo: sex
+ 3. Relatório mensal    U3  I5         prazo: qua
+ 4. Assunto X           U1  I5
+ 5. Assunto Y           U1  I4
+ ── Conhecimento extra ──────────────────────────
+    Curiosidade Foucault  [extra]  I3  ~1h
+ [+ Nova tarefa]                 [Concluídas (n)]
+```
+
+- **Cartão "Próxima"** em destaque com a tarefa nº 1 e o botão Concluir.
+- **Etiquetas** de urgência, importância e extra sempre visíveis, com cor por nível. Valores herdados aparecem marcados.
+- **Formulário** de criar/editar (painel ou modal) mostra título, urgência e importância em destaque e os campos opcionais logo abaixo; pré-requisitos são escolhidos numa lista com busca.
+### Visão "Tarefas"
+
+Todas as tarefas numa tabela, com **todos os atributos em colunas**, sem precisar abrir nenhuma:
+
+```
+ Filtros: [Urgência ▾] [Importância ▾] [Extra ▾] [Status ▾]   Busca: [______]
+ ┌──────────────────┬────┬────┬───────┬─────┬──────┬────────┬──────────┬──────┐
+ │ Título         ▲ │ Urg│ Imp│ Extra │ Pág │ Dif. │ Tempo  │ Prazo    │ Fila │
+ ├──────────────────┼────┼────┼───────┼─────┼──────┼────────┼──────────┼──────┤
+ │ Artigo paralelo 1│ 5* │ 4* │       │   8 │  2   │ ~40min │          │  1º  │
+ │ Artigo 1         │ 5  │ 4  │       │  30 │  3   │ ~4h    │ sex      │  2º  │
+ │ Relatório mensal │ 3  │ 5  │       │     │      │        │ qua      │  3º  │
+ │ Curiosidade Fouc.│ 1  │ 3  │ extra │  12 │  3   │ ~1h30  │          │  —   │
+ └──────────────────┴────┴────┴───────┴─────┴──────┴────────┴──────────┴──────┘
+   * herdado (passar o mouse mostra de qual tarefa)
+```
+
+- Clicar no cabeçalho ordena por aquela coluna; filtros combinam entre si; a coluna **Fila** mostra a posição na recomendação.
+- Clicar numa linha abre o detalhe/edição, com pré-requisitos e notas.
+- Cada linha tem ações diretas: começar/pausar, concluir, editar, excluir. É assim que ela escolhe uma tarefa diferente da recomendada. Concluídas aparecem pelo filtro de status.
+- Ordenação e filtros escolhidos são lembrados entre aberturas do app (minha decisão).
+
+### Comum às duas visões
+
+- **Concluídas** ficam numa lista própria, com opção de reabrir.
+- **Excluir** pede confirmação dentro do app (não um diálogo nativo).
+- **Backup:** exportar e importar um arquivo JSON pelo menu.
+
+## 6. Abordagens consideradas
+
+- **A) Tauri 2 + Rust + interface web com framework, dados em SQLite.** *Escolhida.* Instalador pequeno, app leve, ranqueamento em Rust testável e reaproveitável num futuro servidor, framework deixa a interface rica mais fácil.
+- **B) Electron + TypeScript.** Uma linguagem só e ecossistema maduro, mas instalador ~100 MB+, mais memória, e deixa o Rust de fora.
+- **C) Rust puro com interface nativa (egui/iced).** O mais leve, mas uma interface caprichada dá muito mais trabalho, e boa visualização é requisito.
+- O usuário considerou copiar o Gray Matter Desktop (TypeScript puro), mas escolheu usar framework porque aqui a interface é o produto.
+- **Framework: React + TypeScript**, escolhido pelo usuário em vez de Svelte 5. O Svelte daria menos código e um pacote menor, mas o React tem ecossistema mais maduro justamente nas partes difíceis desta interface (tabela com ordenação e filtros, seletor com busca, componentes acessíveis), e o usuário já tem familiaridade com ele.
+
+## 7. Arquitetura (decidido)
+
+Estrutura no estilo do `gray-matter-desktop`:
+
+- `crates/pr-core/`: Rust puro, sem Tauri nem banco. Contém o modelo de tarefa, a validação, o tempo estimado, a herança de pré-requisitos, a detecção de ciclos e o ranqueamento. Toda a regra de negócio fica aqui.
+- `src-tauri/`: casca do Tauri 2. Guarda os dados em SQLite (`rusqlite`, com migrações versionadas) na pasta de dados do app e expõe comandos (listar fila, criar, editar, concluir, reabrir, excluir, exportar, importar). A camada de armazenamento fica atrás de uma interface (trait) para poder ser trocada por um servidor no futuro.
+- `ui/`: React + TypeScript + Vite. Exibe o que o core devolve e **não reimplementa o ranqueamento**.
+- O core devolve a fila já ordenada, com a origem de cada valor herdado.
+- **Sincronização UI ↔ Rust (decidido pelo usuário):** todo comando que altera dados devolve o **retrato completo** já calculado (em andamento, fila, extras, todas as tarefas). A UI guarda esse retrato num Context do React e só o substitui; não há cache nem invalidação. O acesso fica atrás de um único hook, para trocar por TanStack Query se um dia houver servidor. Estado só de tela (aba, filtros, ordenação da tabela, modal) fica em estado local do React; filtros e ordenação são persistidos para a próxima abertura.
+- **Bibliotecas (minha decisão):** TanStack Table para a visão Tarefas (ordenação e filtros combinados sem código próprio para testar); shadcn/ui (Radix + cmdk) para modal, menus e o seletor de pré-requisitos com busca acessível; `rusqlite` com migrações em SQL; Vitest + React Testing Library.
+
+**Preparações para o roadmap** (aprovadas; quase sem custo na v1):
+- **Tags genéricas.** Tags ficam numa tabela própria, ligada às tarefas por uma tabela de associação. "Conhecimento extra" é uma tag de sistema, criada pela migração inicial e identificada por um ID fixo, não pelo nome. Na v1 é a única tag e não há tela para gerenciar tags. Quando chegarem as tags personalizáveis, nada precisa ser migrado.
+- **Ordenação por lista de critérios.** O `pr-core` ordena a partir de uma lista ordenada de critérios (ex.: urgência 5 no topo, importância, urgência, prazo, tempo, criação), em vez de uma comparação fixa no código. A v1 usa uma única lista padrão, que é exatamente a regra da seção 4. A futura configuração de pesos passa a ser trocar essa lista. A lista não é persistida nem exposta na UI na v1.
+
+## 8. Restrições
+
+- Windows 11 primeiro, sem usar APIs que impeçam macOS/Linux depois.
+- 100% offline: sem rede, sem CDN.
+- Dados locais; IDs estáveis (UUID) desde já, para facilitar uma futura sincronização.
+- Regra de ranqueamento num único lugar (`pr-core`).
+
+## 9. Entregas
+
+**E0 — Esqueleto**
+Workspace Cargo (`pr-core` + `src-tauri`) e React/TypeScript/Vite. Ao final, `npm run tauri dev` abre uma janela vazia e todos os comandos de teste e lint rodam. Inclui `CLAUDE.md` e `.agents/*.md` como índice.
+
+**E1 — Core de ranqueamento**
+Modelo, validação, tempo estimado, herança, ciclos e ordenação, com testes unitários cobrindo cada regra da seção 4 e o exemplo de aceitação.
+
+**E2 — Persistência**
+SQLite com migrações e comandos Tauri de CRUD, concluir/reabrir e a fila. Testes de integração com banco temporário.
+
+**E3 — Interface**
+Visão Recomendação (cartão "Próxima", fila, seção de extras), visão Tarefas (tabela com todos os atributos, ordenação, filtros, busca), etiquetas, formulário, concluídas e confirmação de exclusão.
+
+**E4 — Backup**
+Exportar e importar JSON (importar substitui os dados, depois de confirmação), com o arquivo versionado.
+
+**E5 — Distribuição**
+Instalador Windows (`.msi` ou `.exe` do Tauri) instalado e testado no computador dela.
+
+## 10. Definição de pronto (DoD)
+
+**Toda entrega**
+- `npm run check` passa sem erros nem avisos (o que ele cobre: `.agents/build-and-test.md`).
+- Docs em `.agents/` continuam verdadeiras.
+- Nenhuma regra de ranqueamento fora do `pr-core`.
+
+**Por entrega**
+- **E0:** janela abre; todos os comandos acima rodam num projeto vazio.
+- **E1:** existe um teste para cada regra da seção 4 (topo U5, importância acima de urgência, cada desempate, herança direta e indireta, pré-requisito antes do dependente, recusa de ciclo, extra que é pré-requisito entra na fila, em andamento fixado no topo, transições de status); a ordenação vem de uma lista de critérios e trocar a lista muda a ordem; o exemplo de segunda-feira produz exatamente a ordem esperada.
+- **E2:** a tag "Conhecimento extra" existe após a migração e é aplicada e removida pela associação; dados sobrevivem a fechar e reabrir o app; migração roda em banco novo e em banco existente; nenhum comando perde dados em caso de erro.
+- **E3:** com o exemplo de segunda-feira cadastrado pela interface, a tela mostra a ordem esperada; todos os atributos aparecem em todas as tarefas; herança mostra a origem; criar uma tarefa só com título, urgência e importância funciona; concluir a "Próxima" sobe a seguinte. Na visão Tarefas: todos os atributos de todas as tarefas aparecem sem abrir nenhuma; ordenar por cada coluna e combinar filtros funciona; começar uma tarefa que não é a recomendada a fixa no topo da Recomendação, e pausar a devolve à fila; concluir qualquer tarefa funciona e a fila se atualiza; a coluna Fila bate com a visão Recomendação.
+- **E4:** exportar → apagar dados → importar devolve exatamente o mesmo estado; arquivo inválido é recusado sem alterar nada.
+- **E5:** a amiga instala e usa o app sem ajuda técnica, num Windows 11 sem ferramentas de desenvolvimento.
+
+**v1 pronta:** E0–E5 cumpridas e a amiga usou o app em pelo menos uma semana real de estudos para escolher o que fazer.
+
+## 11. Depois da v1
+
+Tudo o que vem depois da v1, incluindo as pendências levantadas nesta conversa, está em `roadmap.md`.
+
+## 12. O que fica para quem constrói
+
+Layout exato, cores e tipografia (seguindo a seção 5); nomes internos; formato do JSON de backup; como a lista de pré-requisitos é selecionada; tema claro/escuro.
+
+## 13. Progresso das entregas
+
+O trabalho vai se estender por várias sessões. **Cada sessão começa lendo esta seção e termina atualizando-a.** Só marque um item com evidência, por exemplo testes rodados ou a tela conferida. Ao fechar uma sessão no meio de uma entrega, registre em "Onde paramos" o que falta e qualquer decisão tomada.
+
+### Planejamento
+- [x] Documento de design escrito
+- [x] Documento de design aprovado (2026-12-19)
+- [x] Plano de E0 + E1 escrito (`docs/superpowers/plans/2026-12-19-e0-e1-fundacao-e-core.md`)
+- [ ] Plano de E2
+- [ ] Plano de E3
+- [ ] Plano de E4 + E5
+
+### E0 — Esqueleto
+- [x] Workspace Cargo com `crates/pr-core` e `src-tauri`
+- [x] Frontend React + TypeScript + Vite
+- [x] `npm run tauri dev` abre uma janela vazia
+- [x] `npm run check` passa sem erros nem avisos
+- [x] `CLAUDE.md` criado
+- [x] `.agents/*.md` das áreas criadas no E0, com linhas no roteamento do `CLAUDE.md`
+
+### E1 — Core de ranqueamento (`pr-core`)
+- [ ] Modelo de tarefa e validação (campos obrigatórios, faixas de valores)
+- [ ] Tempo estimado (informado, ou páginas × dificuldade)
+- [ ] Transições de status (pendente, em andamento, concluída)
+- [ ] Herança de pré-requisitos, direta e indireta, com origem
+- [ ] Recusa de dependência circular
+- [ ] Ordenação montada a partir de uma lista de critérios; a lista padrão reproduz a seção 4
+- [ ] Ordenação: em andamento no topo, depois U5, depois importância, depois desempates
+- [ ] Pré-requisito sempre antes do dependente; extra que é pré-requisito entra na fila
+- [ ] Seção de extras ordenada (regra provisória)
+- [ ] Teste do exemplo de segunda-feira passando
+
+### E2 — Persistência
+- [ ] SQLite com migrações versionadas
+- [ ] Tabela de tags e associação tarefa↔tag; tag de sistema "Conhecimento extra" criada pela migração
+- [ ] Armazenamento atrás de uma trait
+- [ ] Comandos Tauri: fila, criar, editar, começar, pausar, concluir, reabrir, excluir
+- [ ] Dados sobrevivem a fechar e reabrir o app
+- [ ] Migração testada em banco novo e em banco existente
+
+### E3 — Interface
+- [ ] Abas Recomendação e Tarefas
+- [ ] Recomendação: seção Em andamento, cartão "Próxima", fila, seção de extras
+- [ ] Etiquetas de atributos com marcação de herança e origem
+- [ ] Tarefas: tabela com todos os atributos e coluna Fila
+- [ ] Tarefas: ordenação por coluna, filtros combinados, busca
+- [ ] Ordenação e filtros lembrados entre aberturas
+- [ ] Formulário de criar e editar, com seletor de pré-requisitos
+- [ ] Ações Começar, Pausar, Concluir, Reabrir e Excluir (com confirmação no app)
+- [ ] Lista de concluídas
+- [ ] Exemplo de segunda-feira cadastrado pela interface mostra a ordem esperada
+
+### E4 — Backup
+- [ ] Exportar JSON versionado
+- [ ] Importar com confirmação, substituindo os dados
+- [ ] Ida e volta (exportar → apagar → importar) devolve o mesmo estado
+- [ ] Arquivo inválido é recusado sem alterar nada
+
+### E5 — Distribuição
+- [ ] Instalador Windows gerado
+- [ ] Instalado e aberto num Windows 11 sem ferramentas de desenvolvimento
+- [ ] A amiga usa o app sem ajuda técnica
+
+### v1
+- [ ] Uma semana real de uso pela amiga, e o que ela relatar foi registrado
+
+### Onde paramos
+- 2026-12-19: design escrito e revisado com o usuário (duas visões, status em andamento, sem campo Tipo). Próximo passo: aprovação do design e depois o plano de implementação.
+- 2026-12-19: `CLAUDE.md` e `roadmap.md` criados; seção 11 virou ponteiro para o roadmap; preparações de tags genéricas e ordenação por lista de critérios adicionadas à seção 7.
+- 2026-12-19: **E0 concluído.** Evidência: `npm run check` com exit 0 e zero avisos; `npm run tauri dev` abriu a janela "Paper Ranker" com o título (screenshot conferido). Revisor frio rodou; achados corrigidos: lint `unused_dependencies = "deny"` no workspace (o `-D warnings` não pegava dependência sem uso; provado RED→GREEN), `vite build` adicionado ao gate, plano alinhado, lista de comandos duplicada removida dos docs.
+  - Decisões tomadas na execução: dependências do `pr-core` entram só na Task 3; `src-tauri` só passa a depender do `pr-core` na E2; `.gitattributes` força LF; ícones são provisórios.
+  - Estado do git: repositório criado, branch `main`, **nada commitado**; tudo em stage. Commit só quando o usuário pedir.
+  - **Próximo passo:** E1, começando pela Task 3 do plano `docs/superpowers/plans/2026-12-19-e0-e1-fundacao-e-core.md` (os passos das Tasks 1–2 já estão marcados lá). Execução nativa, com TDD, e revisor frio no fim da E1.

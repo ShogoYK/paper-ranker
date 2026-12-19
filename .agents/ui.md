@@ -37,6 +37,7 @@ A visão Tarefas guarda a ordenação e os filtros em `localStorage`, na chave `
 
 - **Prazo:** nunca use `new Date("AAAA-MM-DD")`, que é meia-noite UTC e no Brasil vira o dia anterior. `formatDeadline` monta a data local a partir das partes. Os testes rodam com `TZ=America/Sao_Paulo`.
 - **Campo de data:** o `<input type="date">` aceita ano com mais de 4 dígitos; `toDraft` recusa antes de enviar.
+- **Confirmação do Radix:** o `AlertDialogAction` também dispara `onOpenChange(false)`, o mesmo sinal do Cancelar. Como Cancelar volta ao editor, o botão Excluir do `ConfirmDelete` chama `preventDefault()`, e quem fecha os diálogos é o estado do `DialogsProvider`.
 - **Lint:** `react-hooks/incompatible-library` está desligado porque o projeto não usa o React Compiler e a regra só avisa sobre o `useReactTable`.
 - **Fonte:** só fontes do sistema (Segoe UI e Cambria/Georgia), porque o app é offline.
 

@@ -28,3 +28,4 @@ Este arquivo é um índice e um conjunto de regras, não o spec. Spec: `docs/sup
 | Progresso e próximo passo | spec, seção 13 |
 | Funcionalidades depois da v1 | `roadmap.md` |
 | Build, testes, gate de entrega (`npm run check`) | `.agents/build-and-test.md` |
+| Modelo, validação, herança, ranqueamento (código) | `.agents/core.md` |

@@ -243,16 +243,16 @@ O trabalho vai se estender por várias sessões. **Cada sessão começa lendo es
 - [x] `.agents/*.md` das áreas criadas no E0, com linhas no roteamento do `CLAUDE.md`
 
 ### E1 — Core de ranqueamento (`pr-core`)
-- [ ] Modelo de tarefa e validação (campos obrigatórios, faixas de valores)
-- [ ] Tempo estimado (informado, ou páginas × dificuldade)
-- [ ] Transições de status (pendente, em andamento, concluída)
-- [ ] Herança de pré-requisitos, direta e indireta, com origem
-- [ ] Recusa de dependência circular
-- [ ] Ordenação montada a partir de uma lista de critérios; a lista padrão reproduz a seção 4
-- [ ] Ordenação: em andamento no topo, depois U5, depois importância, depois desempates
-- [ ] Pré-requisito sempre antes do dependente; extra que é pré-requisito entra na fila
-- [ ] Seção de extras ordenada (regra provisória)
-- [ ] Teste do exemplo de segunda-feira passando
+- [x] Modelo de tarefa e validação (campos obrigatórios, faixas de valores)
+- [x] Tempo estimado (informado, ou páginas × dificuldade)
+- [x] Transições de status (pendente, em andamento, concluída)
+- [x] Herança de pré-requisitos, direta e indireta, com origem
+- [x] Recusa de dependência circular
+- [x] Ordenação montada a partir de uma lista de critérios; a lista padrão reproduz a seção 4
+- [x] Ordenação: em andamento no topo, depois U5, depois importância, depois desempates
+- [x] Pré-requisito sempre antes do dependente; extra que é pré-requisito entra na fila
+- [x] Seção de extras ordenada (regra provisória)
+- [x] Teste do exemplo de segunda-feira passando
 
 ### E2 — Persistência
 - [ ] SQLite com migrações versionadas
@@ -293,5 +293,10 @@ O trabalho vai se estender por várias sessões. **Cada sessão começa lendo es
 - 2026-12-19: `CLAUDE.md` e `roadmap.md` criados; seção 11 virou ponteiro para o roadmap; preparações de tags genéricas e ordenação por lista de critérios adicionadas à seção 7.
 - 2026-12-19: **E0 concluído.** Evidência: `npm run check` com exit 0 e zero avisos; `npm run tauri dev` abriu a janela "Paper Ranker" com o título (screenshot conferido). Revisor frio rodou; achados corrigidos: lint `unused_dependencies = "deny"` no workspace (o `-D warnings` não pegava dependência sem uso; provado RED→GREEN), `vite build` adicionado ao gate, plano alinhado, lista de comandos duplicada removida dos docs.
   - Decisões tomadas na execução: dependências do `pr-core` entram só na Task 3; `src-tauri` só passa a depender do `pr-core` na E2; `.gitattributes` força LF; ícones são provisórios.
-  - Estado do git: repositório criado, branch `main`, **nada commitado**; tudo em stage. Commit só quando o usuário pedir.
+  - Estado do git: branch `main`, E0 commitado em `5ab4233` a pedido do usuário. Commits futuros só quando o usuário pedir.
   - **Próximo passo:** E1, começando pela Task 3 do plano `docs/superpowers/plans/2026-12-19-e0-e1-fundacao-e-core.md` (os passos das Tasks 1–2 já estão marcados lá). Execução nativa, com TDD, e revisor frio no fim da E1.
+- 2026-12-19: **E1 concluído** (Tasks 3–8 do plano, sem commit, tudo em stage). Evidência: `cargo test -p pr-core`, 9 binários de teste verdes, incluindo o exemplo de segunda-feira; `npm run check` com exit 0 e zero avisos; mutações (sem restrição de pré-requisito, sem U5 no topo, sem `CreatedAt`, herança com `>=`) derrubam os testes esperados. O revisor frio achou 2 bugs na ordenação: uma tarefa sem relação passava à frente da cadeia pré-requisito→dependente, e um pré-requisito indireto via tarefa em andamento saía depois do dependente. Os dois foram corrigidos com teste RED→GREEN.
+  - Decisões: tarefas em andamento também recebem herança, para mostrar "herdado de" enquanto ela trabalha; isso só afeta a ordem entre elas. A seção de extras ordena pela importância efetiva. Erros do core têm mensagem em pt-BR. Urgência, importância e dificuldade vão no JSON como números.
+  - Pendências: **E2**: excluir uma tarefa deixa o ID órfão nos pré-requisitos dos dependentes, e editar um deles falha com `UnknownPrerequisite`; a exclusão precisa limpar essas referências. **E4**: `Task` deriva `Deserialize`, então a importação precisa validar cada tarefa (título, faixas, ciclos).
+  - Git: o usuário autorizou commitar ao fim de cada entrega (E0–E5), sem pedir de novo. E1 commitado.
+  - **Próximo passo:** escrever o plano da E2 (persistência).

@@ -1,0 +1,72 @@
+use std::cmp::Reverse;
+use std::collections::{HashMap, HashSet};
+
+use serde::Serialize;
+
+use crate::estimate::estimated_minutes;
+use crate::graph::{dependents_of, reachable_dependents};
+use crate::inherit::{effective_attributes, Effective};
+use crate::rank::{order_with_prerequisites_first, sort_by_criteria, Criterion, DEFAULT_CRITERIA, EXTRAS_CRITERIA};
+use crate::task::{Status, Task, TaskId};
+
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RankedTask {
+    pub task: Task,
+    pub effective: Effective,
+    pub estimated_minutes: Option<u32>,
+    pub queue_position: Option<u32>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Snapshot {
+    pub in_progress: Vec<RankedTask>,
+    pub queue: Vec<RankedTask>,
+    pub extras: Vec<RankedTask>,
+    pub done: Vec<RankedTask>,
+}
+
+pub fn snapshot(tasks: &[Task]) -> Snapshot {
+    snapshot_with(tasks, DEFAULT_CRITERIA)
+}
+
+pub fn snapshot_with(tasks: &[Task], criteria: &[Criterion]) -> Snapshot {
+    let effective = effective_attributes(tasks);
+    let unlocks_main = extras_unlocking_main_tasks(tasks);
+    let mut sections = Snapshot::default();
+    for task in tasks {
+        let ranked = RankedTask {
+            task: task.clone(),
+            effective: effective[&task.id],
+            estimated_minutes: estimated_minutes(task),
+            queue_position: None,
+        };
+        let section = match task.status {
+            Status::InProgress => &mut sections.in_progress,
+            Status::Done => &mut sections.done,
+            Status::Pending if task.is_extra() && !unlocks_main.contains(&task.id) => &mut sections.extras,
+            Status::Pending => &mut sections.queue,
+        };
+        section.push(ranked);
+    }
+    sort_by_criteria(&mut sections.in_progress, criteria);
+    sections.queue = order_with_prerequisites_first(sections.queue, criteria, tasks);
+    for (position, ranked) in (1..).zip(sections.queue.iter_mut()) {
+        ranked.queue_position = Some(position);
+    }
+    sections.extras = order_with_prerequisites_first(sections.extras, EXTRAS_CRITERIA, tasks);
+    sections.done.sort_by_key(|r| (Reverse(r.task.completed_at), r.task.id));
+    sections
+}
+
+fn extras_unlocking_main_tasks(tasks: &[Task]) -> HashSet<TaskId> {
+    let main_tasks: HashSet<TaskId> = tasks.iter().filter(|t| t.is_active() && !t.is_extra()).map(|t| t.id).collect();
+    let dependents: HashMap<TaskId, Vec<TaskId>> = dependents_of(tasks);
+    tasks
+        .iter()
+        .filter(|t| t.is_extra() && t.is_active())
+        .filter(|t| reachable_dependents(t.id, &dependents).iter().any(|d| main_tasks.contains(d)))
+        .map(|t| t.id)
+        .collect()
+}

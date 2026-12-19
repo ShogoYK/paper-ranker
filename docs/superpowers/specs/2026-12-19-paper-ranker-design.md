@@ -159,8 +159,9 @@ Todas as tarefas numa tabela, com **todos os atributos em colunas**, sem precisa
 
 Estrutura no estilo do `gray-matter-desktop`:
 
-- `crates/pr-core/`: Rust puro, sem Tauri nem banco. Contém o modelo de tarefa, a validação, o tempo estimado, a herança de pré-requisitos, a detecção de ciclos e o ranqueamento. Toda a regra de negócio fica aqui.
-- `src-tauri/`: casca do Tauri 2. Guarda os dados em SQLite (`rusqlite`, com migrações versionadas) na pasta de dados do app e expõe comandos (listar fila, criar, editar, concluir, reabrir, excluir, exportar, importar). A camada de armazenamento fica atrás de uma interface (trait) para poder ser trocada por um servidor no futuro.
+- `crates/pr-core/`: Rust puro, sem Tauri nem banco. Contém o modelo de tarefa, a validação, o tempo estimado, a herança de pré-requisitos, a detecção de ciclos e o ranqueamento. Também contém o que cada comando faz (`Library`) e a interface de armazenamento (trait `Store`), para poder trocá-la por um servidor no futuro. Toda a regra de negócio fica aqui.
+- `crates/pr-store/`: implementa `Store` com SQLite (`rusqlite` com SQLite embutido no executável e migrações versionadas). Só converte tarefas em linhas e de volta. Fica fora do `src-tauri` para ser testado sem o Tauri (decidido na E2).
+- `src-tauri/`: casca do Tauri 2. Abre o banco na pasta de dados do app e expõe comandos (listar fila, criar, editar, concluir, reabrir, excluir, exportar, importar) que só chamam a `Library`.
 - `ui/`: React + TypeScript + Vite. Exibe o que o core devolve e **não reimplementa o ranqueamento**.
 - O core devolve a fila já ordenada, com a origem de cada valor herdado.
 - **Sincronização UI ↔ Rust (decidido pelo usuário):** todo comando que altera dados devolve o **retrato completo** já calculado (em andamento, fila, extras, todas as tarefas). A UI guarda esse retrato num Context do React e só o substitui; não há cache nem invalidação. O acesso fica atrás de um único hook, para trocar por TanStack Query se um dia houver servidor. Estado só de tela (aba, filtros, ordenação da tabela, modal) fica em estado local do React; filtros e ordenação são persistidos para a próxima abertura.
@@ -230,7 +231,7 @@ O trabalho vai se estender por várias sessões. **Cada sessão começa lendo es
 - [x] Documento de design escrito
 - [x] Documento de design aprovado (2026-12-19)
 - [x] Plano de E0 + E1 escrito (`docs/superpowers/plans/2026-12-19-e0-e1-fundacao-e-core.md`)
-- [ ] Plano de E2
+- [x] Plano de E2 (`docs/superpowers/plans/2026-12-19-e2-persistencia.md`)
 - [ ] Plano de E3
 - [ ] Plano de E4 + E5
 
@@ -255,12 +256,12 @@ O trabalho vai se estender por várias sessões. **Cada sessão começa lendo es
 - [x] Teste do exemplo de segunda-feira passando
 
 ### E2 — Persistência
-- [ ] SQLite com migrações versionadas
-- [ ] Tabela de tags e associação tarefa↔tag; tag de sistema "Conhecimento extra" criada pela migração
-- [ ] Armazenamento atrás de uma trait
-- [ ] Comandos Tauri: fila, criar, editar, começar, pausar, concluir, reabrir, excluir
-- [ ] Dados sobrevivem a fechar e reabrir o app
-- [ ] Migração testada em banco novo e em banco existente
+- [x] SQLite com migrações versionadas
+- [x] Tabela de tags e associação tarefa↔tag; tag de sistema "Conhecimento extra" criada pela migração
+- [x] Armazenamento atrás de uma trait
+- [x] Comandos Tauri: fila, criar, editar, começar, pausar, concluir, reabrir, excluir
+- [x] Dados sobrevivem a fechar e reabrir o app
+- [x] Migração testada em banco novo e em banco existente
 
 ### E3 — Interface
 - [ ] Abas Recomendação e Tarefas
@@ -300,3 +301,23 @@ O trabalho vai se estender por várias sessões. **Cada sessão começa lendo es
   - Pendências: **E2**: excluir uma tarefa deixa o ID órfão nos pré-requisitos dos dependentes, e editar um deles falha com `UnknownPrerequisite`; a exclusão precisa limpar essas referências. **E4**: `Task` deriva `Deserialize`, então a importação precisa validar cada tarefa (título, faixas, ciclos).
   - Git: o usuário autorizou commitar ao fim de cada entrega (E0–E5), sem pedir de novo. E1 commitado.
   - **Próximo passo:** escrever o plano da E2 (persistência).
+- 2026-12-19: **E2 concluído.**
+  - O plano passou antes por dois revisores, um de spec e público e um técnico, e os achados viraram a seção "Ajustes da revisão" do plano.
+  - Evidência:
+    - `npm run check` com exit 0 e zero avisos;
+    - testes de banco em pasta temporária (migração em banco novo, reaberto, de versão mais nova e danificado, e uma fixture `v1.db` real), ida e volta de todos os campos, rollback de commit, e os 8 comandos invocados pelo IPC do Tauri;
+    - mutações (commit sem transação, `pause` ligado a `reopen`, exclusão sem limpar referências) derrubam os testes esperados;
+    - `npm run tauri dev` criou `%LOCALAPPDATA%\com.paperranker.desktop\paper-ranker.db` com o schema 1 e a tag de sistema, e abrir o app de novo só trouxe a janela existente para a frente.
+  - O revisor frio achou três problemas, corrigidos antes do commit:
+    - duas instâncias podiam sobrescrever edições uma da outra; agora há instância única;
+    - o banco ficava na pasta Roaming; agora fica na Local;
+    - a mensagem de banco danificado prometia um backup que ainda não existe.
+  - Decisões tomadas sem o usuário, para revisar:
+    - banco danificado fica intacto e o app só mostra a mensagem;
+    - a cópia automática antes de migrar entra junto com a migração 2;
+    - os dados ficam em `%LOCALAPPDATA%`.
+  - Pendências:
+    - **E3/E4:** com banco danificado, oferecer começar do zero guardando o arquivo ao lado;
+    - **E5:** a opção do desinstalador NSIS que apaga os dados e o teste num Windows sem VC++ Redistributable;
+    - adiadas da revisão: validar no core IDs de tag desconhecidos, traduzir erros do SQLite que ainda chegam em inglês (ex.: "database is locked"), devolver erro em vez de pânico se uma associação apontar para tarefa inexistente, e o caso raro de o commit dar certo e a releitura falhar.
+  - **Próximo passo:** plano da E3 (interface).

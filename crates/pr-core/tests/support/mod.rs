@@ -1,5 +1,7 @@
 #![allow(dead_code)]
 
+pub mod store;
+
 use chrono::{DateTime, Duration, TimeZone, Utc};
 pub use pr_core::*;
 
@@ -26,4 +28,14 @@ pub fn titles(items: &[RankedTask]) -> Vec<&str> {
 
 pub fn extra(title: &str, urgency: u8, importance: u8) -> TaskDraft {
     TaskDraft { tags: [TagId::EXTRA].into(), ..draft(title, urgency, importance) }
+}
+
+pub fn only_id(snapshot: &Snapshot) -> TaskId {
+    let all: Vec<&RankedTask> = snapshot.in_progress.iter().chain(&snapshot.queue).chain(&snapshot.extras).chain(&snapshot.done).collect();
+    assert_eq!(all.len(), 1);
+    all[0].task.id
+}
+
+pub fn id_of(snapshot: &Snapshot, title: &str) -> TaskId {
+    snapshot.in_progress.iter().chain(&snapshot.queue).chain(&snapshot.extras).chain(&snapshot.done).find(|r| r.task.title == title).unwrap().task.id
 }

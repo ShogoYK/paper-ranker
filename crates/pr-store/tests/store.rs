@@ -1,0 +1,172 @@
+mod support;
+
+use chrono::{NaiveDate, TimeZone, Utc};
+use pr_core::{snapshot, Changes, Library, Status, Store, TagId, Task, TaskDraft, TaskId};
+use pr_store::SqliteStore;
+use rusqlite::Connection;
+use support::*;
+
+fn upsert(store: &mut SqliteStore, tasks: Vec<Task>) {
+    store.commit(Changes { upserts: tasks, deletes: vec![] }).unwrap();
+}
+
+fn count(dir: &tempfile::TempDir, table: &str) -> i64 {
+    Connection::open(db_path(dir)).unwrap().query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |r| r.get(0)).unwrap()
+}
+
+#[test]
+fn every_field_round_trips() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut store = SqliteStore::open(&db_path(&dir)).unwrap();
+    let mut done = make(TaskDraft { minutes: Some(15), ..draft("Feita", 3, 2) }, 0);
+    done.complete(at(30)).unwrap();
+    let mut full = make(
+        TaskDraft {
+            tags: [TagId::EXTRA].into(),
+            pages: Some(12),
+            difficulty: Some(3),
+            minutes: Some(50),
+            deadline: NaiveDate::from_ymd_opt(2026, 12, 25),
+            prerequisites: [done.id].into(),
+            notes: "Ler cap. 2 — com acentuação".to_string(),
+            ..draft("Foucault", 5, 4)
+        },
+        1,
+    );
+    full.start().unwrap();
+    upsert(&mut store, vec![full.clone(), done.clone()]);
+    assert_eq!(store.load().unwrap(), vec![done, full]);
+}
+
+#[test]
+fn nanosecond_timestamps_round_trip_exactly() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut store = SqliteStore::open(&db_path(&dir)).unwrap();
+    let created = Utc.with_ymd_and_hms(2026, 12, 21, 8, 0, 0).unwrap() + chrono::Duration::nanoseconds(123_456_789);
+    let mut task = Task::create(draft("T", 1, 1), TaskId::new(), created).unwrap();
+    task.complete(Utc::now()).unwrap();
+    upsert(&mut store, vec![task.clone()]);
+    let loaded = &store.load().unwrap()[0];
+    assert_eq!((loaded.created_at, loaded.completed_at), (created, task.completed_at));
+}
+
+#[test]
+fn extra_tag_is_applied_and_removed_through_the_association() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut store = SqliteStore::open(&db_path(&dir)).unwrap();
+    let mut task = make(TaskDraft { tags: [TagId::EXTRA].into(), ..draft("T", 1, 1) }, 0);
+    upsert(&mut store, vec![task.clone()]);
+    assert!(store.load().unwrap()[0].is_extra());
+    assert_eq!(count(&dir, "task_tags"), 1);
+    task.tags.clear();
+    upsert(&mut store, vec![task]);
+    assert!(!store.load().unwrap()[0].is_extra());
+    assert_eq!(count(&dir, "task_tags"), 0);
+}
+
+#[test]
+fn updating_a_task_replaces_its_prerequisites() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut store = SqliteStore::open(&db_path(&dir)).unwrap();
+    let a = make(draft("A", 1, 1), 0);
+    let b = make(draft("B", 1, 1), 1);
+    let mut c = make(TaskDraft { prerequisites: [a.id].into(), ..draft("C", 1, 1) }, 2);
+    upsert(&mut store, vec![a, b.clone(), c.clone()]);
+    c.prerequisites = [b.id].into();
+    upsert(&mut store, vec![c.clone()]);
+    assert_eq!(store.load().unwrap()[2].prerequisites, c.prerequisites);
+}
+
+#[test]
+fn data_survives_closing_and_reopening_the_file() {
+    let dir = tempfile::tempdir().unwrap();
+    let tasks = vec![make(draft("A", 1, 1), 0), make(draft("B", 5, 5), 1)];
+    upsert(&mut SqliteStore::open(&db_path(&dir)).unwrap(), tasks.clone());
+    assert_eq!(SqliteStore::open(&db_path(&dir)).unwrap().load().unwrap(), tasks);
+}
+
+#[test]
+fn deleting_cascades_its_associations() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut store = SqliteStore::open(&db_path(&dir)).unwrap();
+    let b = make(draft("B", 1, 1), 0);
+    let a = make(TaskDraft { prerequisites: [b.id].into(), tags: [TagId::EXTRA].into(), ..draft("A", 1, 1) }, 1);
+    upsert(&mut store, vec![a.clone(), b.clone()]);
+    store.commit(Changes { upserts: vec![], deletes: vec![a.id] }).unwrap();
+    assert_eq!(store.load().unwrap(), vec![b]);
+    assert_eq!((count(&dir, "task_tags"), count(&dir, "task_prerequisites")), (0, 0));
+}
+
+#[test]
+fn failed_commit_writes_nothing() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut store = SqliteStore::open(&db_path(&dir)).unwrap();
+    let ok = make(draft("Válida", 1, 1), 0);
+    let bad = make(TaskDraft { tags: [TagId(uuid::Uuid::from_u128(99))].into(), ..draft("Tag inexistente", 1, 1) }, 1);
+    assert!(store.commit(Changes { upserts: vec![ok, bad], deletes: vec![] }).is_err());
+    assert!(store.load().unwrap().is_empty());
+}
+
+#[test]
+fn deferred_prerequisite_violation_rolls_back_and_store_stays_usable() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut store = SqliteStore::open(&db_path(&dir)).unwrap();
+    let ok = make(draft("Válida", 1, 1), 0);
+    let orphan = make(TaskDraft { prerequisites: [TaskId::new()].into(), ..draft("Órfã", 1, 1) }, 1);
+    assert!(store.commit(Changes { upserts: vec![ok.clone(), orphan], deletes: vec![] }).is_err());
+    assert!(store.load().unwrap().is_empty());
+    upsert(&mut store, vec![ok.clone()]);
+    assert_eq!(store.load().unwrap(), vec![ok]);
+}
+
+#[test]
+fn works_in_a_folder_with_spaces_and_accents() {
+    let dir = tempfile::tempdir().unwrap();
+    let folder = dir.path().join("Usuária Teste").join("Paper Ranker");
+    std::fs::create_dir_all(&folder).unwrap();
+    let path = folder.join("paper-ranker.db");
+    let task = make(draft("Ação", 1, 1), 0);
+    upsert(&mut SqliteStore::open(&path).unwrap(), vec![task.clone()]);
+    assert_eq!(SqliteStore::open(&path).unwrap().load().unwrap(), vec![task]);
+}
+
+#[test]
+fn library_over_sqlite_gives_the_same_snapshot_after_reopening() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut lib = Library::new(SqliteStore::open(&db_path(&dir)).unwrap());
+    let base = lib.create(TaskDraft { pages: Some(8), ..draft("Artigo paralelo 1", 1, 3) }, Utc::now()).unwrap().queue[0].task.id;
+    lib.create(
+        TaskDraft { prerequisites: [base].into(), deadline: NaiveDate::from_ymd_opt(2026, 12, 25), pages: Some(30), difficulty: Some(3), ..draft("Artigo 1", 5, 4) },
+        Utc::now(),
+    )
+    .unwrap();
+    let extra = lib.create(TaskDraft { tags: [TagId::EXTRA].into(), ..draft("Curiosidade", 1, 3) }, Utc::now()).unwrap().extras[0].task.id;
+    lib.start(extra).unwrap();
+    let before = lib.create(draft("Assunto X", 1, 5), Utc::now()).unwrap();
+    drop(lib);
+    let after = Library::new(SqliteStore::open(&db_path(&dir)).unwrap()).snapshot().unwrap();
+    assert_eq!(after, before);
+    assert_eq!(after, snapshot(&SqliteStore::open(&db_path(&dir)).unwrap().load().unwrap()));
+    assert_eq!(after.in_progress[0].task.status, Status::InProgress);
+}
+
+#[test]
+fn v1_database_from_a_real_install_loads_exactly() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::copy("tests/fixtures/v1.db", db_path(&dir)).unwrap();
+    let store = SqliteStore::open(&db_path(&dir)).unwrap();
+    assert_eq!(store.schema_version().unwrap(), pr_store::SCHEMA_VERSION);
+    let id = |n| TaskId(uuid::Uuid::from_u128(n));
+    let fixed = |title: &str, draft: TaskDraft, n, minute| Task::create(TaskDraft { title: title.into(), ..draft }, id(n), at(minute)).unwrap();
+    let mut base = fixed("Base", TaskDraft { tags: [TagId::EXTRA].into(), pages: Some(10), difficulty: Some(1), ..draft("", 1, 2) }, 101, 0);
+    base.complete(at(10)).unwrap();
+    let mut artigo = fixed(
+        "Artigo",
+        TaskDraft { prerequisites: [id(101)].into(), deadline: NaiveDate::from_ymd_opt(2026, 12, 25), notes: "Notas do artigo".into(), ..draft("", 5, 4) },
+        102,
+        1,
+    );
+    artigo.start().unwrap();
+    let assunto = fixed("Assunto", TaskDraft { minutes: Some(45), ..draft("", 3, 5) }, 103, 2);
+    assert_eq!(store.load().unwrap(), vec![base, artigo, assunto]);
+}

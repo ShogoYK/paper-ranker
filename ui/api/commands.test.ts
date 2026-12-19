@@ -1,0 +1,68 @@
+import { commands } from "./commands";
+import { EXTRA_TAG_ID, type TaskDraft } from "./types";
+import { mockCommands } from "@/test/ipc";
+import { idOf, monday, snapshotFromJson } from "@/test/fixtures";
+import mondayJson from "../fixtures/monday.json";
+
+const draft: TaskDraft = {
+  title: "Assunto Z",
+  urgency: 1,
+  importance: 2,
+  tags: [],
+  pages: null,
+  difficulty: null,
+  minutes: null,
+  deadline: null,
+  prerequisites: [],
+  notes: "",
+};
+
+test("each command invokes its Tauri name with camelCase arguments", async () => {
+  const answer = () => monday;
+  const { calls } = mockCommands({
+    get_snapshot: answer,
+    create_task: answer,
+    update_task: answer,
+    start_task: answer,
+    pause_task: answer,
+    complete_task: answer,
+    reopen_task: answer,
+    delete_task: answer,
+  });
+  const id = idOf(monday, "Artigo 1");
+
+  await commands.getSnapshot();
+  await commands.createTask(draft);
+  await commands.updateTask(id, draft);
+  await commands.startTask(id);
+  await commands.pauseTask(id);
+  await commands.completeTask(id);
+  await commands.reopenTask(id);
+  await expect(commands.deleteTask(id)).resolves.toEqual(monday);
+
+  expect(calls).toEqual([
+    { cmd: "get_snapshot", args: {} },
+    { cmd: "create_task", args: { draft } },
+    { cmd: "update_task", args: { id, draft } },
+    { cmd: "start_task", args: { id } },
+    { cmd: "pause_task", args: { id } },
+    { cmd: "complete_task", args: { id } },
+    { cmd: "reopen_task", args: { id } },
+    { cmd: "delete_task", args: { id } },
+  ]);
+});
+
+test("a rejected command surfaces the core message", async () => {
+  mockCommands({
+    start_task: () => {
+      throw "A tarefa já está em andamento.";
+    },
+  });
+  await expect(commands.startTask(idOf(monday, "Artigo 1"))).rejects.toBe("A tarefa já está em andamento.");
+});
+
+test("fixtures match the TypeScript contract", () => {
+  const typed = snapshotFromJson(mondayJson);
+  expect(typed.extras[0].task.tags).toContain(EXTRA_TAG_ID);
+  expect(() => snapshotFromJson({ ...mondayJson, done: [{ ...mondayJson.done[0], task: { ...mondayJson.done[0].task, status: "archived" } }] })).toThrow("archived");
+});

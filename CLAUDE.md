@@ -30,3 +30,4 @@ Este arquivo é um índice e um conjunto de regras, não o spec. Spec: `docs/sup
 | Build, testes, gate de entrega (`npm run check`) | `.agents/build-and-test.md` |
 | Modelo, validação, herança, ranqueamento (código) | `.agents/core.md` |
 | Banco, migrações, comandos Tauri | `.agents/persistence.md` |
+| Interface React, contrato por fixtures, testes de UI | `.agents/ui.md` |

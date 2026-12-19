@@ -1,0 +1,173 @@
+import { screen, within } from "@testing-library/react";
+import { renderApp } from "@/test/renderApp";
+import { idOf, monday } from "@/test/fixtures";
+import type { Snapshot } from "@/api/types";
+import type { Handlers } from "@/test/ipc";
+
+async function openApp(handlers: Handlers = {}, snapshot: Snapshot = monday) {
+  const rendered = renderApp({ snapshot, handlers });
+  await screen.findByRole("tab", { name: "Recomendação" });
+  return rendered;
+}
+
+const dialog = () => within(screen.getByRole("dialog", { name: /tarefa$/ }));
+const group = (name: string) => within(dialog().getByRole("group", { name }));
+
+test("creating with only title, urgency and importance works", async () => {
+  const { user, calls } = await openApp({ create_task: () => monday });
+  await user.click(screen.getAllByRole("button", { name: "+ Nova tarefa" })[0]);
+  expect(dialog().getByLabelText("Título")).toHaveFocus();
+  await user.type(dialog().getByLabelText("Título"), "Assunto Z");
+  await user.click(group("Urgência").getByRole("radio", { name: "1 · não é urgente" }));
+  await user.click(group("Importância").getByRole("radio", { name: "2" }));
+  await user.click(dialog().getByRole("button", { name: "Salvar" }));
+  expect(calls).toContainEqual({
+    cmd: "create_task",
+    args: {
+      draft: {
+        title: "Assunto Z",
+        urgency: 1,
+        importance: 2,
+        tags: [],
+        pages: null,
+        difficulty: null,
+        minutes: null,
+        deadline: null,
+        prerequisites: [],
+        notes: "",
+      },
+    },
+  });
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+});
+
+test("urgency and importance start unselected", async () => {
+  const { user, calls } = await openApp();
+  await user.click(screen.getAllByRole("button", { name: "+ Nova tarefa" })[0]);
+  for (const name of ["Urgência", "Importância"]) {
+    for (const radio of group(name).getAllByRole("radio")) expect(radio).not.toBeChecked();
+  }
+  await user.type(dialog().getByLabelText("Título"), "Sem urgência");
+  await user.click(dialog().getByRole("button", { name: "Salvar" }));
+  expect(dialog().getByText("Escolha a urgência.")).toBeInTheDocument();
+  expect(calls.some((c) => c.cmd === "create_task")).toBe(false);
+});
+
+test("editing loads every field and sends the full draft", async () => {
+  const { user, calls } = await openApp({ update_task: () => monday });
+  await user.click(screen.getByRole("button", { name: "Editar “Artigo 1”" }));
+  expect(dialog().getByLabelText("Título")).toHaveValue("Artigo 1");
+  expect(group("Urgência").getByRole("radio", { name: "5 · urgente imediato" })).toBeChecked();
+  expect(group("Importância").getByRole("radio", { name: "4" })).toBeChecked();
+  expect(group("Dificuldade").getByRole("radio", { name: "3 · denso ou novo" })).toBeChecked();
+  expect(dialog().getByLabelText("Páginas")).toHaveValue("30");
+  expect(dialog().getByLabelText("Prazo")).toHaveValue("2026-12-25");
+  expect(dialog().getByLabelText("Notas")).toHaveValue("Ler com o caderno ao lado");
+  expect(dialog().getByRole("button", { name: "Remover “Artigo paralelo 1”" })).toBeInTheDocument();
+  await user.clear(dialog().getByLabelText("Páginas"));
+  await user.type(dialog().getByLabelText("Páginas"), "32");
+  await user.click(dialog().getByRole("button", { name: "Salvar" }));
+  expect(calls).toContainEqual({
+    cmd: "update_task",
+    args: {
+      id: idOf(monday, "Artigo 1"),
+      draft: {
+        title: "Artigo 1",
+        urgency: 5,
+        importance: 4,
+        tags: [],
+        pages: 32,
+        difficulty: 3,
+        minutes: null,
+        deadline: "2026-12-25",
+        prerequisites: [idOf(monday, "Artigo paralelo 1")],
+        notes: "Ler com o caderno ao lado",
+      },
+    },
+  });
+});
+
+test("choosing a prerequisite by accent-free search", async () => {
+  const { user, calls } = await openApp({ create_task: () => monday });
+  await user.click(screen.getAllByRole("button", { name: "+ Nova tarefa" })[0]);
+  await user.type(dialog().getByLabelText("Título"), "Revisão");
+  await user.click(group("Urgência").getByRole("radio", { name: "3 · preciso para a próxima etapa" }));
+  await user.click(group("Importância").getByRole("radio", { name: "3" }));
+  await user.click(dialog().getByRole("button", { name: "Adicionar pré-requisito" }));
+  await user.type(screen.getByRole("combobox", { name: "Buscar tarefa" }), "relatorio");
+  expect(screen.getByRole("option", { name: "Relatório mensal" })).toBeInTheDocument();
+  expect(screen.queryByRole("option", { name: "Artigo 1" })).not.toBeInTheDocument();
+  await user.click(screen.getByRole("option", { name: "Relatório mensal" }));
+  expect(dialog().getByRole("button", { name: "Remover “Relatório mensal”" })).toBeInTheDocument();
+  await user.click(dialog().getByRole("button", { name: "Salvar" }));
+  const sent = calls.find((c) => c.cmd === "create_task")!.args as { draft: { prerequisites: string[] } };
+  expect(sent.draft.prerequisites).toEqual([idOf(monday, "Relatório mensal")]);
+});
+
+test("the task being edited is not offered as its own prerequisite and done tasks are marked", async () => {
+  const { user } = await openApp();
+  await user.click(screen.getByRole("button", { name: "Editar “Assunto X”" }));
+  await user.click(dialog().getByRole("button", { name: "Adicionar pré-requisito" }));
+  expect(screen.queryByRole("option", { name: "Assunto X" })).not.toBeInTheDocument();
+  expect(screen.getByRole("option", { name: "Fichamento antigo (concluída)" })).toBeInTheDocument();
+});
+
+test("a refused save keeps the form and shows the core message", async () => {
+  const { user } = await openApp({
+    update_task: () => {
+      throw "Dependência circular entre Artigo 1 e Artigo paralelo 1.";
+    },
+  });
+  await user.click(screen.getByRole("button", { name: "Editar “Artigo paralelo 1”" }));
+  await user.clear(dialog().getByLabelText("Título"));
+  await user.type(dialog().getByLabelText("Título"), "Artigo paralelo revisado");
+  await user.click(dialog().getByRole("button", { name: "Salvar" }));
+  expect(await dialog().findByRole("alert")).toHaveTextContent("Dependência circular entre Artigo 1 e Artigo paralelo 1.");
+  expect(dialog().getByLabelText("Título")).toHaveValue("Artigo paralelo revisado");
+  const next = screen.getByRole("region", { name: "Próxima", hidden: true });
+  expect(within(next).getByRole("heading", { name: "Artigo paralelo 1", hidden: true })).toBeInTheDocument();
+});
+
+test("a non-integer number is caught before sending", async () => {
+  const { user, calls } = await openApp({ create_task: () => monday });
+  await user.click(screen.getAllByRole("button", { name: "+ Nova tarefa" })[0]);
+  await user.type(dialog().getByLabelText("Título"), "Livro");
+  await user.click(group("Urgência").getByRole("radio", { name: "1 · não é urgente" }));
+  await user.click(group("Importância").getByRole("radio", { name: "2" }));
+  await user.type(dialog().getByLabelText("Páginas"), "2,5");
+  await user.click(dialog().getByRole("button", { name: "Salvar" }));
+  expect(dialog().getByLabelText("Páginas")).toHaveAccessibleDescription("Use um número inteiro, sem vírgula.");
+  expect(calls.some((c) => c.cmd === "create_task")).toBe(false);
+});
+
+test("cancel closes without sending", async () => {
+  const { user, calls } = await openApp();
+  await user.click(screen.getByRole("button", { name: "Editar “Artigo 1”" }));
+  await user.click(dialog().getByRole("button", { name: "Cancelar" }));
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  expect(calls.map((c) => c.cmd)).toEqual(["get_snapshot"]);
+});
+
+test("delete from the editor asks for confirmation", async () => {
+  const { user } = await openApp();
+  await user.click(screen.getByRole("button", { name: "Editar “Assunto X”" }));
+  await user.click(dialog().getByRole("button", { name: "Excluir" }));
+  expect(screen.getByRole("alertdialog", { name: "Excluir “Assunto X”?" })).toBeInTheDocument();
+});
+
+test("clicking a title in the table opens its editor", async () => {
+  const { user } = renderApp({ snapshot: monday });
+  await user.click(await screen.findByRole("tab", { name: "Tarefas" }));
+  await user.click(within(screen.getByRole("table")).getByRole("button", { name: "Artigo 1" }));
+  expect(await screen.findByRole("dialog", { name: "Editar tarefa" })).toBeInTheDocument();
+});
+
+test("a half-typed deadline keeps the dialog open instead of erasing the deadline", async () => {
+  const { user, calls } = await openApp({ update_task: () => monday });
+  await user.click(screen.getByRole("button", { name: "Editar “Artigo 1”" }));
+  const deadline = dialog().getByLabelText("Prazo") as HTMLInputElement;
+  Object.defineProperty(deadline, "validity", { configurable: true, value: { badInput: true } });
+  await user.click(dialog().getByRole("button", { name: "Salvar" }));
+  expect(deadline).toHaveAccessibleDescription("Use uma data completa, com ano de 4 dígitos.");
+  expect(calls.some((c) => c.cmd === "update_task")).toBe(false);
+});

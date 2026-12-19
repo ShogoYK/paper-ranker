@@ -232,7 +232,7 @@ O trabalho vai se estender por várias sessões. **Cada sessão começa lendo es
 - [x] Documento de design aprovado (2026-12-19)
 - [x] Plano de E0 + E1 escrito (`docs/superpowers/plans/2026-12-19-e0-e1-fundacao-e-core.md`)
 - [x] Plano de E2 (`docs/superpowers/plans/2026-12-19-e2-persistencia.md`)
-- [ ] Plano de E3
+- [x] Plano de E3 (`docs/superpowers/plans/2026-12-19-e3-interface.md`)
 - [ ] Plano de E4 + E5
 
 ### E0 — Esqueleto
@@ -264,16 +264,16 @@ O trabalho vai se estender por várias sessões. **Cada sessão começa lendo es
 - [x] Migração testada em banco novo e em banco existente
 
 ### E3 — Interface
-- [ ] Abas Recomendação e Tarefas
-- [ ] Recomendação: seção Em andamento, cartão "Próxima", fila, seção de extras
-- [ ] Etiquetas de atributos com marcação de herança e origem
-- [ ] Tarefas: tabela com todos os atributos e coluna Fila
-- [ ] Tarefas: ordenação por coluna, filtros combinados, busca
-- [ ] Ordenação e filtros lembrados entre aberturas
-- [ ] Formulário de criar e editar, com seletor de pré-requisitos
-- [ ] Ações Começar, Pausar, Concluir, Reabrir e Excluir (com confirmação no app)
-- [ ] Lista de concluídas
-- [ ] Exemplo de segunda-feira cadastrado pela interface mostra a ordem esperada
+- [x] Abas Recomendação e Tarefas
+- [x] Recomendação: seção Em andamento, cartão "Próxima", fila, seção de extras
+- [x] Etiquetas de atributos com marcação de herança e origem
+- [x] Tarefas: tabela com todos os atributos e coluna Fila
+- [x] Tarefas: ordenação por coluna, filtros combinados, busca
+- [x] Ordenação e filtros lembrados entre aberturas
+- [x] Formulário de criar e editar, com seletor de pré-requisitos
+- [x] Ações Começar, Pausar, Concluir, Reabrir e Excluir (com confirmação no app)
+- [x] Lista de concluídas
+- [x] Exemplo de segunda-feira cadastrado pela interface mostra a ordem esperada
 
 ### E4 — Backup
 - [ ] Exportar JSON versionado
@@ -321,3 +321,36 @@ O trabalho vai se estender por várias sessões. **Cada sessão começa lendo es
     - **E5:** a opção do desinstalador NSIS que apaga os dados e o teste num Windows sem VC++ Redistributable;
     - adiadas da revisão: validar no core IDs de tag desconhecidos, traduzir erros do SQLite que ainda chegam em inglês (ex.: "database is locked"), devolver erro em vez de pânico se uma associação apontar para tarefa inexistente, e o caso raro de o commit dar certo e a releitura falhar.
   - **Próximo passo:** plano da E3 (interface).
+- 2026-12-19: **E3 concluído.**
+  - Evidência:
+    - `npm run check` com exit 0 e zero avisos (69 testes de UI, mais os do Rust);
+    - contrato UI ↔ core: `crates/pr-core/tests/ui_contract.rs` gera `ui/fixtures/*.json` e falha se o JSON mudar;
+    - mutações (sem trava de ação, `sortUndefined` removido, filtro pela urgência própria, `new Date(string)` no prazo) derrubam os testes esperados;
+    - **app real** (`npm run tauri dev` dirigido por CDP do WebView2, screenshots conferidos). O exemplo de segunda-feira foi cadastrado pela tela e deu Artigo paralelo 1 → Artigo 1 → Relatório mensal → Assunto X → Assunto Y, com "U5 e I4 herdados de Artigo 1". Também conferido no app real:
+      - a coluna Fila bate;
+      - começar Assunto Y pela tabela o fixou no topo, e pausar o devolveu;
+      - concluir a Próxima subiu Artigo 1;
+      - o ciclo foi recusado com mensagem;
+      - a exclusão pediu confirmação;
+      - dados, ordenação e filtros sobreviveram a fechar e reabrir.
+  - A conferência no app real achou um bug: o campo de data aceita ano de 6 dígitos e o Tauri respondia em inglês. Agora o formulário recusa antes de enviar.
+  - O revisor frio achou dois problemas, corrigidos com teste RED→GREEN:
+    - a tabela não mostrava pré-requisitos;
+    - um prazo digitado pela metade era apagado sem aviso.
+  - Decisões tomadas sem o usuário, para revisar:
+    - notas aparecem só no editor (a seção 2 não as lista entre os atributos sempre visíveis);
+    - "+ Nova tarefa" fica no cabeçalho, nas duas abas;
+    - urgência e importância começam sem nada marcado;
+    - concluídas ficam escondidas por padrão na tabela;
+    - TanStack Table fixado na 8.
+  - Menores adiados (para a E4 ou depois):
+    - uma ação ignorada enquanto outra roda volta como sucesso;
+    - Editar → Excluir → Cancelar perde a edição;
+    - pré-requisito concluído sem marca;
+    - número acima de u32 dá mensagem em inglês;
+    - os botões por status repetem a tabela de transições do core;
+    - clicar fora do título da linha não abre o editor;
+    - títulos longos sem espaço podem estourar a largura.
+  - Pendência: banco danificado com "começar do zero" vai para a E4.
+  - O banco de dados real da E2 foi devolvido; o da verificação ficou ao lado, como `paper-ranker.db.e3-verificacao`.
+  - **Próximo passo:** plano da E4 (backup).

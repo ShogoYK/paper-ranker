@@ -1,0 +1,32 @@
+import type { Snapshot, Status, TaskId } from "@/api/types";
+import { allTasks } from "@/api/snapshot";
+import mondayJson from "../fixtures/monday.json";
+import mondayNextDoneJson from "../fixtures/monday-next-done.json";
+import mondayRelatorioStartedJson from "../fixtures/monday-relatorio-started.json";
+
+type AsJson<T> = T extends string
+  ? string
+  : T extends (infer Item)[]
+    ? AsJson<Item>[]
+    : T extends object
+      ? { [Key in keyof T]: AsJson<T[Key]> }
+      : T;
+
+const STATUSES: readonly string[] = ["pending", "inProgress", "done"] satisfies Status[];
+
+export function snapshotFromJson(json: AsJson<Snapshot>): Snapshot {
+  for (const ranked of allTasks(json as Snapshot)) {
+    if (!STATUSES.includes(ranked.task.status)) throw new Error(`Status desconhecido na fixture: ${ranked.task.status}`);
+  }
+  return json as Snapshot;
+}
+
+export const monday = snapshotFromJson(mondayJson);
+export const mondayNextDone = snapshotFromJson(mondayNextDoneJson);
+export const mondayRelatorioStarted = snapshotFromJson(mondayRelatorioStartedJson);
+
+export function idOf(snapshot: Snapshot, title: string): TaskId {
+  const found = allTasks(snapshot).find((ranked) => ranked.task.title === title);
+  if (!found) throw new Error(`Tarefa "${title}" não está no retrato`);
+  return found.task.id;
+}

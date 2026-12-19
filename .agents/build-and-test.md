@@ -13,11 +13,12 @@ Avisos do Rust falham o gate: clippy roda com `-D warnings`, e dependência decl
 - **Core:** testes de integração em `crates/pr-core/tests/`, usando só a API pública do crate. Helpers compartilhados em `crates/pr-core/tests/support/mod.rs`.
 - **Armazenamento:** testes de integração em `crates/pr-store/tests/`, sobre um banco em pasta temporária, com as fixtures de schema em `tests/fixtures/` (regras em `.agents/persistence.md`).
 - **Comandos Tauri:** `src-tauri/tests/`; os comandos são invocados pelo IPC do `tauri::test`, sem abrir janela real.
-- **Interface:** `*.test.tsx` ao lado do componente em `ui/`, consultando a tela por papel e texto, como a usuária enxerga.
+- **Interface:** `*.test.tsx` ao lado do componente em `ui/`, consultando a tela por papel e texto, como a usuária enxerga. Os retratos usados vêm de `ui/fixtures/`, gerados pelo core (ver `.agents/ui.md`).
+- **Contrato UI ↔ core:** `crates/pr-core/tests/ui_contract.rs` falha se o JSON do retrato mudar sem as fixtures serem regeradas.
 
 ## Verificar o app de verdade
 
-`npm run tauri dev` sobe o Vite na porta 5173 (fixa, `strictPort`) e abre a janela "Paper Ranker". O primeiro build do Rust demora alguns minutos; os seguintes são incrementais. Se a porta 5173 estiver ocupada, o Vite falha em vez de trocar de porta, porque o Tauri espera exatamente essa URL.
+`npm run tauri dev` sobe o Vite na porta 5173 (fixa, `strictPort`) e abre a janela "Paper Ranker". O primeiro build do Rust demora alguns minutos; os seguintes são incrementais. Se a porta 5173 estiver ocupada, o Vite falha em vez de trocar de porta, porque o Tauri espera exatamente essa URL. Para dirigir a janela por script (CDP), veja `.agents/ui.md`, seção "Conferir no app real".
 
 ## Windows
 

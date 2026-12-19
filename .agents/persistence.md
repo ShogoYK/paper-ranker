@@ -52,6 +52,6 @@ O `tauri-plugin-single-instance` faz com que abrir o app de novo só traga a jan
 
 ## Pendências registradas
 
-- E3/E4: com o banco danificado, a tela deve mostrar onde o arquivo está e oferecer começar do zero, guardando o arquivo danificado ao lado (renomeado, nunca apagado).
+- E4: com o banco danificado, a tela deve mostrar onde o arquivo está e oferecer começar do zero, guardando o arquivo danificado ao lado (renomeado, nunca apagado).
 
 - E5: decidir a opção do desinstalador NSIS que apaga os dados do app, e testar o `.exe` num Windows sem VC++ Redistributable.

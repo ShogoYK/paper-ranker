@@ -1,0 +1,117 @@
+use std::collections::HashSet;
+use std::fmt;
+
+use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+
+use crate::graph::{validate_prerequisites, GraphError};
+use crate::task::{Task, ValidationError};
+
+pub const BACKUP_VERSION: u32 = 1;
+const BACKUP_APP: &str = "paper-ranker";
+const BYTE_ORDER_MARK: char = '\u{feff}';
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Backup {
+    pub exported_at: DateTime<Utc>,
+    pub tasks: Vec<Task>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BackupSummary {
+    pub exported_at: DateTime<Utc>,
+    pub task_count: usize,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum BackupError {
+    NotABackup,
+    NewerVersion { found: u32 },
+    InvalidTask { number: usize, reason: Option<ValidationError> },
+    DuplicateTask { number: usize },
+    Prerequisites(GraphError),
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct EnvelopeOut<'a> {
+    app: &'static str,
+    version: u32,
+    exported_at: DateTime<Utc>,
+    tasks: &'a [Task],
+}
+
+#[derive(Deserialize)]
+struct Header {
+    app: String,
+    version: u32,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct EnvelopeIn {
+    exported_at: DateTime<Utc>,
+    tasks: Vec<Value>,
+}
+
+impl Backup {
+    pub fn to_json(&self) -> String {
+        let envelope = EnvelopeOut { app: BACKUP_APP, version: BACKUP_VERSION, exported_at: self.exported_at, tasks: &self.tasks };
+        serde_json::to_string_pretty(&envelope).expect("um backup sempre vira JSON")
+    }
+
+    pub fn parse(json: &str) -> Result<Backup, BackupError> {
+        let json = json.strip_prefix(BYTE_ORDER_MARK).unwrap_or(json);
+        let header: Header = serde_json::from_str(json).map_err(|_| BackupError::NotABackup)?;
+        if header.app != BACKUP_APP || header.version == 0 {
+            return Err(BackupError::NotABackup);
+        }
+        if header.version > BACKUP_VERSION {
+            return Err(BackupError::NewerVersion { found: header.version });
+        }
+        let envelope: EnvelopeIn = serde_json::from_str(json).map_err(|_| BackupError::NotABackup)?;
+        let tasks = envelope.tasks.into_iter().enumerate().map(|(index, raw)| task_from(index + 1, raw)).collect::<Result<Vec<_>, _>>()?;
+        refuse_duplicates(&tasks)?;
+        for task in &tasks {
+            validate_prerequisites(&tasks, task).map_err(BackupError::Prerequisites)?;
+        }
+        Ok(Backup { exported_at: envelope.exported_at, tasks })
+    }
+
+    pub fn summary(&self) -> BackupSummary {
+        BackupSummary { exported_at: self.exported_at, task_count: self.tasks.len() }
+    }
+}
+
+fn task_from(number: usize, raw: Value) -> Result<Task, BackupError> {
+    let task: Task = serde_json::from_value(raw).map_err(|_| BackupError::InvalidTask { number, reason: None })?;
+    task.validated().map_err(|reason| BackupError::InvalidTask { number, reason: Some(reason) })
+}
+
+fn refuse_duplicates(tasks: &[Task]) -> Result<(), BackupError> {
+    let mut seen = HashSet::new();
+    match tasks.iter().position(|task| !seen.insert(task.id)) {
+        Some(index) => Err(BackupError::DuplicateTask { number: index + 1 }),
+        None => Ok(()),
+    }
+}
+
+impl fmt::Display for BackupError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::NotABackup => write!(f, "Este arquivo não é um backup do Paper Ranker, ou está danificado."),
+            Self::NewerVersion { found } => write!(
+                f,
+                "Este backup foi criado por uma versão mais nova do Paper Ranker (formato {found}; esta aceita até {BACKUP_VERSION}). Instale a versão mais recente."
+            ),
+            Self::InvalidTask { number, reason: None } => write!(f, "A tarefa nº {number} do backup tem dados inválidos."),
+            Self::InvalidTask { number, reason: Some(reason) } => write!(f, "A tarefa nº {number} do backup tem dados inválidos. {reason}"),
+            Self::DuplicateTask { number } => write!(f, "A tarefa nº {number} do backup repete o identificador de outra tarefa."),
+            Self::Prerequisites(error) => write!(f, "O backup tem pré-requisitos inválidos. {error}"),
+        }
+    }
+}
+
+impl std::error::Error for BackupError {}

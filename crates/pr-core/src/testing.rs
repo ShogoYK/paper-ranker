@@ -42,6 +42,20 @@ pub fn monday() -> Vec<Task> {
     vec![paralelo, artigo, relatorio, assunto_x, assunto_y]
 }
 
+pub fn every_field() -> Vec<Task> {
+    let mut tasks = monday();
+    let foucault = fixed(
+        5,
+        TaskDraft { pages: Some(12), difficulty: Some(3), minutes: Some(90), notes: "Ler com calma".to_string(), ..extra("Curiosidade Foucault", 1, 3) },
+    );
+    let mut livro = fixed(6, draft("Livro Y", 1, 5));
+    livro.start().unwrap();
+    let mut antiga = fixed(7, draft("Leitura antiga", 1, 2));
+    antiga.complete(at(30)).unwrap();
+    tasks.extend([foucault, livro, antiga]);
+    tasks
+}
+
 pub fn titles(items: &[RankedTask]) -> Vec<&str> {
     items.iter().map(|r| r.task.title.as_str()).collect()
 }

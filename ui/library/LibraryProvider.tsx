@@ -12,6 +12,8 @@ interface Actions {
   reopen(id: TaskId): Promise<void>;
   remove(id: TaskId): Promise<void>;
   save(id: TaskId | null, draft: TaskDraft): Promise<Outcome>;
+  importBackup(path: string): Promise<Outcome>;
+  reportError(message: string): void;
   dismissError(): void;
 }
 
@@ -31,7 +33,7 @@ interface Setters {
 
 const LibraryContext = createContext<Library | null>(null);
 
-function messageOf(reason: unknown): string {
+export function messageOf(reason: unknown): string {
   return typeof reason === "string" ? reason : String(reason);
 }
 
@@ -70,11 +72,39 @@ function createActions({ setLoad, setBusy, setError }: Setters): Actions {
     reopen: (id) => act(() => commands.reopenTask(id)),
     remove: (id) => act(() => commands.deleteTask(id)),
     save: (id, draft) => exclusive(() => (id === null ? commands.createTask(draft) : commands.updateTask(id, draft))),
+    importBackup: (path) => exclusive(() => commands.importBackup(path)),
+    reportError: (message) => setError(message),
     dismissError: () => setError(null),
   };
 }
 
-function LoadFailed({ message, onRetry }: { message: string; onRetry(): void }) {
+function StartFresh({ path, onStarted }: { path: string; onStarted(snapshot: Snapshot): void }) {
+  const [failure, setFailure] = useState<string | null>(null);
+  const startFresh = () =>
+    commands.setAsideDamagedDatabase().then(onStarted, (reason) => setFailure(messageOf(reason)));
+  return (
+    <section className="mt-6 flex flex-col gap-3 border-t pt-6">
+      <p>O arquivo está em:</p>
+      <p className="font-mono text-sm wrap-anywhere">{path}</p>
+      <p>O arquivo danificado é guardado ao lado, com outro nome; nada é apagado.</p>
+      <p>Se você tiver um backup, importe-o depois pelo menu Backup.</p>
+      {failure && (
+        <p role="alert" className="border-l-4 border-destructive bg-card px-4 py-3">
+          {failure}
+        </p>
+      )}
+      <Button className="self-start" variant="destructive" onClick={() => void startFresh()}>
+        Começar do zero
+      </Button>
+    </section>
+  );
+}
+
+function LoadFailed({ message, onRetry, onStarted }: { message: string; onRetry(): void; onStarted(snapshot: Snapshot): void }) {
+  const [damagedPath, setDamagedPath] = useState<string | null>(null);
+  useEffect(() => {
+    commands.damagedDatabase().then(setDamagedPath, () => setDamagedPath(null));
+  }, []);
   return (
     <main className="mx-auto max-w-xl p-8">
       <h1 className="font-title text-2xl">Não foi possível abrir os dados</h1>
@@ -82,6 +112,7 @@ function LoadFailed({ message, onRetry }: { message: string; onRetry(): void }) 
       <Button className="mt-6" onClick={onRetry}>
         Tentar de novo
       </Button>
+      {damagedPath && <StartFresh path={damagedPath} onStarted={onStarted} />}
     </main>
   );
 }
@@ -103,7 +134,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       setLoad({ kind: "loading" });
       requestSnapshot(setLoad);
     };
-    return <LoadFailed message={load.message} onRetry={retry} />;
+    return <LoadFailed message={load.message} onRetry={retry} onStarted={(started) => setLoad({ kind: "ready", snapshot: started })} />;
   }
   return <LibraryContext.Provider value={library}>{children}</LibraryContext.Provider>;
 }

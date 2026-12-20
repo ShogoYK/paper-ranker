@@ -1,15 +1,21 @@
-use std::sync::{Mutex, PoisonError};
+use std::path::PathBuf;
+use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use chrono::Utc;
-use pr_core::{Snapshot, TaskDraft, TaskId};
+use pr_core::{BackupSummary, Snapshot, TaskDraft, TaskId};
 use tauri::State;
 
 use crate::backend::{AppLibrary, Backend, Outcome};
+use crate::backup_file;
 
 type Shared<'a> = State<'a, Mutex<Backend>>;
 
+fn backend<'a>(state: &'a Shared<'_>) -> MutexGuard<'a, Backend> {
+    state.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
 fn run(state: &Shared<'_>, command: impl FnOnce(&mut AppLibrary) -> Outcome) -> Result<Snapshot, String> {
-    state.lock().unwrap_or_else(PoisonError::into_inner).run(command)
+    backend(state).run(command)
 }
 
 #[tauri::command]
@@ -50,4 +56,31 @@ pub async fn reopen_task(state: Shared<'_>, id: TaskId) -> Result<Snapshot, Stri
 #[tauri::command]
 pub async fn delete_task(state: Shared<'_>, id: TaskId) -> Result<Snapshot, String> {
     run(&state, |lib| lib.delete(id))
+}
+
+#[tauri::command]
+pub async fn export_backup(state: Shared<'_>, path: PathBuf) -> Result<(), String> {
+    let backup = backend(&state).export(Utc::now())?;
+    backup_file::write(&path, &backup)
+}
+
+#[tauri::command]
+pub async fn inspect_backup(path: PathBuf) -> Result<BackupSummary, String> {
+    backup_file::read(&path).map(|backup| backup.summary())
+}
+
+#[tauri::command]
+pub async fn import_backup(state: Shared<'_>, path: PathBuf) -> Result<Snapshot, String> {
+    let backup = backup_file::read(&path)?;
+    backend(&state).import(backup, Utc::now())
+}
+
+#[tauri::command]
+pub async fn damaged_database(state: Shared<'_>) -> Result<Option<PathBuf>, String> {
+    Ok(backend(&state).damaged_database())
+}
+
+#[tauri::command]
+pub async fn set_aside_damaged_database(state: Shared<'_>) -> Result<Snapshot, String> {
+    backend(&state).set_aside_damaged_database(Utc::now())
 }

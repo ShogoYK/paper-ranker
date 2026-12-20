@@ -61,6 +61,11 @@ export interface TaskDraft {
   notes: string;
 }
 
+export interface BackupSummary {
+  exportedAt: string;
+  taskCount: number;
+}
+
 export const EXTRA_TAG_ID = "00000000-0000-0000-0000-000000000001";
 
 export const EMPTY_SNAPSHOT: Snapshot = { inProgress: [], queue: [], extras: [], done: [] };

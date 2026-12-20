@@ -250,6 +250,27 @@ impl Task {
         Ok(())
     }
 
+    pub fn validated(self) -> Result<Task, ValidationError> {
+        if (self.status == Status::Done) != self.completed_at.is_some() {
+            return Err(ValidationError::CompletionMismatch);
+        }
+        let draft = TaskDraft {
+            title: self.title.clone(),
+            urgency: self.urgency.value(),
+            importance: self.importance.value(),
+            tags: self.tags.clone(),
+            pages: self.pages,
+            difficulty: self.difficulty.map(Difficulty::value),
+            minutes: self.minutes,
+            deadline: self.deadline,
+            prerequisites: self.prerequisites.clone(),
+            notes: self.notes.clone(),
+        };
+        let mut task = self;
+        task.update(draft)?;
+        Ok(task)
+    }
+
     pub fn is_extra(&self) -> bool {
         self.tags.contains(&TagId::EXTRA)
     }
@@ -268,6 +289,7 @@ pub enum ValidationError {
     ZeroPages,
     ZeroMinutes,
     UnknownTag(TagId),
+    CompletionMismatch,
 }
 
 impl fmt::Display for ValidationError {
@@ -280,6 +302,7 @@ impl fmt::Display for ValidationError {
             Self::ZeroPages => write!(f, "O número de páginas deve ser maior que zero."),
             Self::ZeroMinutes => write!(f, "O tempo estimado deve ser maior que zero."),
             Self::UnknownTag(_) => write!(f, "Uma das etiquetas escolhidas não existe."),
+            Self::CompletionMismatch => write!(f, "A data de conclusão não combina com o status da tarefa."),
         }
     }
 }

@@ -1,4 +1,5 @@
 pub mod backend;
+mod backup_file;
 mod commands;
 
 use std::sync::Mutex;
@@ -17,6 +18,11 @@ pub fn with_commands<R: Runtime>(builder: Builder<R>) -> Builder<R> {
         commands::complete_task,
         commands::reopen_task,
         commands::delete_task,
+        commands::export_backup,
+        commands::inspect_backup,
+        commands::import_backup,
+        commands::damaged_database,
+        commands::set_aside_damaged_database,
     ])
 }
 
@@ -27,7 +33,9 @@ fn focus_running_window(app: &AppHandle) {
 }
 
 pub fn run() {
-    let builder = Builder::default().plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| focus_running_window(app)));
+    let builder = Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| focus_running_window(app)))
+        .plugin(tauri_plugin_dialog::init());
     with_commands(builder)
         .setup(|app| {
             let backend = match app.path().app_local_data_dir() {

@@ -1,7 +1,9 @@
+use std::collections::HashSet;
 use std::fmt;
 
 use chrono::{DateTime, Utc};
 
+use crate::backup::Backup;
 use crate::graph::{validate_prerequisites, GraphError};
 use crate::snapshot::{snapshot, Snapshot};
 use crate::status::TransitionError;
@@ -94,6 +96,16 @@ impl<S: Store> Library<S> {
             })
             .collect();
         self.save(Changes { upserts: freed_dependents, deletes: vec![id] })
+    }
+
+    pub fn export(&self, now: DateTime<Utc>) -> Result<Backup, LibraryError<S::Error>> {
+        Ok(Backup { exported_at: now, tasks: self.load()? })
+    }
+
+    pub fn import(&mut self, backup: Backup) -> Outcome<S> {
+        let kept: HashSet<TaskId> = backup.tasks.iter().map(|t| t.id).collect();
+        let deletes = self.load()?.into_iter().map(|t| t.id).filter(|id| !kept.contains(id)).collect();
+        self.save(Changes { upserts: backup.tasks, deletes })
     }
 
     fn change_status(

@@ -1,3 +1,4 @@
+import { BackupMenu } from "@/backup/BackupMenu";
 import { DialogsProvider, useDialogs } from "@/dialogs/DialogsProvider";
 import { RecommendationView } from "@/views/RecommendationView";
 import { TasksView } from "@/views/tasks/TasksView";
@@ -30,6 +31,7 @@ function Shell() {
               <TabsTrigger value="recommendation">Recomendação</TabsTrigger>
               <TabsTrigger value="tasks">Tarefas</TabsTrigger>
             </TabsList>
+            <BackupMenu />
             <Button onClick={dialogs.create}>+ Nova tarefa</Button>
           </div>
         </header>

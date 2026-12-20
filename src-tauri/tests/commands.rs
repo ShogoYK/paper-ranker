@@ -1,41 +1,7 @@
-use std::sync::Mutex;
+mod support;
 
-use paper_ranker_lib::{backend::Backend, with_commands};
-use serde_json::{json, Value};
-use tauri::ipc::{CallbackFn, InvokeBody};
-use tauri::test::{mock_builder, mock_context, noop_assets, MockRuntime, INVOKE_KEY};
-use tauri::webview::InvokeRequest;
-use tauri::{WebviewWindow, WebviewWindowBuilder};
-
-struct App {
-    _dir: tempfile::TempDir,
-    _app: tauri::App<MockRuntime>,
-    window: WebviewWindow<MockRuntime>,
-}
-
-fn app() -> App {
-    let dir = tempfile::tempdir().unwrap();
-    let app = with_commands(mock_builder()).manage(Mutex::new(Backend::open(dir.path()))).build(mock_context(noop_assets())).unwrap();
-    let window = WebviewWindowBuilder::new(&app, "main", Default::default()).build().unwrap();
-    App { _dir: dir, _app: app, window }
-}
-
-fn invoke(app: &App, cmd: &str, args: Value) -> Result<Value, Value> {
-    let request = InvokeRequest {
-        cmd: cmd.into(),
-        callback: CallbackFn(0),
-        error: CallbackFn(1),
-        url: if cfg!(windows) { "http://tauri.localhost" } else { "tauri://localhost" }.parse().unwrap(),
-        body: InvokeBody::Json(args),
-        headers: Default::default(),
-        invoke_key: INVOKE_KEY.to_string(),
-    };
-    tauri::test::get_ipc_response(&app.window, request).map(|body| body.deserialize::<Value>().unwrap())
-}
-
-fn titles(section: &Value) -> Vec<&str> {
-    section.as_array().unwrap().iter().map(|r| r["task"]["title"].as_str().unwrap()).collect()
-}
+use serde_json::json;
+use support::{app, invoke, titles};
 
 #[test]
 fn every_command_works_through_ipc_with_camel_case_arguments() {
@@ -88,4 +54,11 @@ fn snapshot_json_matches_the_ui_contract() {
     assert_eq!((ranked["task"]["urgency"].clone(), ranked["task"]["status"].clone()), (json!(3), json!("pending")));
     assert_eq!((ranked["estimatedMinutes"].clone(), ranked["queuePosition"].clone()), (json!(50), json!(1)));
     assert!(ranked["task"]["createdAt"].is_string());
+}
+
+#[test]
+fn data_lives_in_the_given_data_folder() {
+    let app = app();
+    invoke(&app, "create_task", json!({ "draft": { "title": "T", "urgency": 1, "importance": 1 } })).unwrap();
+    assert!(app.data_dir().join("paper-ranker.db").is_file());
 }

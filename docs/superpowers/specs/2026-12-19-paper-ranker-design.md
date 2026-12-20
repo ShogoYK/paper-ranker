@@ -234,7 +234,8 @@ O trabalho vai se estender por várias sessões. **Cada sessão começa lendo es
 - [x] Plano de E0 + E1 escrito (`docs/superpowers/plans/2026-12-19-e0-e1-fundacao-e-core.md`)
 - [x] Plano de E2 (`docs/superpowers/plans/2026-12-19-e2-persistencia.md`)
 - [x] Plano de E3 (`docs/superpowers/plans/2026-12-19-e3-interface.md`)
-- [ ] Plano de E4 + E5
+- [x] Plano de E4 (`docs/superpowers/plans/2026-12-19-e4-backup.md`)
+- [ ] Plano de E5
 
 ### E0 — Esqueleto
 - [x] Workspace Cargo com `crates/pr-core` e `src-tauri`
@@ -277,10 +278,10 @@ O trabalho vai se estender por várias sessões. **Cada sessão começa lendo es
 - [x] Exemplo de segunda-feira cadastrado pela interface mostra a ordem esperada
 
 ### E4 — Backup
-- [ ] Exportar JSON versionado
-- [ ] Importar com confirmação, substituindo os dados
-- [ ] Ida e volta (exportar → apagar → importar) devolve o mesmo estado
-- [ ] Arquivo inválido é recusado sem alterar nada
+- [x] Exportar JSON versionado
+- [x] Importar com confirmação, substituindo os dados
+- [x] Ida e volta (exportar → apagar → importar) devolve o mesmo estado
+- [x] Arquivo inválido é recusado sem alterar nada
 
 ### E5 — Distribuição
 - [ ] Instalador Windows gerado
@@ -294,10 +295,9 @@ O trabalho vai se estender por várias sessões. **Cada sessão começa lendo es
 
 Lista única do que falta e não é item de entrega. Ao resolver um item, tire-o daqui e registre em "Onde paramos".
 
-- **E4:** com o banco danificado, a tela mostra onde o arquivo está e oferece começar do zero, guardando o arquivo danificado ao lado (renomeado, nunca apagado).
-- **E4:** `Task` deriva `Deserialize`, então a importação precisa validar cada tarefa (título, faixas, tags, ciclos) antes de gravar.
 - **E5:** decidir a opção do desinstalador NSIS que apaga os dados do app, e testar o `.exe` num Windows sem VC++ Redistributable.
 - **Migração 2:** antes de criá-la, implementar a cópia de segurança do banco (regra em `.agents/persistence.md`).
+- **Menores adiados da E4:** `Backup` tem campos públicos e `Library::import` confia que ele veio de `parse`; o arquivo pode mudar entre a confirmação e a importação; não há teto de tamanho para o arquivo importado; exportar trunca um `<destino>.tmp` que já exista; o aviso de sucesso fica no cabeçalho até a próxima ação de backup; "Começar do zero" não tem trava contra duplo clique.
 - **Conferir no app real:** títulos longos sem espaço quebram a linha (`wrap-anywhere`); o jsdom não mede layout.
 
 ### Onde paramos
@@ -362,3 +362,38 @@ Lista única do que falta e não é item de entrega. Ao resolver um item, tire-o
   - **Próximo passo:** revisar com o usuário as decisões em "Pendências abertas" e escrever o plano da E4 (backup).
 - 2026-12-19: **Decisões revisadas com o usuário.** Aprovadas: banco danificado fica intacto e só mostra a mensagem; cópia antes de migrar junto com a migração 2; dados em `%LOCALAPPDATA%`; "+ Nova tarefa" no cabeçalho; urgência e importância começam sem nada marcado; concluídas escondidas por padrão na tabela; TanStack Table na 8. Mudada: as notas passam a aparecer no cartão de cada tarefa (seção 5). Evidência: `npm run check` com exit 0 e zero avisos (76 testes de UI), com teste vermelho antes da mudança.
   - **Próximo passo:** plano da E4 (backup).
+- 2026-12-19: **Plano da E4 escrito** (`docs/superpowers/plans/2026-12-19-e4-backup.md`), ainda não revisado pelo usuário. Ele cobre os dois itens da E4 em "Pendências abertas". Decisões propostas no plano:
+  - formato `{ app, version, exportedAt, tasks }`, validado no core com a mesma regra do formulário;
+  - confirmação mostra quantas tarefas o arquivo tem e quantas serão substituídas;
+  - antes de importar, cópia automática dos dados atuais em `backups/`;
+  - menu Backup no cabeçalho, dentro do app;
+  - banco danificado: "Começar do zero" renomeia o arquivo e o journal, sem apagar.
+  - Aprovado pelo usuário, com execução nativa.
+- 2026-12-19: **E4 concluída.**
+  - Evidência:
+    - `npm run check` com exit 0 e zero avisos;
+    - ida e volta pelo IPC com SQLite real (`src-tauri/tests/backup.rs`) e no core;
+    - arquivo inválido recusado sem alterar nada (tarefa ruim no meio, BOM, não UTF-8, versão mais nova, IDs repetidos, ciclos);
+    - fixture `backup-v1.json`;
+    - mutações (excluir todos os IDs no import, ignorar a cópia prévia, gravar direto no destino, renomear sem os companheiros, sem desfazer) derrubam os testes esperados.
+  - **App real** (`npm run tauri dev` com CDP, screenshots conferidos):
+    - menu Backup;
+    - exportar;
+    - apagar tudo;
+    - importar pelo diálogo nativo, com o arquivo escolhido pelo usuário, e confirmar devolveu a mesma tela, com herança e notas;
+    - cópia prévia em `backups/`;
+    - banco danificado mostrou o caminho, e "Começar do zero" guardou o arquivo como `danificado-*` e abriu vazio.
+  - O banco real foi devolvido.
+  - A conferência no app achou um bug de texto: "substituir as nenhuma tarefa atuais". O texto foi refeito, com teste vermelho antes.
+  - Revisor frio: sem críticos. Os importantes foram corrigidos com teste vermelho antes:
+    - cancelar durante a importação fingia cancelar;
+    - "Começar do zero" podia separar o banco do journal;
+    - três proteções não tinham teste;
+    - o atalho que regerava a fixture saiu.
+  - Os menores adiados estão em "Pendências abertas".
+  - Decisões:
+    - formato `{ app, version, exportedAt, tasks }`;
+    - cópia automática antes de importar;
+    - menu Backup dentro do app;
+    - o diálogo nativo não pode ser dirigido por CDP (ver `.agents/ui.md`).
+  - **Próximo passo:** plano da E5 (distribuição).

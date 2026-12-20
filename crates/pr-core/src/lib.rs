@@ -1,3 +1,4 @@
+mod backup;
 mod estimate;
 mod graph;
 mod inherit;
@@ -10,6 +11,7 @@ mod task;
 #[cfg(feature = "testing")]
 pub mod testing;
 
+pub use backup::{Backup, BackupError, BackupSummary, BACKUP_VERSION};
 pub use estimate::estimated_minutes;
 pub use graph::{validate_prerequisites, GraphError};
 pub use inherit::{effective_attributes, Effective};

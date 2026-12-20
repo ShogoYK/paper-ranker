@@ -35,7 +35,7 @@ impl fmt::Display for StoreError {
             ),
             Self::NotADatabase => write!(
                 f,
-                "O arquivo de dados do Paper Ranker está danificado ou não é um arquivo de dados. Ele não foi alterado. Feche o app e peça ajuda antes de continuar, para não perder os dados."
+                "O arquivo de dados do Paper Ranker está danificado ou não é um arquivo de dados. Ele não foi alterado."
             ),
             Self::Locked => write!(f, "Os dados do Paper Ranker estão em uso por outro programa. Feche esse programa e tente de novo."),
             Self::ReadOnly => write!(f, "O Paper Ranker não tem permissão para gravar o arquivo de dados."),

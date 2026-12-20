@@ -1,5 +1,5 @@
 import { mockIPC } from "@tauri-apps/api/mocks";
-import { EMPTY_SNAPSHOT, type Snapshot } from "@/api/types";
+import { EMPTY_SNAPSHOT } from "@/api/types";
 
 export type CommandName =
   | "get_snapshot"
@@ -9,9 +9,16 @@ export type CommandName =
   | "pause_task"
   | "complete_task"
   | "reopen_task"
-  | "delete_task";
+  | "delete_task"
+  | "export_backup"
+  | "inspect_backup"
+  | "import_backup"
+  | "damaged_database"
+  | "set_aside_damaged_database"
+  | "plugin:dialog|save"
+  | "plugin:dialog|open";
 
-export type Handler = (args: Record<string, unknown>) => Snapshot | Promise<Snapshot>;
+export type Handler = (args: Record<string, unknown>) => unknown;
 export type Handlers = Partial<Record<CommandName, Handler>>;
 export interface Call {
   cmd: string;
@@ -26,6 +33,7 @@ export function mockCommands(handlers: Handlers): { calls: Call[] } {
     const handler = handlers[cmd as CommandName];
     if (handler) return handler(args);
     if (cmd === "get_snapshot") return EMPTY_SNAPSHOT;
+    if (cmd === "damaged_database") return null;
     throw `Comando sem handler no teste: ${cmd}`;
   });
   return { calls };

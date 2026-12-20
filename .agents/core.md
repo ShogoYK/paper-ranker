@@ -7,6 +7,7 @@ Rust puro, sem Tauri nem banco. As regras de negócio estão no spec (seções 3
 | Módulo | Responsabilidade |
 |---|---|
 | `task.rs` | `Task`, `TaskDraft`, IDs (`TaskId`, `TagId::EXTRA`), valores validados (`Urgency`, `Importance`, `Difficulty`), `ValidationError` |
+| `backup.rs` | `Backup` (envelope JSON versionado, `to_json`, `parse`), `BackupSummary`, `BackupError` |
 | `estimate.rs` | `estimated_minutes` e minutos por página de cada dificuldade |
 | `status.rs` | `Action`, a tabela de transições (`start`, `pause`, `complete`, `reopen`), `available_actions` e `TransitionError` |
 | `graph.rs` | `validate_prerequisites` (auto-referência, ID desconhecido, ciclo) e a travessia de dependentes ativos |
@@ -14,7 +15,7 @@ Rust puro, sem Tauri nem banco. As regras de negócio estão no spec (seções 3
 | `rank.rs` | `Criterion`, `DEFAULT_CRITERIA`, `EXTRAS_CRITERIA` e a ordenação com pré-requisito antes do dependente |
 | `snapshot.rs` | `snapshot` / `snapshot_with`: monta o retrato (em andamento, fila, extras, concluídas) |
 | `store.rs` | trait `Store` (`load`, `commit` atômico) e `Changes` |
-| `library.rs` | `Library`: o que cada comando faz (criar, editar, começar, pausar, concluir, reabrir, excluir) e `LibraryError` |
+| `library.rs` | `Library`: o que cada comando faz (criar, editar, começar, pausar, concluir, reabrir, excluir, exportar, importar) e `LibraryError` |
 | `testing.rs` | Só com a feature `testing`: helpers de teste, o cenário de segunda-feira e o `MemoryStore` |
 
 ## Fluxo
@@ -33,6 +34,8 @@ Cada comando da `Library`: `Store::load` → mudança numa cópia → validaçã
 - Urgência, importância e dificuldade serializam como números (1–5); o JSON usa camelCase.
 - Cada `RankedTask` traz `actions`, as transições que o status atual permite. A UI desenha os botões a partir dele.
 - Uma tarefa só aceita tags conhecidas; na v1, só `TagId::EXTRA`.
+- Só existe `Backup` válido: `Backup::parse` passa cada tarefa por `Task::validated`, que é a mesma regra do formulário mais "concluída ⇔ tem data de conclusão". Depois recusa IDs repetidos e roda `validate_prerequisites` em todas. Um erro aponta a posição da tarefa no arquivo.
+- `Library::import` substitui tudo num único commit: grava as tarefas do backup e exclui só as atuais que não estão nele.
 
 ## Testes
 

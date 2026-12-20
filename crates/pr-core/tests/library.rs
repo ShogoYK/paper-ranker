@@ -127,3 +127,73 @@ fn a_save_whose_reload_fails_says_the_change_was_kept() {
     store.heal();
     assert_eq!(titles(&lib.snapshot().unwrap().queue), ["Nova"]);
 }
+
+fn library_with(tasks: Vec<Task>) -> (Library<MemoryStore>, MemoryStore) {
+    let (lib, store) = library();
+    store.state.borrow_mut().tasks = tasks;
+    (lib, store)
+}
+
+fn stored_by_id(store: &MemoryStore) -> Vec<Task> {
+    let mut tasks = store.state.borrow().tasks.clone();
+    tasks.sort_by_key(|t| t.id);
+    tasks
+}
+
+#[test]
+fn export_carries_every_task_and_the_time() {
+    let (lib, _) = library_with(every_field());
+    let backup = lib.export(at(60)).unwrap();
+    assert_eq!(backup.exported_at, at(60));
+    assert_eq!(backup.tasks.len(), 8);
+}
+
+#[test]
+fn export_then_wipe_then_import_restores_the_same_snapshot() {
+    let (mut lib, store) = library_with(every_field());
+    let before = lib.snapshot().unwrap();
+    let stored_before = stored_by_id(&store);
+    let backup = lib.export(at(60)).unwrap();
+    for task in every_field() {
+        lib.delete(task.id).unwrap();
+    }
+    assert!(store.state.borrow().tasks.is_empty());
+    assert_eq!(lib.import(backup).unwrap(), before);
+    assert_eq!(stored_by_id(&store), stored_before);
+}
+
+#[test]
+fn reimporting_the_current_data_changes_nothing() {
+    let (mut lib, store) = library_with(every_field());
+    let before = lib.snapshot().unwrap();
+    let stored_before = stored_by_id(&store);
+    let backup = lib.export(at(60)).unwrap();
+    assert_eq!(lib.import(backup).unwrap(), before);
+    assert_eq!(stored_by_id(&store), stored_before);
+}
+
+#[test]
+fn import_replaces_tasks_that_are_not_in_the_backup() {
+    let (mut lib, _) = library_with(monday());
+    let foucault = every_field().into_iter().find(|t| t.title == "Curiosidade Foucault").unwrap();
+    let s = lib.import(Backup { exported_at: at(60), tasks: vec![foucault] }).unwrap();
+    assert!(s.queue.is_empty());
+    assert_eq!(titles(&s.extras), ["Curiosidade Foucault"]);
+}
+
+#[test]
+fn import_is_a_single_commit() {
+    let (mut lib, store) = library_with(monday());
+    lib.import(Backup { exported_at: at(60), tasks: every_field() }).unwrap();
+    assert_eq!(commits(&store), 1);
+}
+
+#[test]
+fn failed_import_commit_keeps_current_data() {
+    let (mut lib, store) = library_with(monday());
+    let stored_before = stored_by_id(&store);
+    store.state.borrow_mut().fail_next_commit = true;
+    let result = lib.import(Backup { exported_at: at(60), tasks: every_field() });
+    assert!(matches!(result, Err(LibraryError::Storage(MemoryError))));
+    assert_eq!(stored_by_id(&store), stored_before);
+}

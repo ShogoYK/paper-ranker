@@ -1,4 +1,4 @@
-import { formatDeadline, formatMinutes, normalizeForSearch } from "./format";
+import { countTasks, formatDateTime, formatDeadline, formatMinutes, normalizeForSearch } from "./format";
 
 test("minutes read as a rough duration", () => {
   expect(formatMinutes(40)).toBe("~40min");
@@ -19,4 +19,15 @@ test("a deadline keeps its calendar day in Brazil", () => {
 
 test("search ignores accents and case", () => {
   expect(normalizeForSearch("Relatório MENSAL")).toBe("relatorio mensal");
+});
+
+test("formatDateTime shows the local date and time of an instant", () => {
+  expect(formatDateTime("2026-12-19T22:30:00Z")).toBe("19/12/2026 às 19:30");
+  expect(formatDateTime("2027-01-02T03:05:00Z")).toBe("02/01/2027 às 00:05");
+});
+
+test("countTasks agrees in number", () => {
+  expect(countTasks(0)).toBe("nenhuma tarefa");
+  expect(countTasks(1)).toBe("1 tarefa");
+  expect(countTasks(8)).toBe("8 tarefas");
 });

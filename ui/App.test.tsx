@@ -1,6 +1,7 @@
 import { screen } from "@testing-library/react";
 import { renderApp } from "@/test/renderApp";
 import { monday } from "@/test/fixtures";
+import { EMPTY_SNAPSHOT } from "@/api/types";
 import { render } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import App from "./App";
@@ -19,7 +20,7 @@ test("a failed first load explains and retries", async () => {
   const { calls } = mockCommands({
     get_snapshot: () => {
       if (broken)
-        throw "Não foi possível abrir os dados do Paper Ranker: O arquivo de dados do Paper Ranker está danificado ou não é um arquivo de dados. Ele não foi alterado. Feche o app e peça ajuda antes de continuar, para não perder os dados.";
+        throw "Não foi possível abrir os dados do Paper Ranker: O arquivo de dados do Paper Ranker está danificado ou não é um arquivo de dados. Ele não foi alterado.";
       return monday;
     },
   });
@@ -47,4 +48,55 @@ test("a failed action shows its message in a dismissable alert", async () => {
   expect(await screen.findByRole("alert")).toHaveTextContent("Não é possível começar uma tarefa em andamento.");
   await user.click(screen.getByRole("button", { name: "Fechar" }));
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});
+
+const DAMAGED =
+  "Não foi possível abrir os dados do Paper Ranker: O arquivo de dados do Paper Ranker está danificado ou não é um arquivo de dados. Ele não foi alterado.";
+const DATABASE_PATH = "C:\\Users\\x\\AppData\\Local\\com.paperranker.desktop\\paper-ranker.db";
+
+test("banco danificado mostra onde está o arquivo e oferece começar do zero", async () => {
+  const { calls } = mockCommands({
+    get_snapshot: () => {
+      throw DAMAGED;
+    },
+    damaged_database: () => DATABASE_PATH,
+    set_aside_damaged_database: () => EMPTY_SNAPSHOT,
+  });
+  const user = userEvent.setup();
+  render(<App />);
+  expect(await screen.findByText(DATABASE_PATH)).toBeInTheDocument();
+  expect(screen.getByText("O arquivo danificado é guardado ao lado, com outro nome; nada é apagado.")).toBeInTheDocument();
+  expect(screen.getByText("Se você tiver um backup, importe-o depois pelo menu Backup.")).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Começar do zero" }));
+  expect(await screen.findByRole("tab", { name: "Recomendação" })).toHaveAttribute("aria-selected", "true");
+  expect(calls.filter((c) => c.cmd === "set_aside_damaged_database")).toHaveLength(1);
+});
+
+test("falha que não é banco danificado só oferece tentar de novo", async () => {
+  mockCommands({
+    get_snapshot: () => {
+      throw "Os dados do Paper Ranker estão em uso por outro programa. Feche esse programa e tente de novo.";
+    },
+    damaged_database: () => null,
+  });
+  render(<App />);
+  expect(await screen.findByRole("button", { name: "Tentar de novo" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Começar do zero" })).not.toBeInTheDocument();
+});
+
+test("falha ao começar do zero mostra a mensagem e continua na tela", async () => {
+  mockCommands({
+    get_snapshot: () => {
+      throw DAMAGED;
+    },
+    damaged_database: () => DATABASE_PATH,
+    set_aside_damaged_database: () => {
+      throw "Não foi possível guardar o arquivo danificado: acesso negado";
+    },
+  });
+  const user = userEvent.setup();
+  render(<App />);
+  await user.click(await screen.findByRole("button", { name: "Começar do zero" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível guardar o arquivo danificado: acesso negado");
+  expect(screen.getByText(DATABASE_PATH)).toBeInTheDocument();
 });

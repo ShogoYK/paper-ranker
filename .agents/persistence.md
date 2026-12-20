@@ -35,7 +35,11 @@ A usuária só instala o `.exe`. Ela não tem servidor de banco, SQLite instalad
 ## Quando o banco não abre
 
 - **Banco de uma versão mais nova do app:** a abertura é recusada (`StoreError::NewerSchema`) e o arquivo não é alterado.
-- **Arquivo danificado ou que não é SQLite:** dá `StoreError::NotADatabase` e o arquivo não é alterado. O app não renomeia nem recria o banco sozinho. A mensagem não promete um backup, porque ele só chega na E4.
+- **Arquivo danificado ou que não é SQLite:** dá `StoreError::NotADatabase` e o app não altera o arquivo sozinho. A tela mostra onde ele está (`damaged_database`) e oferece "Começar do zero" (`set_aside_damaged_database`), que só age nesse caso.
+  - O banco é renomeado para `paper-ranker.db.danificado-AAAAMMDD-HHMMSS-mmm`, e os `-journal`, `-wal` e `-shm` presentes vão junto, com o mesmo nome base.
+  - Nada é apagado, e um destino que já existe faz a operação falhar sem mover nada.
+  - Os companheiros são movidos antes do `.db`, e um movimento que falha desfaz os anteriores.
+  - Ao abrir o banco, a recuperação do próprio SQLite pode agir antes de qualquer ação do app. Um teste da E4 viu um `-journal` inválido ao lado do banco danificado ser apagado nesse momento.
 - **Em qualquer erro de abertura,** o app continua aberto. Cada comando devolve a mensagem em pt-BR e tenta abrir de novo (`Backend::run`).
 
 ## Erros em pt-BR
@@ -50,9 +54,21 @@ O `tauri-plugin-single-instance` faz com que abrir o app de novo só traga a jan
 
 - Os comandos ficam em `src-tauri/src/commands.rs` e são registrados por `with_commands`.
 - Todos são `async`, para não travar a janela durante o `busy_timeout` de 5 s.
-- Todos devolvem `Result<Snapshot, String>`: o retrato completo, ou a mensagem em pt-BR.
+- Os que alteram dados devolvem `Result<Snapshot, String>`: o retrato completo, ou a mensagem em pt-BR. As exceções são `export_backup` (`()`), `inspect_backup` (`BackupSummary`) e `damaged_database` (caminho ou `null`).
 - Os argumentos chegam do JS em camelCase: `{ id }` e `{ draft: { title, urgency, importance, … } }`.
 - Os testes IPC (`src-tauri/tests/commands.rs`) invocam cada comando pelo `tauri::test`, com uma pasta temporária. Eles nunca tocam na pasta de dados real.
+
+## Backup
+
+- **Formato:** `{ app: "paper-ranker", version, exportedAt, tasks }`, com as tarefas no mesmo JSON do retrato. O formato e toda a validação moram em `pr-core/src/backup.rs` (ver `.agents/core.md`).
+- **Fixture do formato:** `crates/pr-core/tests/fixtures/backup-v1.json` nunca é regerada, e o teste não tem atalho para isso. Para mudar o formato, suba `BACKUP_VERSION`, adicione `backup-v2.json` com o teste dele e mantenha o teste que lê o v1.
+- **Arquivos:** `src-tauri/src/backup_file.rs` lê e grava. Exportar grava em `<destino>.tmp`, faz `sync` e renomeia por cima, então um erro no meio deixa o arquivo antigo intacto.
+- **Importar:**
+  - `inspect_backup` valida o arquivo para a tela de confirmação, e `import_backup` lê e valida de novo antes de gravar;
+  - antes de substituir, os dados atuais são exportados para `<pasta de dados>/backups/antes-de-importar-AAAAMMDD-HHMMSS-mmm.json`, sem sobrescrever (`create_new`);
+  - se essa cópia falhar, nada é importado;
+  - como a substituição é gravada: `.agents/core.md`, `Library::import`.
+- **Diálogo de arquivo:** o caminho vem do `tauri-plugin-dialog` (`dialog:allow-save` e `dialog:allow-open` em `capabilities/default.json`). O plugin é registrado em `run()`, fora do `with_commands`, para os testes IPC não dependerem dele.
 
 ## Pendências
 

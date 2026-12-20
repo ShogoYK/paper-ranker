@@ -10,8 +10,9 @@ A UI só exibe o `Snapshot` que os comandos devolvem. Fila, posição (`queuePos
 
 | Pasta | O que tem |
 |---|---|
-| `api/` | Tipos do contrato e níveis (`types.ts`), um wrapper de `invoke` por comando (`commands.ts`), leituras do retrato (`snapshot.ts`: `isExtra`, títulos, rótulo de pré-requisito concluído) |
+| `api/` | Tipos do contrato e níveis (`types.ts`), um wrapper de `invoke` por comando (`commands.ts`), diálogos de arquivo (`files.ts`), leituras do retrato (`snapshot.ts`: `isExtra`, títulos, rótulo de pré-requisito concluído) |
 | `library/` | `LibraryProvider` e `useLibrary`: o retrato atual, carregamento, erro e ações. Uma ação por vez; as outras são ignoradas enquanto `busy`, e `save` devolve `done`, `ignored` ou `failed`, para o formulário só fechar quando gravou |
+| `backup/` | Menu Backup (exportar, importar) e a confirmação de importação |
 | `dialogs/` | `DialogsProvider` e `useDialogs`: qual diálogo está aberto (criar, editar, confirmar exclusão). Excluir a partir do editor abre a confirmação por cima dele, e Cancelar volta à edição intacta |
 | `components/` | Etiquetas, atributos, ações e confirmação de exclusão, comuns às duas visões; `ui/` são os componentes shadcn |
 | `views/` | Visão Recomendação e visão Tarefas (`tasks/`: colunas, filtros, estado salvo) |
@@ -44,10 +45,13 @@ A visão Tarefas guarda a ordenação e os filtros em `localStorage`, na chave `
 ## Testes
 
 - Ficam ao lado do componente, como `*.test.tsx`, e consultam a tela por papel e texto.
-- `renderApp({ snapshot, handlers })` monta o app com `mockIPC`. Cada handler devolve uma fixture ou lança uma mensagem que o core realmente produz (copie do `Display` do erro no Rust), e `calls` registra cada comando com os argumentos.
+- `renderApp({ snapshot, handlers })` monta o app com `mockIPC`. Os diálogos de arquivo também passam por ele, como `plugin:dialog|save` e `plugin:dialog|open`; devolver `null` simula cancelar. Cada handler devolve uma fixture ou lança uma mensagem que o core realmente produz (copie do `Display` do erro no Rust), e `calls` registra cada comando com os argumentos.
 - `setupTests.ts` traz os polyfills que o Radix e o cmdk exigem no jsdom (`ResizeObserver`, `scrollIntoView`, pointer capture). Ele também fixa a data em 21/12/2026 (só `Date` é falso; os timers são reais) e limpa os mocks e o `localStorage` depois de cada teste.
 - Um diálogo modal deixa o resto da página `aria-hidden`. Para consultar a página por trás dele, use `{ hidden: true }`.
 
 ## Conferir no app real
 
 O WebView2 aceita depuração remota: rode `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9333 npm run tauri dev` e conecte-se a `http://127.0.0.1:9333/json/list` (CDP) para clicar, digitar e tirar screenshots da janela de verdade. Antes de começar, guarde o `paper-ranker.db` da pasta de dados ao lado, com outro nome.
+
+- Comandos podem ser chamados por `window.__TAURI_INTERNALS__.invoke`.
+- Esse objeto é somente leitura, então não dá para substituir o diálogo nativo de arquivo pelo CDP. Para conferir importar e exportar pela tela, alguém precisa escolher o arquivo no diálogo.

@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { Snapshot, TaskDraft, TaskId } from "./types";
+import type { BackupSummary, Snapshot, TaskDraft, TaskId } from "./types";
 
 export const commands = {
   getSnapshot: () => invoke<Snapshot>("get_snapshot"),
@@ -10,4 +10,9 @@ export const commands = {
   completeTask: (id: TaskId) => invoke<Snapshot>("complete_task", { id }),
   reopenTask: (id: TaskId) => invoke<Snapshot>("reopen_task", { id }),
   deleteTask: (id: TaskId) => invoke<Snapshot>("delete_task", { id }),
+  exportBackup: (path: string) => invoke<null>("export_backup", { path }),
+  inspectBackup: (path: string) => invoke<BackupSummary>("inspect_backup", { path }),
+  importBackup: (path: string) => invoke<Snapshot>("import_backup", { path }),
+  damagedDatabase: () => invoke<string | null>("damaged_database"),
+  setAsideDamagedDatabase: () => invoke<Snapshot>("set_aside_damaged_database"),
 };

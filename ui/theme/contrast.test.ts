@@ -105,6 +105,14 @@ test.each(["light", "dark"] as const)("tema %s: texto do botão principal passa 
   }
 });
 
+test.each(["light", "dark"] as const)("tema %s: texto do botão destrutivo passa de 4,5:1 com o mouse em cima", (theme) => {
+  const t = vars[theme];
+  for (const surface of ["paper", "sheet"]) {
+    const hovered = blend(t["urgency-5"], t[surface], HOVER_OPACITY);
+    expect.soft(contrastRatio(t["urgency-5-ink"], hovered), `urgency-5-ink sobre urgency-5 a 90% em ${surface}`).toBeGreaterThanOrEqual(4.5);
+  }
+});
+
 function sourcesUnder(directory: string): string[] {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
     const path = join(directory, entry.name);

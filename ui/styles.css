@@ -6,6 +6,7 @@
   --font-sans: "Inter Variable", "Segoe UI", system-ui, sans-serif;
   --font-title: "Fraunces Variable", Georgia, serif;
 
+  --color-scrim: var(--scrim);
   --color-background: var(--paper);
   --color-foreground: var(--ink);
   --color-card: var(--sheet);
@@ -49,6 +50,7 @@
 
 :root {
   --badge-edge: transparent;
+  --scrim: #000000;
   --paper: #ebe5d8;
   --sheet: #f2ede2;
   --ink: #3a342a;
@@ -87,6 +89,7 @@
 
 .dark {
   --badge-edge: transparent;
+  --scrim: #000000;
   --paper: #262522;
   --sheet: #2f2e2a;
   --ink: #d6d1c6;

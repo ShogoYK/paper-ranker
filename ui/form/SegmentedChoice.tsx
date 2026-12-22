@@ -29,13 +29,13 @@ export function SegmentedChoice({ legend, name, choices, value, required = false
           </>
         )}
       </legend>
-      <div className="inline-flex max-w-full divide-x overflow-hidden rounded-md border">
+      <div className="inline-flex max-w-full rounded-md border">
         {choices.map((choice) => (
           <label
             key={choice.value}
             className={cn(
-              "flex min-w-10 flex-1 cursor-pointer flex-col items-center justify-center px-3 py-1.5 text-center text-sm hover:bg-muted has-checked:bg-primary has-checked:text-primary-foreground",
-              "has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-ring",
+              "flex min-w-10 flex-1 cursor-pointer flex-col items-center justify-center border-l px-3 py-1.5 text-center text-sm first:rounded-l-md first:border-l-0 last:rounded-r-md hover:bg-muted has-checked:bg-primary has-checked:text-primary-foreground",
+              "has-focus-visible:outline-2 has-focus-visible:relative has-focus-visible:z-10 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring",
             )}
           >
             <input

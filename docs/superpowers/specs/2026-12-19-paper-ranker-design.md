@@ -118,27 +118,26 @@ Aparência (temas Papel e Escuro, cores, fontes, barra do topo e layout novo das
  Concluídas (n)
 ```
 
-- **"Próxima tarefa"** em destaque, num bloco escuro, com a tarefa nº 1 e os botões Começar e Concluir. À direita, **Em andamento**: com duas ou mais, um baralho em que a de trás aparece como uma borda clicável que a traz para a frente; Pausar e Concluir agem sobre a da frente. A ordem do baralho vale só na sessão.
+- **"Próxima tarefa"** em destaque, com a tarefa nº 1 e os botões Começar e Concluir. Ao lado, **Em andamento**, com as tarefas começadas; com duas ou mais, elas formam um baralho, e Pausar e Concluir agem sobre a da frente.
 - **Depois** (a fila, a partir do nº 2) e **Conhecimento extra** ficam lado a lado; sem extras, a fila ocupa a largura toda.
 - **Etiquetas** de urgência, importância e extra sempre visíveis, com cor por nível. Valores herdados aparecem marcados, com a origem.
-- **Notas** aparecem no cartão de cada tarefa, quando preenchidas (decidido pelo usuário em 2026-12-19); nas linhas, numa linha só, com o texto inteiro ao passar o mouse. Na tabela da visão Tarefas, ficam no editor.
-- **Editar e Excluir** ficam no menu ⋯ de cada tarefa. Nas linhas, os botões aparecem ao passar o mouse ou com foco.
-- **Formulário** de criar e editar, numa janela no centro: Título, Urgência e Importância lado a lado (botões segmentados), Pré-requisitos (lista com busca), Notas, Conhecimento extra e "Mais detalhes" (dificuldade, páginas, tempo e prazo), que começa fechado e resume o que está preenchido.
+- **Notas** aparecem no cartão de cada tarefa, quando preenchidas (decidido pelo usuário em 2026-12-19). Na tabela da visão Tarefas, ficam no editor.
+- **Editar e Excluir** ficam no menu ⋯ de cada tarefa.
+- **Formulário** de criar e editar, numa janela no centro: título, urgência e importância em destaque, pré-requisitos escolhidos numa lista com busca, notas, Conhecimento extra, e os campos opcionais restantes em "Mais detalhes".
+- Como cada parte se parece e se comporta (baralho, botões que aparecem ao passar o mouse, ordem exata do formulário): seção 4 do design novo.
 
 ### Visão "Tarefas"
 
 Todas as tarefas numa tabela, com **todos os atributos em colunas**, sem precisar abrir nenhuma:
 
 ```
- Filtros: [Urgência ▾] [Importância ▾] [Extra ▾] [Status ▾]   Busca: [______]
- ┌──────────────────┬────┬────┬───────┬─────┬──────┬────────┬──────────┬──────┐
- │ Título         ▲ │ Urg│ Imp│ Extra │ Pág │ Dif. │ Tempo  │ Prazo    │ Fila │
- ├──────────────────┼────┼────┼───────┼─────┼──────┼────────┼──────────┼──────┤
- │ Artigo paralelo 1│ 5* │ 4* │       │   8 │  2   │ ~40min │          │  1º  │
- │ Artigo 1         │ 5  │ 4  │       │  30 │  3   │ ~4h    │ sex      │  2º  │
- │ Relatório mensal │ 3  │ 5  │       │     │      │        │ qua      │  3º  │
- │ Curiosidade Fouc.│ 1  │ 3  │ extra │  12 │  3   │ ~1h30  │          │  —   │
- └──────────────────┴────┴────┴───────┴─────┴──────┴────────┴──────────┴──────┘
+ Filtros: [Urgência ▾] [Importância ▾] [Extra ▾] [Status ▾]            Busca: [______]
+ Título ▲         │Urg│Imp│Extra│Pág│Dif.│Tempo │Prazo│Pré-requisitos   │Fila│Status      │Ações
+ ─────────────────┼───┼───┼─────┼───┼────┼──────┼─────┼─────────────────┼────┼────────────┼──────────────────────
+ Artigo paralelo 1│ 5*│ 4*│     │  8│    │~40min│     │                 │ 1º │pendente    │[Começar][Concluir][⋯]
+ Artigo 1         │ 5 │ 4 │     │ 30│  3 │~4h   │sex  │Artigo paralelo 1│ 2º │pendente    │[Começar][Concluir][⋯]
+ Livro Y          │ 1 │ 5 │     │   │    │      │     │                 │em andamento│em andamento│[Pausar][Concluir][⋯]
+ Curiosidade Fouc.│ 1 │ 3 │extra│ 12│  3 │~1h30 │     │                 │ —  │pendente    │[Começar][Concluir][⋯]
    * herdado (passar o mouse mostra de qual tarefa)
 ```
 

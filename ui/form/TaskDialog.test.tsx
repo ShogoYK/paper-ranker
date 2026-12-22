@@ -18,10 +18,11 @@ test("creating with only title, urgency and importance works", async () => {
   const { user, calls } = await openApp({ create_task: () => monday });
   await user.click(screen.getAllByRole("button", { name: "+ Nova tarefa" })[0]);
   expect(dialog().getByLabelText("Título")).toHaveFocus();
+  expect(dialog().getByRole("checkbox", { name: "Conhecimento extra" })).toBeVisible();
   await user.type(dialog().getByLabelText("Título"), "Assunto Z");
   await user.click(group("Urgência").getByRole("radio", { name: "1 · não é urgente" }));
   await user.click(group("Importância").getByRole("radio", { name: "2" }));
-  await user.click(dialog().getByRole("button", { name: "Salvar" }));
+  await user.click(dialog().getByRole("button", { name: "Criar tarefa" }));
   expect(calls).toContainEqual({
     cmd: "create_task",
     args: {
@@ -49,7 +50,7 @@ test("urgency and importance start unselected", async () => {
     for (const radio of group(name).getAllByRole("radio")) expect(radio).not.toBeChecked();
   }
   await user.type(dialog().getByLabelText("Título"), "Sem urgência");
-  await user.click(dialog().getByRole("button", { name: "Salvar" }));
+  await user.click(dialog().getByRole("button", { name: "Criar tarefa" }));
   expect(dialog().getByText("Escolha a urgência.")).toBeInTheDocument();
   expect(calls.some((c) => c.cmd === "create_task")).toBe(false);
 });
@@ -100,7 +101,7 @@ test("choosing a prerequisite by accent-free search", async () => {
   expect(screen.queryByRole("option", { name: "Artigo 1" })).not.toBeInTheDocument();
   await user.click(screen.getByRole("option", { name: "Relatório mensal" }));
   expect(dialog().getByRole("button", { name: "Remover “Relatório mensal”" })).toBeInTheDocument();
-  await user.click(dialog().getByRole("button", { name: "Salvar" }));
+  await user.click(dialog().getByRole("button", { name: "Criar tarefa" }));
   const sent = calls.find((c) => c.cmd === "create_task")!.args as { draft: { prerequisites: string[] } };
   expect(sent.draft.prerequisites).toEqual([idOf(monday, "Relatório mensal")]);
 });
@@ -136,7 +137,7 @@ test("a non-integer number is caught before sending", async () => {
   await user.click(group("Urgência").getByRole("radio", { name: "1 · não é urgente" }));
   await user.click(group("Importância").getByRole("radio", { name: "2" }));
   await user.type(dialog().getByLabelText("Páginas"), "2,5");
-  await user.click(dialog().getByRole("button", { name: "Salvar" }));
+  await user.click(dialog().getByRole("button", { name: "Criar tarefa" }));
   expect(dialog().getByLabelText("Páginas")).toHaveAccessibleDescription("Use um número inteiro, sem vírgula.");
   expect(calls.some((c) => c.cmd === "create_task")).toBe(false);
 });
@@ -213,4 +214,44 @@ test("o botão de fechar o formulário tem nome em português", async () => {
   const dialog = await screen.findByRole("dialog");
   expect(within(dialog).getByRole("button", { name: "Fechar" })).toBeInTheDocument();
   expect(within(dialog).queryByRole("button", { name: "Close" })).not.toBeInTheDocument();
+});
+
+const FIELD_ORDER = ["Título", "Urgência", "Importância", "Pré-requisitos", "Notas", "Conhecimento extra"];
+
+function fieldElement(name: string) {
+  if (name === "Título" || name === "Notas") return dialog().getByLabelText(name);
+  if (name === "Conhecimento extra") return dialog().getByRole("checkbox", { name });
+  return dialog().getByRole("group", { name });
+}
+
+test("os campos aparecem na ordem da seção 4.5", async () => {
+  const { user } = await openApp();
+  await user.click(screen.getAllByRole("button", { name: "+ Nova tarefa" })[0]);
+  const elements = FIELD_ORDER.map(fieldElement);
+  const inDocumentOrder = [...elements].sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+  expect(inDocumentOrder).toEqual(elements);
+});
+
+test("obrigatórios levam * fora do nome e opcionais dizem opcional", async () => {
+  const { user } = await openApp();
+  await user.click(screen.getAllByRole("button", { name: "+ Nova tarefa" })[0]);
+  expect(dialog().getByLabelText("Título")).toBeRequired();
+  expect(group("Urgência").getAllByRole("radio")[0]).toBeRequired();
+  expect(group("Importância").getAllByRole("radio")[0]).toBeRequired();
+  expect(dialog().getAllByText("*")).toHaveLength(3);
+  for (const star of dialog().getAllByText("*")) expect(star).toHaveAttribute("aria-hidden", "true");
+  expect(dialog().getAllByText("opcional")).toHaveLength(2);
+});
+
+test("urgência, importância e dificuldade oferecem exatamente os níveis do core", async () => {
+  const { user } = await openApp();
+  await user.click(screen.getAllByRole("button", { name: "+ Nova tarefa" })[0]);
+  const expectLevels = (legend: string, names: string[]) => {
+    const radios = group(legend).getAllByRole("radio");
+    expect(radios).toHaveLength(names.length);
+    names.forEach((name, index) => expect(radios[index]).toHaveAccessibleName(name));
+  };
+  expectLevels("Urgência", ["1 · não é urgente", "3 · preciso para a próxima etapa", "5 · urgente imediato"]);
+  expectLevels("Importância", ["1", "2", "3", "4", "5"]);
+  expectLevels("Dificuldade", ["Sem dificuldade", "1 · simples ou conhecido", "2 · normal", "3 · denso ou novo"]);
 });

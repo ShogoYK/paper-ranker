@@ -7,16 +7,20 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useLibrary } from "@/library/LibraryProvider";
-import { cn } from "@/lib/utils";
 import { emptyForm, formFromTask, toDraft, type FormValues } from "./draft";
+import { FieldMark } from "./FieldMark";
 import { PrerequisitePicker } from "./PrerequisitePicker";
+import { SegmentedChoice, type SegmentChoice } from "./SegmentedChoice";
 
 const URGENCY_MEANINGS: Record<UrgencyLevel, string> = { 1: "não é urgente", 3: "preciso para a próxima etapa", 5: "urgente imediato" };
 const DIFFICULTY_MEANINGS: Record<DifficultyLevel, string> = { 1: "simples ou conhecido", 2: "normal", 3: "denso ou novo" };
 
-const URGENCY_CHOICES = URGENCY_LEVELS.map((level) => [String(level), `${level} · ${URGENCY_MEANINGS[level]}`] as const);
-const IMPORTANCE_CHOICES = IMPORTANCE_LEVELS.map((level) => [String(level), String(level)] as const);
-const DIFFICULTY_CHOICES = [["", "—"] as const, ...DIFFICULTY_LEVELS.map((level) => [String(level), `${level} · ${DIFFICULTY_MEANINGS[level]}`] as const)];
+const URGENCY_CHOICES: SegmentChoice[] = URGENCY_LEVELS.map((level) => ({ value: String(level), label: String(level), meaning: URGENCY_MEANINGS[level] }));
+const IMPORTANCE_CHOICES: SegmentChoice[] = IMPORTANCE_LEVELS.map((level) => ({ value: String(level), label: String(level) }));
+const DIFFICULTY_CHOICES: SegmentChoice[] = [
+  { value: "", label: "Sem dificuldade", shown: "—" },
+  ...DIFFICULTY_LEVELS.map((level) => ({ value: String(level), label: String(level), meaning: DIFFICULTY_MEANINGS[level] })),
+];
 
 type FieldErrors = Partial<Record<keyof FormValues, string>>;
 
@@ -29,59 +33,14 @@ function FieldMessage({ id, message }: { id: string; message?: string }) {
   );
 }
 
-function Choice({
-  legend,
-  name,
-  choices,
-  value,
-  required = false,
-  error,
-  onChange,
-}: {
-  legend: string;
-  name: string;
-  choices: readonly (readonly [string, string])[];
-  value: string;
-  required?: boolean;
-  error?: string;
-  onChange: (value: string) => void;
-}) {
-  const errorId = useId();
-  return (
-    <fieldset className="flex flex-col gap-1.5" aria-describedby={error ? errorId : undefined}>
-      <legend className="mb-1.5 text-sm font-semibold">{legend}</legend>
-      <div className="flex flex-wrap gap-1.5">
-        {choices.map(([choice, label]) => (
-          <label
-            key={choice}
-            className={cn(
-              "cursor-pointer rounded-md border px-3 py-1.5 text-sm has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground",
-              "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring",
-            )}
-          >
-            <input
-              type="radio"
-              className="sr-only"
-              name={name}
-              value={choice}
-              required={required}
-              checked={value === choice}
-              onChange={() => onChange(choice)}
-            />
-            {label}
-          </label>
-        ))}
-      </div>
-      <FieldMessage id={errorId} message={error} />
-    </fieldset>
-  );
-}
-
-function Field({ label, children }: { label: string; children: (id: string) => ReactNode }) {
+function Field({ label, mark, children }: { label: string; mark?: "required" | "optional"; children: (id: string) => ReactNode }) {
   const id = useId();
   return (
     <div className="flex flex-col gap-1.5">
-      <Label htmlFor={id}>{label}</Label>
+      <div className="flex items-baseline gap-1.5">
+        <Label htmlFor={id}>{label}</Label>
+        {mark && <FieldMark kind={mark} />}
+      </div>
       {children(id)}
     </div>
   );
@@ -95,6 +54,7 @@ export function TaskDialog(props: TaskDialogProps) {
   const [values, setValues] = useState<FormValues>(() => (task ? formFromTask(task) : emptyForm()));
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [refusal, setRefusal] = useState<string | null>(null);
+  const prerequisitesLabelId = useId();
   const deadlineField = useRef<HTMLInputElement>(null);
   const set = <K extends keyof FormValues>(key: K) => (value: FormValues[K]) => setValues((current) => ({ ...current, [key]: value }));
   const candidates = allTasks(library.snapshot).filter((ranked) => ranked.task.id !== task?.id);
@@ -144,18 +104,40 @@ export function TaskDialog(props: TaskDialogProps) {
             void submit();
           }}
         >
-          <Field label="Título">
+          <Field label="Título" mark="required">
             {(id) => (
               <Input id={id} autoFocus required className="font-title text-lg" value={values.title} onChange={(e) => set("title")(e.target.value)} />
             )}
           </Field>
-          <Choice legend="Urgência" name="urgency" choices={URGENCY_CHOICES} value={values.urgency} required error={fieldErrors.urgency} onChange={set("urgency")} />
-          <Choice legend="Importância" name="importance" choices={IMPORTANCE_CHOICES} value={values.importance} required error={fieldErrors.importance} onChange={set("importance")} />
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-[3fr_2fr]">
+            <SegmentedChoice legend="Urgência" name="urgency" choices={URGENCY_CHOICES} value={values.urgency} required error={fieldErrors.urgency} onChange={set("urgency")} />
+            <SegmentedChoice legend="Importância" name="importance" choices={IMPORTANCE_CHOICES} value={values.importance} required error={fieldErrors.importance} onChange={set("importance")} />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-baseline gap-1.5">
+              <span id={prerequisitesLabelId} className="text-sm font-semibold">
+                Pré-requisitos
+              </span>
+              <FieldMark kind="optional" />
+            </div>
+            <div role="group" aria-labelledby={prerequisitesLabelId}>
+              <PrerequisitePicker
+                candidates={candidates}
+                chosen={values.prerequisites}
+                labelOf={prerequisiteLabelOf(library.snapshot)}
+                onChange={set("prerequisites")}
+              />
+            </div>
+          </div>
+          <Field label="Notas" mark="optional">
+            {(id) => <Textarea id={id} value={values.notes} onChange={(e) => set("notes")(e.target.value)} />}
+          </Field>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" className="size-4 accent-primary" checked={values.extra} onChange={(e) => set("extra")(e.target.checked)} />
+            Conhecimento extra
+          </label>
           <div className="flex flex-col gap-5 border-t pt-5">
-            <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" className="size-4 accent-primary" checked={values.extra} onChange={(e) => set("extra")(e.target.checked)} />
-              Conhecimento extra
-            </label>
+            <SegmentedChoice legend="Dificuldade" name="difficulty" choices={DIFFICULTY_CHOICES} value={values.difficulty} error={fieldErrors.difficulty} onChange={set("difficulty")} />
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               {numberField("pages", "Páginas")}
               {numberField("minutes", "Tempo estimado (min)")}
@@ -176,17 +158,6 @@ export function TaskDialog(props: TaskDialogProps) {
                 )}
               </Field>
             </div>
-            <Choice legend="Dificuldade" name="difficulty" choices={DIFFICULTY_CHOICES} value={values.difficulty} error={fieldErrors.difficulty} onChange={set("difficulty")} />
-            <div className="flex flex-col gap-1.5">
-              <span className="text-sm font-semibold">Pré-requisitos</span>
-              <PrerequisitePicker
-                candidates={candidates}
-                chosen={values.prerequisites}
-                labelOf={prerequisiteLabelOf(library.snapshot)}
-                onChange={set("prerequisites")}
-              />
-            </div>
-            <Field label="Notas">{(id) => <Textarea id={id} value={values.notes} onChange={(e) => set("notes")(e.target.value)} />}</Field>
           </div>
           {refusal && (
             <p role="alert" className="border-l-4 border-destructive bg-muted px-3 py-2 text-sm">
@@ -206,7 +177,7 @@ export function TaskDialog(props: TaskDialogProps) {
                 Cancelar
               </Button>
               <Button type="submit" disabled={library.busy}>
-                Salvar
+                {task ? "Salvar" : "Criar tarefa"}
               </Button>
             </div>
           </DialogFooter>

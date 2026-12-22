@@ -58,6 +58,11 @@
   --rule-soft: #e0d9ca;
   --graphite: #48433a;
   --graphite-ink: #f2ede2;
+  --graphite-faded: #cdc6b6;
+  --graphite-rule: #a8a08d;
+  --graphite-soft: #5a5449;
+  --graphite-raised: #544e44;
+  --graphite-lavender: #cbbfe8;
   --lavender: #68578f;
   --lavender-ink: #faf7f0;
   --lavender-text: #62528a;
@@ -90,6 +95,11 @@
   --rule-soft: #34332f;
   --graphite: #cfc9bd;
   --graphite-ink: #2a2925;
+  --graphite-faded: #4d473d;
+  --graphite-rule: #6b6558;
+  --graphite-soft: #c1bbae;
+  --graphite-raised: #dcd7cc;
+  --graphite-lavender: #4f3f7a;
   --lavender: #b3a3d6;
   --lavender-ink: #262522;
   --lavender-text: #c2b4e0;
@@ -110,6 +120,18 @@
   --importance-5: #d6d1c6;
   --importance-5-ink: #262522;
   color-scheme: dark;
+}
+
+.hero-surface {
+  --paper: var(--graphite);
+  --sheet: var(--graphite-raised);
+  --ink: var(--graphite-ink);
+  --ink-faded: var(--graphite-faded);
+  --rule: var(--graphite-rule);
+  --rule-soft: var(--graphite-soft);
+  --lavender-text: var(--graphite-lavender);
+  background: var(--graphite);
+  color: var(--graphite-ink);
 }
 
 @layer base {

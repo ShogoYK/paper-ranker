@@ -22,6 +22,12 @@ const TEXT_PAIRS = [
   ["ink-faded", "paper"],
   ["ink-faded", "sheet"],
   ["graphite-ink", "graphite"],
+  ["graphite-faded", "graphite"],
+  ["graphite-ink", "graphite-raised"],
+  ["graphite-faded", "graphite-raised"],
+  ["graphite-lavender", "graphite"],
+  ["graphite-lavender", "graphite-raised"],
+  ["graphite-ink", "graphite-soft"],
   ["lavender-ink", "lavender"],
   ["lavender-text", "paper"],
   ["lavender-text", "sheet"],
@@ -35,7 +41,7 @@ const TEXT_PAIRS = [
   ...[1, 2, 3, 4, 5].map((n) => [`importance-${n}-ink`, `importance-${n}`]),
 ] as const;
 
-const REQUIRED_NAMES = [...new Set([...TEXT_PAIRS.flat(), "rule"])];
+const REQUIRED_NAMES = [...new Set([...TEXT_PAIRS.flat(), "rule", "graphite-rule"])];
 
 test.each(["light", "dark"] as const)("tema %s define todas as cores que o teste mede", (theme) => {
   expect(Object.keys(vars[theme])).toEqual(expect.arrayContaining(REQUIRED_NAMES));
@@ -50,6 +56,26 @@ test.each(["light", "dark"] as const)("tema %s: todo texto passa de 4,5:1", (the
 test.each(["light", "dark"] as const)("tema %s: bordas de controle passam de 3:1", (theme) => {
   expect(contrastRatio(vars[theme]["rule"], vars[theme]["sheet"])).toBeGreaterThanOrEqual(3);
   expect(contrastRatio(vars[theme]["rule"], vars[theme]["paper"])).toBeGreaterThanOrEqual(3);
+});
+
+test.each(["light", "dark"] as const)("tema %s: borda do bloco escuro passa de 3:1 sobre o bloco e sobre os cartões dele", (theme) => {
+  expect(contrastRatio(vars[theme]["graphite-rule"], vars[theme]["graphite"])).toBeGreaterThanOrEqual(3);
+  expect(contrastRatio(vars[theme]["graphite-rule"], vars[theme]["graphite-raised"])).toBeGreaterThanOrEqual(3);
+});
+
+test("o bloco escuro troca as cores de que os componentes dependem", () => {
+  const block = /(?:^|\n)\.hero-surface\s*\{([^}]*)\}/.exec(css);
+  expect(block, "bloco .hero-surface não encontrado em styles.css").not.toBeNull();
+  const swapped = Object.fromEntries([...block![1].matchAll(/--([\w-]+):\s*var\(--(graphite[\w-]*)\)\s*;/g)].map(([, name, source]) => [name, source]));
+  expect(swapped).toEqual({
+    paper: "graphite",
+    sheet: "graphite-raised",
+    ink: "graphite-ink",
+    "ink-faded": "graphite-faded",
+    rule: "graphite-rule",
+    "rule-soft": "graphite-soft",
+    "lavender-text": "graphite-lavender",
+  });
 });
 
 const HOVER_OPACITY = 0.9;

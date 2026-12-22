@@ -1,6 +1,6 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
-import { contrastRatio } from "./contrast";
+import { readdirSync, readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { blend, contrastRatio } from "./contrast";
 
 type Theme = "light" | "dark";
 
@@ -25,6 +25,10 @@ const TEXT_PAIRS = [
   ["lavender-ink", "lavender"],
   ["lavender-text", "paper"],
   ["lavender-text", "sheet"],
+  ["lavender", "sheet"],
+  ["lavender", "paper"],
+  ["ink-faded", "rule-soft"],
+  ["ink", "rule-soft"],
   ["urgency-5-ink", "urgency-5"],
   ["urgency-3-ink", "urgency-3"],
   ["urgency-1-ink", "urgency-1"],
@@ -46,6 +50,38 @@ test.each(["light", "dark"] as const)("tema %s: todo texto passa de 4,5:1", (the
 test.each(["light", "dark"] as const)("tema %s: bordas de controle passam de 3:1", (theme) => {
   expect(contrastRatio(vars[theme]["rule"], vars[theme]["sheet"])).toBeGreaterThanOrEqual(3);
   expect(contrastRatio(vars[theme]["rule"], vars[theme]["paper"])).toBeGreaterThanOrEqual(3);
+});
+
+const HOVER_OPACITY = 0.9;
+
+test.each(["light", "dark"] as const)("tema %s: texto do botão principal passa de 4,5:1 com o mouse em cima", (theme) => {
+  const t = vars[theme];
+  for (const surface of ["paper", "sheet"]) {
+    const hovered = blend(t["lavender"], t[surface], HOVER_OPACITY);
+    expect.soft(contrastRatio(t["lavender-ink"], hovered), `lavender-ink sobre lavanda a 90% em ${surface}`).toBeGreaterThanOrEqual(4.5);
+  }
+});
+
+function sourcesUnder(directory: string): string[] {
+  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(directory, entry.name);
+    if (entry.isDirectory()) return sourcesUnder(path);
+    return /\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name) ? [path] : [];
+  });
+}
+
+test("anéis de foco e contornos de marcação não usam cor com opacidade, que derruba o contraste", () => {
+  const translucentIndicator = /\b(?:ring|outline)-(?:ring|foreground|muted-foreground|brand|primary)\/\d+/g;
+  const offenders = sourcesUnder(resolve(process.cwd(), "ui")).flatMap((file) =>
+    [...readFileSync(file, "utf8").matchAll(translucentIndicator)].map(([match]) => `${file}: ${match}`),
+  );
+  expect(offenders).toEqual([]);
+});
+
+test("blend mistura a cor com o fundo pela opacidade", () => {
+  expect(blend("#000000", "#ffffff", 0.5)).toBe("#808080");
+  expect(blend("#6e5d96", "#ebe5d8", 1)).toBe("#6e5d96");
+  expect(blend("#6e5d96", "#ebe5d8", 0)).toBe("#ebe5d8");
 });
 
 test("contrastRatio confere com valores conhecidos", () => {

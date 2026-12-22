@@ -1,10 +1,12 @@
+import { DARK_QUERY } from "@/theme/theme";
+
 type ChangeListener = (event: MediaQueryListEvent) => void;
 
 const listeners = new Set<ChangeListener>();
 let systemDark = false;
 
 function createMediaQueryList(query: string): MediaQueryList {
-  const answersDark = query === "(prefers-color-scheme: dark)";
+  const answersDark = query === DARK_QUERY;
   return {
     media: query,
     get matches() {
@@ -33,7 +35,7 @@ export function installMatchMedia() {
 
 export function setSystemDark(dark: boolean) {
   systemDark = dark;
-  const event = { matches: dark, media: "(prefers-color-scheme: dark)" } as MediaQueryListEvent;
+  const event = { matches: dark, media: DARK_QUERY } as MediaQueryListEvent;
   for (const listener of [...listeners]) listener(event);
 }
 

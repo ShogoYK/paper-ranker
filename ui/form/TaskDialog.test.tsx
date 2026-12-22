@@ -205,3 +205,11 @@ test("clicking anywhere on a table row opens its editor, but its buttons do thei
   expect(await screen.findByRole("dialog", { name: "Editar tarefa" })).toBeInTheDocument();
   expect(dialog().getByLabelText("Título")).toHaveValue("Assunto Y");
 });
+
+test("o botão de fechar o formulário tem nome em português", async () => {
+  const { user } = await openApp();
+  await user.click(screen.getByRole("button", { name: "+ Nova tarefa" }));
+  const dialog = await screen.findByRole("dialog");
+  expect(within(dialog).getByRole("button", { name: "Fechar" })).toBeInTheDocument();
+  expect(within(dialog).queryByRole("button", { name: "Close" })).not.toBeInTheDocument();
+});

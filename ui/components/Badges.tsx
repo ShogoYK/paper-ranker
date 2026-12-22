@@ -29,7 +29,7 @@ function Mark({ text, label, inherited, tone }: { text: string; label: string; i
       className={cn(
         "inline-flex h-6 min-w-9 items-center justify-center rounded-md px-1.5 text-xs font-semibold",
         tone,
-        inherited && "outline-2 outline-dashed outline-offset-1 outline-foreground/50",
+        inherited && "outline-2 outline-dashed outline-offset-1 outline-muted-foreground",
       )}
     >
       {text}

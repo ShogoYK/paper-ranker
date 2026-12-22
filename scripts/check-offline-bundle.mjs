@@ -1,8 +1,9 @@
 import { readdirSync, readFileSync, existsSync } from "node:fs";
-import { join, relative } from "node:path";
+import { basename, join, relative } from "node:path";
 
 const REMOTE_CSS_URL = /url\(\s*["']?(?:https?:|\/\/)[^)]*\)/gi;
 const REMOTE_CSS_IMPORT = /@import\s+["'](?:https?:|\/\/)[^"']*["']/gi;
+const REQUIRED_FONT_FAMILIES = ["fraunces", "inter"];
 const REMOTE_HTML_ATTRIBUTE = /\b(?:src|href)\s*=\s*["']?(?:https?:|\/\/)[^"'\s>]*/gi;
 
 function filesUnder(directory) {
@@ -30,8 +31,13 @@ function findProblems(distDirectory) {
     }
   }
   const assets = join(distDirectory, "assets");
-  const hasFont = existsSync(assets) && filesUnder(assets).some((path) => path.endsWith(".woff2"));
-  if (!hasFont) problems.push("nenhum arquivo de fonte .woff2 no bundle");
+  const fontFiles = existsSync(assets) ? filesUnder(assets).filter((path) => path.endsWith(".woff2")) : [];
+  if (fontFiles.length === 0) problems.push("nenhum arquivo de fonte .woff2 no bundle");
+  for (const family of REQUIRED_FONT_FAMILIES) {
+    if (fontFiles.length > 0 && !fontFiles.some((path) => basename(path).startsWith(`${family}-`))) {
+      problems.push(`fonte ${family} não está no bundle`);
+    }
+  }
   return problems;
 }
 

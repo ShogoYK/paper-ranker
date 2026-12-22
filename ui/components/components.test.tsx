@@ -9,6 +9,8 @@ import { idOf, monday, mondayNextDone, mondayRelatorioStarted } from "@/test/fix
 import { TaskAttributes } from "./TaskAttributes";
 import { chooseFromTaskMenu, openTaskMenu } from "@/test/menu";
 import { TaskActions } from "./TaskActions";
+import { Notice } from "./Notice";
+import { Button } from "@/components/ui/button";
 
 function Board() {
   const { snapshot } = useLibrary();
@@ -119,4 +121,14 @@ test("deleting a task without dependents does not mention prerequisites", async 
 test("a done prerequisite is marked as done", async () => {
   await renderBoard(mondayNextDone);
   expect(card("Artigo 1").getByText("pré-requisitos: Artigo paralelo 1 (concluída)")).toBeInTheDocument();
+});
+
+test("Notice anuncia o aviso e mostra a ação ao lado do texto", async () => {
+  const onRetry = vi.fn();
+  const user = userEvent.setup();
+  render(<Notice action={<Button onClick={onRetry}>Tentar de novo</Button>}>Não deu para salvar.</Notice>);
+  const alert = screen.getByRole("alert");
+  expect(alert).toHaveTextContent("Não deu para salvar.");
+  await user.click(within(alert).getByRole("button", { name: "Tentar de novo" }));
+  expect(onRetry).toHaveBeenCalledOnce();
 });

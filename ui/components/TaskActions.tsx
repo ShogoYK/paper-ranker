@@ -12,7 +12,9 @@ const STATUS_ACTIONS: Record<Action, { verb: string; variant: Variant; run: (lib
   reopen: { verb: "Reabrir", variant: "outline", run: (library) => library.reopen },
 };
 
-export function TaskActions({ ranked }: { ranked: RankedTask }) {
+const LAYOUT_CLASSES = { wrap: "flex flex-wrap items-center gap-1.5", row: "flex items-center gap-1.5" } as const;
+
+export function TaskActions({ ranked, layout = "wrap" }: { ranked: RankedTask; layout?: keyof typeof LAYOUT_CLASSES }) {
   const library = useLibrary();
   const { id, title } = ranked.task;
   const button = (verb: string, run: () => void, variant: Variant) => (
@@ -21,7 +23,7 @@ export function TaskActions({ ranked }: { ranked: RankedTask }) {
     </Button>
   );
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
+    <div className={LAYOUT_CLASSES[layout]}>
       {ranked.actions.map((action) => {
         const { verb, variant, run } = STATUS_ACTIONS[action];
         return button(verb, () => void run(library)(id), variant);

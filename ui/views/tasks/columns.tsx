@@ -95,7 +95,7 @@ export function taskColumns({ titleOf, prerequisiteLabel, onEdit }: ColumnContex
       id: "actions",
       header: "Ações",
       enableSorting: false,
-      cell: ({ row }) => <TaskActions ranked={row.original} />,
+      cell: ({ row }) => <TaskActions ranked={row.original} layout="row" />,
     },
   ];
 }

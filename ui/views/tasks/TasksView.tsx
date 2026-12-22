@@ -61,7 +61,7 @@ export function TasksView() {
         <table className="w-full border-collapse text-sm">
           <thead>
             {table.getHeaderGroups().map((group) => (
-              <tr key={group.id} className="border-b bg-muted/60 text-left">
+              <tr key={group.id} className="border-b bg-muted text-left text-muted-foreground">
                 {group.headers.map((header) => {
                   const sorted = header.column.getIsSorted();
                   return (
@@ -90,7 +90,7 @@ export function TasksView() {
             {table.getRowModel().rows.map((row) => (
               <tr
                 key={row.id}
-                className={cn("cursor-pointer border-b last:border-b-0 hover:bg-muted/40", row.original.task.status === "done" && "text-muted-foreground")}
+                className={cn("cursor-pointer border-b last:border-b-0 hover:bg-muted", row.original.task.status === "done" && "text-muted-foreground")}
                 onClick={(event) => editUnlessInteractive(event, row.original.task.id)}
               >
                 {row.getVisibleCells().map((cell) =>

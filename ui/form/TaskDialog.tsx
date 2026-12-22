@@ -1,6 +1,7 @@
 import { useId, useRef, useState, type ReactNode } from "react";
 import { DIFFICULTY_LEVELS, IMPORTANCE_LEVELS, URGENCY_LEVELS, type DifficultyLevel, type Task, type UrgencyLevel } from "@/api/types";
 import { allTasks, prerequisiteLabelOf } from "@/api/snapshot";
+import { Notice } from "@/components/Notice";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -161,11 +162,7 @@ export function TaskDialog(props: TaskDialogProps) {
               )}
             </Field>
           </MoreDetails>
-          {refusal && (
-            <p role="alert" className="border-l-4 border-destructive bg-muted px-3 py-2 text-sm">
-              {refusal}
-            </p>
-          )}
+          {refusal && <Notice>{refusal}</Notice>}
           <DialogFooter className="items-center sm:justify-between">
             {props.task ? (
               <Button type="button" variant="ghost" className="text-destructive" onClick={() => props.onDelete(props.task)}>

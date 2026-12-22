@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { commands } from "@/api/commands";
 import type { Snapshot, TaskDraft, TaskId } from "@/api/types";
+import { Notice } from "@/components/Notice";
 import { Button } from "@/components/ui/button";
 
 export type Outcome = { kind: "done" } | { kind: "ignored" } | { kind: "failed"; message: string };
@@ -88,11 +89,7 @@ function StartFresh({ path, onStarted }: { path: string; onStarted(snapshot: Sna
       <p className="font-mono text-sm wrap-anywhere">{path}</p>
       <p>O arquivo danificado é guardado ao lado, com outro nome; nada é apagado.</p>
       <p>Se você tiver um backup, importe-o depois pelo menu Mais opções (⋯).</p>
-      {failure && (
-        <p role="alert" className="border-l-4 border-destructive bg-card px-4 py-3">
-          {failure}
-        </p>
-      )}
+      {failure && <Notice>{failure}</Notice>}
       <Button className="self-start" variant="destructive" onClick={() => void startFresh()}>
         Começar do zero
       </Button>
@@ -107,12 +104,14 @@ function LoadFailed({ message, onRetry, onStarted }: { message: string; onRetry(
   }, []);
   return (
     <main className="mx-auto max-w-xl p-8">
-      <h1 className="font-title text-2xl">Não foi possível abrir os dados</h1>
-      <p className="mt-3">{message}</p>
-      <Button className="mt-6" onClick={onRetry}>
-        Tentar de novo
-      </Button>
-      {damagedPath && <StartFresh path={damagedPath} onStarted={onStarted} />}
+      <div className="rounded-xl border bg-card p-6">
+        <h1 className="font-title text-2xl text-brand">Não foi possível abrir os dados</h1>
+        <p className="mt-3">{message}</p>
+        <Button className="mt-6" onClick={onRetry}>
+          Tentar de novo
+        </Button>
+        {damagedPath && <StartFresh path={damagedPath} onStarted={onStarted} />}
+      </div>
     </main>
   );
 }

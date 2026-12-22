@@ -6,18 +6,22 @@ import { DeckProvider } from "@/views/recommendation/DeckProvider";
 import { LibraryProvider, useLibrary } from "@/library/LibraryProvider";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/theme/ThemeToggle";
+import { Notice } from "@/components/Notice";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 function ErrorBanner() {
   const { error, dismissError } = useLibrary();
   if (!error) return null;
   return (
-    <div role="alert" className="flex items-center justify-between gap-4 rounded-xl border border-destructive bg-card px-4 py-3">
-      <p>{error}</p>
-      <Button variant="ghost" size="sm" onClick={dismissError}>
-        Fechar
-      </Button>
-    </div>
+    <Notice
+      action={
+        <Button variant="ghost" size="sm" onClick={dismissError}>
+          Fechar
+        </Button>
+      }
+    >
+      {error}
+    </Notice>
   );
 }
 

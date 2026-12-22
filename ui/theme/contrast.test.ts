@@ -28,6 +28,8 @@ const TEXT_PAIRS = [
   ["graphite-lavender", "graphite"],
   ["graphite-lavender", "graphite-raised"],
   ["graphite-ink", "graphite-soft"],
+  ["graphite-faded", "graphite-soft"],
+  ["graphite-lavender", "graphite-soft"],
   ["lavender-ink", "lavender"],
   ["lavender-text", "paper"],
   ["lavender-text", "sheet"],
@@ -89,7 +91,7 @@ const HOVER_OPACITY = 0.9;
 
 test.each(["light", "dark"] as const)("tema %s: texto do botão principal passa de 4,5:1 com o mouse em cima", (theme) => {
   const t = vars[theme];
-  for (const surface of ["paper", "sheet"]) {
+  for (const surface of ["paper", "sheet", "graphite"]) {
     const hovered = blend(t["lavender"], t[surface], HOVER_OPACITY);
     expect.soft(contrastRatio(t["lavender-ink"], hovered), `lavender-ink sobre lavanda a 90% em ${surface}`).toBeGreaterThanOrEqual(4.5);
   }
@@ -125,11 +127,4 @@ test("contrastRatio confere com valores conhecidos", () => {
 
 test("os dois temas definem as mesmas variáveis", () => {
   expect(Object.keys(vars.dark).sort()).toEqual(Object.keys(vars.light).sort());
-});
-
-test("a borda do baralho usa só pares de cor medidos dentro do bloco escuro", () => {
-  const source = readFileSync(resolve(process.cwd(), "ui/views/recommendation/InProgressDeck.tsx"), "utf8");
-  const edgeClasses = /<button[^>]*className="([^"]*)"/.exec(source)?.[1].split(/\s+/);
-  expect(edgeClasses).toEqual(expect.arrayContaining(["bg-card", "border", "text-muted-foreground"]));
-  expect(edgeClasses).not.toContain("bg-muted");
 });

@@ -195,12 +195,12 @@ Cada V é uma entrega no sentido do `CLAUDE.md`: no fim de cada uma há revisor 
 - [x] Contraste AA medido nos dois temas
 
 ### V2 — Recomendação
-- [ ] Bloco "Próxima tarefa" com Em andamento à direita
-- [ ] Baralho de tarefas em andamento (borda acima, clique alterna, contador)
-- [ ] Painéis Depois e Conhecimento extra, com linhas completas e ações ao passar o mouse
-- [ ] Editar e Excluir no menu ⋯ de cada tarefa
-- [ ] Concluídas e estados especiais
-- [ ] Exemplo de segunda-feira conferido no app real nos dois temas
+- [x] Bloco "Próxima tarefa" com Em andamento à direita
+- [x] Baralho de tarefas em andamento (borda acima, clique alterna, contador)
+- [x] Painéis Depois e Conhecimento extra, com linhas completas e ações ao passar o mouse
+- [x] Editar e Excluir no menu ⋯ de cada tarefa
+- [x] Concluídas e estados especiais
+- [x] Exemplo de segunda-feira conferido no app real nos dois temas
 
 ### V3 — Formulário
 - [ ] Ordem dos campos da seção 4.5
@@ -215,6 +215,16 @@ Cada V é uma entrega no sentido do `CLAUDE.md`: no fim de cada uma há revisor 
 - [ ] Critérios da E3 conferidos no app real nos dois temas
 
 ### Onde paramos
+- 2026-12-22: **V2 concluída** (commits `80b8128`..`60cbd51` na `main`).
+  - Evidência:
+    - `npm run check` com exit 0 e zero avisos: 148 testes Rust e 151 de UI;
+    - testes novos para "Próxima tarefa", baralho (borda traz para a frente, Pausar e Concluir na da frente, "1 de 3", nova entra no fim, a ordem sobrevive à troca de aba, o foco vai para o cartão trazido), menu ⋯ com Editar e Excluir (também na tabela, sem abrir o editor pela linha), linhas com todos os atributos e notas, painéis e estados vazios; fixtures `monday-two-started` e `monday-three-started` geradas pelo core;
+    - **app real** (`npm run tauri dev` com CDP, screenshots conferidos), nos dois temas, com o exemplo de segunda-feira: layout AB1; botões das linhas com opacidade 0 fora, 1 com o mouse, com foco e com o menu ⋯ aberto (`getComputedStyle`); borda do baralho trazendo "Relatório mensal" para a frente pelo clique e pelo Enter, com o foco no cartão; Pausar agindo sobre a da frente; Concluídas e menu ⋯ dentro do bloco. O banco real foi devolvido; o da verificação ficou como `paper-ranker.db.v2-verificacao`.
+  - Achados no app real e corrigidos com teste: botões da linha sumiam com o menu ⋯ aberto; etiqueta I5 sem contorno dentro do bloco (a cor era igual à do bloco no Papel), agora com `--badge-edge`; hover dentro do bloco quase invisível no Papel (`--graphite-soft` `#575146` → `#3d3931`, mais escuro que o bloco, como no Escuro).
+  - O revisor frio achou a ordem do baralho perdida ao trocar de aba, o foco perdido ao usar a borda, um teste que lia classes no fonte e pares latentes sem medida, mais menores. Todos foram corrigidos (`DeckProvider` acima das abas; foco no cartão; pares medidos em `contrast.test.ts`; `--graphite-soft` ajustado; regiões "Próxima tarefa" e "Em andamento" irmãs). Fica de propósito: o baralho não segue uma reordenação do core feita sem ação da pessoa (seção 4.4: a troca vale na sessão).
+  - Decisões do construtor: a borda de trás mostra só o título, num botão "Trazer “…” para a frente"; o contador fica no canto de "Em andamento"; nas linhas, as notas ficam numa linha só, com o texto inteiro no `title`.
+  - A observação do lampejo claro ao abrir no Escuro (entrada da V1) continua aberta.
+  - **Próximo passo:** executar a V3 pelo plano `docs/superpowers/plans/2026-12-22-v3-formulario.md`.
 - 2026-12-22: **V1 concluída** (commits `d02bcae`..HEAD na `main`).
   - Evidência:
     - `npm run check` com exit 0 e zero avisos: 146 testes Rust e 119 de UI, mais `scripts/check-offline-bundle.mjs`, que exige a Fraunces e a Inter no bundle e recusa URL remota (provado com `@import` e `url()` remotos e sem o import da Fraunces);

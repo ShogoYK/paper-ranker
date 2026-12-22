@@ -291,7 +291,7 @@ O trabalho vai se estender por várias sessões. **Cada sessão começa lendo es
 - [ ] A amiga usa o app sem ajuda técnica
 
 ### Redesenho da interface (V1–V4)
-Progresso e "Onde paramos" do redesenho: `docs/superpowers/specs/2026-12-22-ui-redesign-design.md`, seção 9. Plano da V1: `docs/superpowers/plans/2026-12-22-v1-fundacao-visual.md`.
+Progresso e "Onde paramos" do redesenho: `docs/superpowers/specs/2026-12-22-ui-redesign-design.md`, seção 9. Planos: `docs/superpowers/plans/2026-12-22-v1-fundacao-visual.md`, `…-v2-recomendacao.md`, `…-v3-formulario.md`.
 
 ### v1
 - [ ] Uma semana real de uso pela amiga, e o que ela relatar foi registrado
@@ -418,3 +418,4 @@ Lista única do que falta e não é item de entrega. Ao resolver um item, tire-o
   - Plano da V1 escrito: `docs/superpowers/plans/2026-12-22-v1-fundacao-visual.md`. O usuário ainda não escolheu o modo de execução; a recomendação é nativo.
   - **Próximo passo:** executar o plano da V1, começando pela Task 1. Primeiro confirme com o usuário o modo de execução.
 - 2026-12-22: **V1 do redesenho concluída** (temas Papel e Escuro, fontes empacotadas, botão de tema, menu ⋯). Evidência e decisões: seção 9 do design novo. `docs/instalacao.md` passou a citar o menu ⋯ e o botão de tema. **Próximo passo:** plano da V2 (Recomendação).
+- 2026-12-22: **V2 do redesenho concluída** (Recomendação no layout AB1, baralho de tarefas em andamento, menu ⋯ por tarefa). Evidência e decisões: seção 9 do design novo. **Próximo passo:** executar o plano da V3 (formulário).

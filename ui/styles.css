@@ -3,8 +3,8 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
-  --font-sans: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
-  --font-title: Cambria, Georgia, "Times New Roman", serif;
+  --font-sans: "Inter Variable", "Segoe UI", system-ui, sans-serif;
+  --font-title: "Fraunces Variable", Georgia, serif;
 
   --color-background: var(--paper);
   --color-foreground: var(--ink);

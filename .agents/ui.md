@@ -12,10 +12,11 @@ A UI só exibe o `Snapshot` que os comandos devolvem. Fila, posição (`queuePos
 |---|---|
 | `api/` | Tipos do contrato e níveis (`types.ts`), um wrapper de `invoke` por comando (`commands.ts`), diálogos de arquivo (`files.ts`), leituras do retrato (`snapshot.ts`: `isExtra`, títulos, rótulo de pré-requisito concluído) |
 | `library/` | `LibraryProvider` e `useLibrary`: o retrato atual, carregamento, erro e ações. Uma ação por vez; as outras são ignoradas enquanto `busy`, e `save` devolve `done`, `ignored` ou `failed`, para o formulário só fechar quando gravou |
-| `backup/` | Menu Backup (exportar, importar) e a confirmação de importação |
+| `backup/` | Menu Mais opções (⋯) com exportar e importar, e a confirmação de importação |
 | `dialogs/` | `DialogsProvider` e `useDialogs`: qual diálogo está aberto (criar, editar, confirmar exclusão). Excluir a partir do editor abre a confirmação por cima dele, e Cancelar volta à edição intacta |
 | `components/` | Etiquetas, atributos, ações e confirmação de exclusão, comuns às duas visões; `ui/` são os componentes shadcn |
 | `views/` | Visão Recomendação e visão Tarefas (`tasks/`: colunas, filtros, estado salvo) |
+| `theme/` | Tema claro e escuro (`theme.ts`), botão de tema e cálculo de contraste |
 | `form/` | Formulário, conversão do rascunho e seletor de pré-requisitos |
 | `fixtures/` | Retratos gerados pelo core (ver abaixo); nunca editados à mão |
 | `test/` | Helpers de teste: fixtures tipadas, `mockCommands`, `renderApp` |
@@ -40,13 +41,21 @@ A visão Tarefas guarda a ordenação e os filtros em `localStorage`, na chave `
 - **Campo de data:** o `<input type="date">` aceita ano com mais de 4 dígitos; `toDraft` recusa antes de enviar.
 - **Confirmação do Radix:** o `AlertDialogAction` também dispara `onOpenChange(false)`, o mesmo sinal do Cancelar. Como Cancelar volta ao editor, o botão Excluir do `ConfirmDelete` chama `preventDefault()`, e quem fecha os diálogos é o estado do `DialogsProvider`.
 - **Lint:** `react-hooks/incompatible-library` está desligado porque o projeto não usa o React Compiler e a regra só avisa sobre o `useReactTable`.
-- **Fonte:** só fontes do sistema (Segoe UI e Cambria/Georgia), porque o app é offline.
+- **Fonte:** Fraunces (títulos, `font-title`) e Inter (resto, `font-sans`) entram no bundle pelos pacotes `@fontsource-variable/*`, importados em `main.tsx`. Nada vem da rede; o gate confere isso no build.
+- **Fim de linha:** os arquivos são LF (`.gitattributes`). Um script Python no Windows que escreve em modo texto gera CRLF; use `newline=""`.
+
+## Tema
+
+- Cores só em `styles.css`: o bloco `:root` é o Papel e o `.dark` é o Escuro, com os mesmos nomes de variável. O `@theme inline` as mapeia para os tokens do Tailwind (`primary` = lavanda, `hero`, `brand`, `urgency-*`, `importance-*` e seus `*-foreground`). Componente nenhum usa cor fixa nem classe `dark:` própria.
+- `@custom-variant dark` faz o `dark:` do Tailwind obedecer à classe `dark` no `<html>`, e não ao `prefers-color-scheme`.
+- `ui/theme/theme.ts` decide o tema: a escolha salva em `localStorage` (`paper-ranker:theme`, `"light"` ou `"dark"`; outro valor é ignorado) ou, sem ela, o Windows. `mountApp` (`ui/mount.tsx`, chamado por `main.tsx`) roda o `bootTheme` antes do `createRoot`, para a tela não abrir no tema errado; `mount.test.tsx` protege isso. O `ThemeToggle` lê o tema da classe do `<html>`, acompanha o Windows enquanto não há escolha e, depois do primeiro clique, salva e para de acompanhar.
+- `ui/theme/contrast.test.ts` lê o `styles.css` e mede cada par de texto (4,5:1) e a borda de controle (3:1) nos dois temas. Ele também mede o texto do botão principal com o hover a 90% e recusa anel de foco ou contorno de marcação com opacidade (`ring-ring/50`, `outline-foreground/50`), que derrubam o contraste. Cor nova de texto entra nos pares desse teste.
 
 ## Testes
 
 - Ficam ao lado do componente, como `*.test.tsx`, e consultam a tela por papel e texto.
 - `renderApp({ snapshot, handlers })` monta o app com `mockIPC`. Os diálogos de arquivo também passam por ele, como `plugin:dialog|save` e `plugin:dialog|open`; devolver `null` simula cancelar. Cada handler devolve uma fixture ou lança uma mensagem que o core realmente produz (copie do `Display` do erro no Rust), e `calls` registra cada comando com os argumentos.
-- `setupTests.ts` traz os polyfills que o Radix e o cmdk exigem no jsdom (`ResizeObserver`, `scrollIntoView`, pointer capture). Ele também fixa a data em 21/12/2026 (só `Date` é falso; os timers são reais) e limpa os mocks e o `localStorage` depois de cada teste.
+- `setupTests.ts` traz os polyfills que o Radix e o cmdk exigem no jsdom (`ResizeObserver`, `scrollIntoView`, pointer capture). Ele também fixa a data em 21/12/2026 (só `Date` é falso; os timers são reais), instala um `matchMedia` controlável (`setSystemDark` em `test/media.ts` muda o tema do Windows e avisa os ouvintes) e, depois de cada teste, limpa os mocks, o `localStorage`, o tema do Windows e a classe `dark`.
 - Um diálogo modal deixa o resto da página `aria-hidden`. Para consultar a página por trás dele, use `{ hidden: true }`.
 
 ## Conferir no app real
@@ -55,3 +64,7 @@ O WebView2 aceita depuração remota: rode `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENT
 
 - Comandos podem ser chamados por `window.__TAURI_INTERNALS__.invoke`.
 - Esse objeto é somente leitura, então não dá para substituir o diálogo nativo de arquivo pelo CDP. Para conferir importar e exportar pela tela, alguém precisa escolher o arquivo no diálogo.
+- Para ter dados de exemplo sem digitar, importe `crates/pr-core/tests/fixtures/backup-v1.json` com `invoke('import_backup', { path })` e recarregue. A importação cria uma cópia prévia em `backups/` na pasta de dados.
+- Menus do Radix abrem no `pointerdown`: um `element.click()` não abre. Use `Input.dispatchMouseEvent` do CDP.
+- Logo depois de abrir, o `localStorage` pode recusar acesso até a página terminar de carregar; espere o `document.readyState` e o app aparecerem.
+- Encerrar o `npm run tauri dev` não fecha o `paper-ranker.exe`; feche-o pelo PID.

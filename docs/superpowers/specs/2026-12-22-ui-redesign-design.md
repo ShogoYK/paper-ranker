@@ -187,12 +187,12 @@ Cada V é uma entrega no sentido do `CLAUDE.md`: no fim de cada uma há revisor 
 ## 9. Progresso
 
 ### V1 — Fundação visual
-- [ ] Tokens Papel e Escuro (nível Suave), grafite e lavanda
-- [ ] Fraunces e Inter empacotadas, sem rede
-- [ ] Botão de tema, que segue o Windows até o primeiro clique e salva a escolha
-- [ ] Barra nova com o menu ⋯ (Exportar dados…, Importar dados…)
-- [ ] Componentes base reestilizados
-- [ ] Contraste AA medido nos dois temas
+- [x] Tokens Papel e Escuro (nível Suave), grafite e lavanda
+- [x] Fraunces e Inter empacotadas, sem rede
+- [x] Botão de tema, que segue o Windows até o primeiro clique e salva a escolha
+- [x] Barra nova com o menu ⋯ (Exportar dados…, Importar dados…)
+- [x] Componentes base reestilizados
+- [x] Contraste AA medido nos dois temas
 
 ### V2 — Recomendação
 - [ ] Bloco "Próxima tarefa" com Em andamento à direita
@@ -215,4 +215,21 @@ Cada V é uma entrega no sentido do `CLAUDE.md`: no fim de cada uma há revisor 
 - [ ] Critérios da E3 conferidos no app real nos dois temas
 
 ### Onde paramos
+- 2026-12-22: **V1 concluída** (commits `d02bcae`..HEAD na `main`).
+  - Evidência:
+    - `npm run check` com exit 0 e zero avisos: 146 testes Rust e 119 de UI, mais `scripts/check-offline-bundle.mjs`, que exige a Fraunces e a Inter no bundle e recusa URL remota (provado com `@import` e `url()` remotos e sem o import da Fraunces);
+    - teste vermelho antes de cada comportamento; mutações conferidas: seguir o Windows com escolha salva, ignorar o armazenamento e tirar o `bootTheme` do `mountApp` derrubam os testes esperados;
+    - **app real** (`npm run tauri dev` com CDP, screenshots conferidos): com o Windows escuro e sem escolha, abriu no Escuro; o botão trocou para o Papel sem nenhum pedaço escuro (barra, abas, tabela, formulário, menu ⋯, confirmação de exclusão); de volta ao Escuro nas mesmas telas; fechar e reabrir trouxe o Escuro e os dados; `document.fonts` confirmou as duas fontes. O banco real foi devolvido; o da verificação ficou como `paper-ranker.db.v1-verificacao`.
+  - O menu ⋯ abriu com "Exportar dados…" e "Importar dados…" no app real; a gravação e a leitura passam pelos testes de `BackupMenu`, e o diálogo nativo de arquivo não pode ser dirigido por CDP (`.agents/ui.md`).
+  - **Contraste medido** pelo `ui/theme/contrast.test.ts` (texto 4,5:1; borda 3:1):
+    - Papel: texto/fundo 9,82; texto/painel 10,55; apagado/painel 5,48; apagado/muted 4,55; botão principal 5,86 (hover 4,77); lavanda de texto/fundo 5,41; bloco Próxima 8,41; U5 6,08; U3 6,32; U1 8,45; importância (mín.) 5,29; borda/painel 3,43; borda/fundo 3,19.
+    - Escuro: texto/fundo 10,07; texto/painel 8,93; apagado/painel 5,03; apagado/muted 4,68; botão principal 6,66 (hover 5,66); lavanda de texto/fundo 7,95; bloco Próxima 8,83; U5 5,48; U3 7,89; U1 6,40; importância (mín.) 4,88; borda/painel 3,23; borda/fundo 3,64.
+  - O revisor frio achou o anel de foco a 50% (2,08:1 no Papel) e o boot do tema sem teste, mais menores (lavanda e apagado sem par medido, hover do botão a 4,43, contorno de herdado a 2,69, query duplicada no stub, script aceitando uma fonte só, "Close" em inglês). Todos foram corrigidos com teste vermelho antes. Os screenshots são de antes desse ajuste fino: lavanda do Papel `#6e5d96` → `#68578f` e `rule-soft` do Escuro `#3a3934` → `#34332f`.
+  - Decisões do construtor:
+    - no Escuro, a importância vai do tom perto do fundo (1) ao mais claro (5), acompanhando a inversão do bloco Próxima;
+    - as classes `dark:` do shadcn saíram, e os tokens cobrem os dois temas;
+    - o script de bundle não varre o JS, porque lá a CSP barra a rede;
+    - o boot não protege o `localStorage` com try/catch (risco visto pelo revisor, não reproduzido).
+  - Observação para a V2: no build, o CSS do `<head>` pinta o Papel antes do módulo rodar o `bootTheme`, e quem usa o Escuro pode ver um lampejo claro ao abrir. A CSP sem `'unsafe-inline'` impede um script inline; se incomodar, a saída é um script externo pequeno no `<head>`.
+  - **Próximo passo:** escrever o plano da V2 (Recomendação).
 - 2026-12-22: design decidido e aprovado pelo usuário (mockups em `.superpowers/brainstorm/`, fora do git). Plano da V1 escrito em `docs/superpowers/plans/2026-12-22-v1-fundacao-visual.md`. **Próximo passo:** executar a V1 a partir da Task 1, depois de confirmar o modo de execução (recomendado: nativo).

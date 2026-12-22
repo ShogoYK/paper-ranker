@@ -98,6 +98,8 @@ Ordem esperada: **Artigo paralelo 1 → Artigo 1 → Relatório mensal → Assun
 
 Uma janela, em português (pt-BR), com **duas visões de mesmo peso**, alternadas por abas no topo: **Recomendação** e **Tarefas**.
 
+Aparência (temas Papel e Escuro, cores, fontes, barra do topo e layout novo das telas): `docs/superpowers/specs/2026-12-22-ui-redesign-design.md`.
+
 ### Visão "Recomendação"
 
 ```
@@ -146,7 +148,7 @@ Todas as tarefas numa tabela, com **todos os atributos em colunas**, sem precisa
 
 - **Concluídas** ficam numa lista própria, com opção de reabrir.
 - **Excluir** pede confirmação dentro do app (não um diálogo nativo).
-- **Backup:** exportar e importar um arquivo JSON pelo menu.
+- **Backup:** exportar e importar um arquivo JSON pelo menu Mais opções (⋯).
 
 ## 6. Abordagens consideradas
 
@@ -289,7 +291,7 @@ O trabalho vai se estender por várias sessões. **Cada sessão começa lendo es
 - [ ] A amiga usa o app sem ajuda técnica
 
 ### Redesenho da interface (V1–V4)
-Progresso em `docs/superpowers/specs/2026-12-22-ui-redesign-design.md`, seção 9. Plano da V1: `docs/superpowers/plans/2026-12-22-v1-fundacao-visual.md`.
+Progresso e "Onde paramos" do redesenho: `docs/superpowers/specs/2026-12-22-ui-redesign-design.md`, seção 9. Plano da V1: `docs/superpowers/plans/2026-12-22-v1-fundacao-visual.md`.
 
 ### v1
 - [ ] Uma semana real de uso pela amiga, e o que ela relatar foi registrado
@@ -415,3 +417,4 @@ Lista única do que falta e não é item de entrega. Ao resolver um item, tire-o
 - 2026-12-22: **Redesenho da interface decidido com o usuário** (design em `docs/superpowers/specs/2026-12-22-ui-redesign-design.md`, commit `9ad4d64`). Temas Papel e Escuro, grafite com lavanda, Fraunces e Inter, layout novo da Recomendação, formulário reordenado e Backup no menu ⋯. São quatro entregas, V1 a V4.
   - Plano da V1 escrito: `docs/superpowers/plans/2026-12-22-v1-fundacao-visual.md`. O usuário ainda não escolheu o modo de execução; a recomendação é nativo.
   - **Próximo passo:** executar o plano da V1, começando pela Task 1. Primeiro confirme com o usuário o modo de execução.
+- 2026-12-22: **V1 do redesenho concluída** (temas Papel e Escuro, fontes empacotadas, botão de tema, menu ⋯). Evidência e decisões: seção 9 do design novo. `docs/instalacao.md` passou a citar o menu ⋯ e o botão de tema. **Próximo passo:** plano da V2 (Recomendação).

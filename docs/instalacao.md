@@ -14,11 +14,12 @@ Guia para quem vai usar o app. Não precisa de internet nem de permissão de adm
 - Abra o Paper Ranker e clique em **+ Nova tarefa**. Só título, urgência e importância são obrigatórios.
 - A aba **Recomendação** mostra o que fazer agora. A aba **Tarefas** mostra todas as tarefas com todos os atributos.
 - Tudo fica guardado no próprio computador e continua lá ao fechar e abrir o app.
+- O botão da lua (ou do sol) no topo troca entre o tema claro e o escuro. Até o primeiro clique, o app segue o modo do Windows.
 
 ## Backup
 
-- **Backup → Exportar dados…** grava um arquivo `.json` com todas as tarefas. Guarde uma cópia fora do computador de vez em quando.
-- **Backup → Importar dados…** troca todas as tarefas atuais pelas do arquivo, depois de pedir confirmação. Antes de trocar, o app guarda sozinho uma cópia dos dados atuais.
+- **⋯ (Mais opções) → Exportar dados…** grava um arquivo `.json` com todas as tarefas. Guarde uma cópia fora do computador de vez em quando.
+- **⋯ (Mais opções) → Importar dados…** troca todas as tarefas atuais pelas do arquivo, depois de pedir confirmação. Antes de trocar, o app guarda sozinho uma cópia dos dados atuais.
 
 ## Atualizar
 

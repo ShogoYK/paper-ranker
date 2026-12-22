@@ -43,7 +43,7 @@
   - tokens Tailwind: `bg-hero` e `text-hero-foreground` (bloco Próxima tarefa, usado na V2), `text-brand` (lavanda de texto), e os já existentes `primary` = lavanda e `urgency-*` / `importance-*` com as cores de texto `*-foreground`;
   - `contrastRatio(foreground: string, background: string): number` em `ui/theme/contrast.ts`, que recebe cores `#rrggbb`.
 
-- [ ] **Step 1: Write the failing test** `ui/theme/contrast.test.ts`. Ele lê `ui/styles.css` com `fs`, extrai as variáveis do bloco `:root` e do bloco `.dark` e, para cada tema, confere:
+- [x] **Step 1: Write the failing test** `ui/theme/contrast.test.ts`. Ele lê `ui/styles.css` com `fs`, extrai as variáveis do bloco `:root` e do bloco `.dark` e, para cada tema, confere:
 
 ```ts
 const TEXT_PAIRS = [
@@ -70,12 +70,12 @@ test("os dois temas definem as mesmas variáveis", () => {
 
 Use a fórmula de luminância relativa do WCAG 2.1. Se o parser não achar um bloco, o teste falha. Ele nunca passa vazio: confira que `vars.light` tem pelo menos os nomes de `TEXT_PAIRS`.
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `npx vitest run ui/theme/contrast.test.ts`
 Expected: FAIL. As variáveis novas ainda não existem.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
   - Escreva `contrastRatio` em `ui/theme/contrast.ts`.
   - Reescreva o bloco de paleta de `ui/styles.css`, com `:root` para o Papel e `.dark` para o Escuro, partindo dos valores de referência da seção 4.1 do spec:
     - Papel: fundo `#ebe5d8`, painel `#f2ede2`, texto `#3a342a`, bloco `#48433a`, lavanda `#8a78b0` / `#6e5d96`;
@@ -85,12 +85,12 @@ Expected: FAIL. As variáveis novas ainda não existem.
   - `color-scheme` fica `light` no `:root` e `dark` no `.dark`.
   - No `@theme inline`, mapeie: `primary` → lavanda, `primary-foreground` → `lavender-ink`, `ring` → `lavender-text`, e `hero`, `hero-foreground` e `brand`. Remova `--margin-green` e `--color-extra` verde. O extra passa a usar `ink-faded`.
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `npx vitest run ui/theme/contrast.test.ts`
 Expected: PASS, com todos os pares nos dois temas.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add ui/styles.css ui/theme/contrast.ts ui/theme/contrast.test.ts
@@ -119,9 +119,9 @@ git commit -m "feat(ui): tokens Papel e Escuro com contraste AA testado"
   - O clique alterna, chama `applyTheme` e grava em `localStorage` com `THEME_KEY`.
   - Enquanto não há escolha salva, ele escuta o evento `change` do `matchMedia(DARK_QUERY)` e acompanha o Windows.
 
-- [ ] **Step 1: Add the `matchMedia` stub** em `ui/setupTests.ts`. É um `window.matchMedia` controlável, com um helper exportado de `ui/test/media.ts`: `setSystemDark(dark: boolean)`, que muda `matches` e dispara `change` nos ouvintes. Por padrão ele fica claro e é reiniciado no `afterEach`.
+- [x] **Step 1: Add the `matchMedia` stub** em `ui/setupTests.ts`. É um `window.matchMedia` controlável, com um helper exportado de `ui/test/media.ts`: `setSystemDark(dark: boolean)`, que muda `matches` e dispara `change` nos ouvintes. Por padrão ele fica claro e é reiniciado no `afterEach`.
 
-- [ ] **Step 2: Write the failing tests**
+- [x] **Step 2: Write the failing tests**
 
 `ui/theme/theme.test.ts`:
 - `"sem escolha salva, segue o Windows"`: com `setSystemDark(true)`, `bootTheme(localStorage, matchMedia(DARK_QUERY))` devolve `"dark"` e o `<html>` tem a classe `dark`.
@@ -133,24 +133,24 @@ git commit -m "feat(ui): tokens Papel e Escuro com contraste AA testado"
 - `"sem escolha salva, acompanha o Windows ao vivo"`: `setSystemDark(true)` depois do render põe o `<html>` em `dark`.
 - `"com escolha salva, ignora a mudança do Windows"`: depois do clique para escuro, `setSystemDark(false)` mantém o `dark`.
 
-- [ ] **Step 3: Run tests to verify they fail**
+- [x] **Step 3: Run tests to verify they fail**
 
 Run: `npx vitest run ui/theme`
 Expected: FAIL, porque o módulo `@/theme/theme` não existe.
 
-- [ ] **Step 4: Implement**
+- [x] **Step 4: Implement**
   - Escreva `theme.ts` e `ThemeToggle.tsx`.
   - Em `ui/main.tsx`, chame `bootTheme(localStorage, window.matchMedia(DARK_QUERY))` antes do `createRoot`.
   - O `ThemeToggle` lê o tema inicial da classe do `<html>`, sem decidir de novo.
   - Para testes que montam o `App` sem o `main.tsx`, o `renderApp` chama `bootTheme` antes do `render`.
   - Coloque o `ThemeToggle` na barra do `App.tsx`, entre as abas e o menu de backup.
 
-- [ ] **Step 5: Run tests to verify they pass**
+- [x] **Step 5: Run tests to verify they pass**
 
 Run: `npx vitest run ui/theme && npm test`
 Expected: PASS, com os 93 testes de antes ainda verdes.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add ui/theme ui/main.tsx ui/App.tsx ui/setupTests.ts ui/test
@@ -172,26 +172,26 @@ git commit -m "feat(ui): tema claro e escuro, segue o Windows até a primeira es
     - o `dist/index.html` contém `src=` ou `href=` com `http:`, `https:` ou `//`;
     - não há nenhum `.woff2` em `dist/assets/`.
 
-- [ ] **Step 1: Write the failing check.** Escreva o script e adicione `&& node scripts/check-offline-bundle.mjs dist` ao fim do `check` no `package.json`.
+- [x] **Step 1: Write the failing check.** Escreva o script e adicione `&& node scripts/check-offline-bundle.mjs dist` ao fim do `check` no `package.json`.
 
-- [ ] **Step 2: Run it to verify it fails**
+- [x] **Step 2: Run it to verify it fails**
 
 Run: `npx vite build && node scripts/check-offline-bundle.mjs dist`
 Expected: exit 1, com "nenhum arquivo de fonte .woff2 no bundle".
 
-- [ ] **Step 3: Prove it catches a remote URL.** Coloque temporariamente `@import url("https://fonts.googleapis.com/css2?family=Inter");` no `styles.css`, rode o build e o script, e confira que ele aponta o `url(https:`. Depois remova a linha. Isso não entra em commit.
+- [x] **Step 3: Prove it catches a remote URL.** Coloque temporariamente `@import url("https://fonts.googleapis.com/css2?family=Inter");` no `styles.css`, rode o build e o script, e confira que ele aponta o `url(https:`. Depois remova a linha. Isso não entra em commit.
 
-- [ ] **Step 4: Implement**
+- [x] **Step 4: Implement**
   - Rode `npm install @fontsource-variable/fraunces @fontsource-variable/inter`.
   - Importe os dois em `ui/main.tsx`.
   - Troque `--font-sans` e `--font-title`.
 
-- [ ] **Step 5: Run to verify it passes**
+- [x] **Step 5: Run to verify it passes**
 
 Run: `npx vite build && node scripts/check-offline-bundle.mjs dist`
 Expected: exit 0. A listagem de `dist/assets` mostra arquivos `fraunces-*.woff2` e `inter-*.woff2`.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add package.json package-lock.json ui/main.tsx ui/styles.css scripts/check-offline-bundle.mjs
@@ -207,24 +207,24 @@ git commit -m "feat(ui): Fraunces e Inter empacotadas e checagem de bundle offli
 - Consumes: `ThemeToggle` (Task 2), já na barra.
 - Produces: o gatilho do menu é um `Button variant="ghost" size="icon"` com o ícone `Ellipsis` e `aria-label="Mais opções"`. Os itens continuam "Exportar dados…" e "Importar dados…". O aviso `role="status"` continua como está.
 
-- [ ] **Step 1: Change the tests first**
+- [x] **Step 1: Change the tests first**
   - Em `BackupMenu.test.tsx`, troque toda busca de `{ name: "Backup" }` por `{ name: "Mais opções" }`.
   - Acrescente `"o botão Backup não aparece mais na barra"`: `queryByRole("button", { name: "Backup" })` é nulo.
   - Em `App.test.tsx:69`, o texto esperado passa a ser "Se você tiver um backup, importe-o depois pelo menu Mais opções (⋯).".
 
-- [ ] **Step 2: Run to verify they fail**
+- [x] **Step 2: Run to verify they fail**
 
 Run: `npx vitest run ui/backup ui/App.test.tsx`
 Expected: FAIL, porque não existe botão "Mais opções" e o texto é o antigo.
 
-- [ ] **Step 3: Implement** o gatilho novo em `BackupMenu.tsx` e o texto novo em `LibraryProvider.tsx`.
+- [x] **Step 3: Implement** o gatilho novo em `BackupMenu.tsx` e o texto novo em `LibraryProvider.tsx`.
 
-- [ ] **Step 4: Run to verify they pass**
+- [x] **Step 4: Run to verify they pass**
 
 Run: `npm test`
 Expected: PASS em todos.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add ui/backup ui/library/LibraryProvider.tsx ui/App.test.tsx
@@ -246,14 +246,14 @@ Esta task não traz comportamento novo, então não tem teste vermelho. A prova 
   - **Etiquetas:** usam as cores de texto `*-foreground` da Task 1. A etiqueta `ExtraBadge` fica com contorno `ink-faded`.
   - **`ErrorBanner`:** vira um painel arredondado com borda `destructive`.
 
-- [ ] **Step 1: Restyle** os arquivos listados. Nenhum texto, papel ou `aria-label` muda.
+- [x] **Step 1: Restyle** os arquivos listados. Nenhum texto, papel ou `aria-label` muda.
 
-- [ ] **Step 2: Run the gate**
+- [x] **Step 2: Run the gate**
 
 Run: `npm run check`
 Expected: exit 0, sem avisos, com o script de bundle offline passando.
 
-- [ ] **Step 3: Check the real app in both themes.** Guarde o `paper-ranker.db` ao lado, como manda o `.agents/ui.md`. Depois rode `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9333 npm run tauri dev`, cadastre o exemplo de segunda-feira pelo CDP e tire screenshots das duas abas, do formulário, do menu ⋯ e da confirmação de exclusão. Faça isso:
+- [x] **Step 3: Check the real app in both themes.** Guarde o `paper-ranker.db` ao lado, como manda o `.agents/ui.md`. Depois rode `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9333 npm run tauri dev`, cadastre o exemplo de segunda-feira pelo CDP e tire screenshots das duas abas, do formulário, do menu ⋯ e da confirmação de exclusão. Faça isso:
   - no tema Papel;
   - no Escuro, depois de clicar no botão de tema;
   - de novo depois de fechar e reabrir o app, para conferir que a escolha voltou;
@@ -261,7 +261,7 @@ Expected: exit 0, sem avisos, com o script de bundle offline passando.
 
 Devolva o banco real no fim.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add ui
@@ -273,22 +273,22 @@ git commit -m "feat(ui): componentes base e barra no estilo novo"
 **Files:**
 - Modify: `.agents/ui.md`, `.agents/build-and-test.md`, `docs/superpowers/specs/2026-12-22-ui-redesign-design.md` (seção 9), `docs/superpowers/specs/2026-12-19-paper-ranker-design.md` (seções 5 e 13)
 
-- [ ] **Step 1: Update docs**
+- [x] **Step 1: Update docs**
   - Em `.agents/ui.md`, a linha "Fonte" passa a dizer que Fraunces e Inter vêm do bundle por `@fontsource-variable`. Acrescente uma seção "Tema", com a chave `paper-ranker:theme`, a classe `dark`, o `@custom-variant`, o `bootTheme` antes do render, o stub `setSystemDark` nos testes e o teste de contraste, que lê o `styles.css`.
   - Em `.agents/build-and-test.md`, registre que o gate inclui `scripts/check-offline-bundle.mjs`.
   - Na seção 5 do spec principal, ponha uma linha apontando para o design novo sobre a aparência, e troque "Backup … pelo menu" por "pelo menu Mais opções (⋯)".
   - Na seção 13 do spec principal, ponha um ponteiro para a seção 9 do design novo.
 
-- [ ] **Step 2: Cold reviewer.** Dispare um subagente revisor frio. Passe só o caminho do spec novo, a entrega V1 e a lista de arquivos alterados (`git diff --name-only <commit anterior à V1>..HEAD`). Peça que ele verifique a definição de pronto da V1 (seção 8) e as regras do `CLAUDE.md`. Corrija o que ele achar com teste vermelho antes, quando for comportamento.
+- [x] **Step 2: Cold reviewer.** Dispare um subagente revisor frio. Passe só o caminho do spec novo, a entrega V1 e a lista de arquivos alterados (`git diff --name-only <commit anterior à V1>..HEAD`). Peça que ele verifique a definição de pronto da V1 (seção 8) e as regras do `CLAUDE.md`. Corrija o que ele achar com teste vermelho antes, quando for comportamento.
 
-- [ ] **Step 3: Run the gate again**
+- [x] **Step 3: Run the gate again**
 
 Run: `npm run check`
 Expected: exit 0, sem avisos.
 
-- [ ] **Step 4: Mark progress.** Na seção 9 do design, marque só os itens da V1 com evidência e acrescente a linha datada em "Onde paramos". Anote ali as razões de contraste medidas pelo teste da Task 1.
+- [x] **Step 4: Mark progress.** Na seção 9 do design, marque só os itens da V1 com evidência e acrescente a linha datada em "Onde paramos". Anote ali as razões de contraste medidas pelo teste da Task 1.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add .agents docs

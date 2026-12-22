@@ -4,6 +4,7 @@ import { RecommendationView } from "@/views/RecommendationView";
 import { TasksView } from "@/views/tasks/TasksView";
 import { LibraryProvider, useLibrary } from "@/library/LibraryProvider";
 import { Button } from "@/components/ui/button";
+import { ThemeToggle } from "@/theme/ThemeToggle";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 function ErrorBanner() {
@@ -31,6 +32,7 @@ function Shell() {
               <TabsTrigger value="recommendation">Recomendação</TabsTrigger>
               <TabsTrigger value="tasks">Tarefas</TabsTrigger>
             </TabsList>
+            <ThemeToggle />
             <BackupMenu />
             <Button onClick={dialogs.create}>+ Nova tarefa</Button>
           </div>

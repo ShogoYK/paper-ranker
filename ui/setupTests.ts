@@ -1,5 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 import { clearMocks } from "@tauri-apps/api/mocks";
+import { installMatchMedia, resetSystemTheme } from "@/test/media";
 
 class ResizeObserverStub {
   observe() {}
@@ -11,6 +12,7 @@ globalThis.ResizeObserver = ResizeObserverStub;
 Element.prototype.scrollIntoView = () => {};
 Element.prototype.hasPointerCapture = () => false;
 Element.prototype.releasePointerCapture = () => {};
+installMatchMedia();
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -20,5 +22,7 @@ beforeEach(() => {
 afterEach(() => {
   clearMocks();
   localStorage.clear();
+  resetSystemTheme();
+  document.documentElement.classList.remove("dark");
   vi.useRealTimers();
 });

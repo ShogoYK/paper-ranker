@@ -1,0 +1,223 @@
+{
+  "done": [
+    {
+      "actions": [
+        "reopen"
+      ],
+      "effective": {
+        "importance": 2,
+        "importanceSource": null,
+        "urgency": 1,
+        "urgencySource": null
+      },
+      "estimatedMinutes": null,
+      "queuePosition": null,
+      "task": {
+        "completedAt": "2026-12-21T08:50:00Z",
+        "createdAt": "2026-12-21T08:06:00Z",
+        "deadline": null,
+        "difficulty": null,
+        "id": "00000000-0000-0000-0000-000000000107",
+        "importance": 2,
+        "minutes": null,
+        "notes": "",
+        "pages": null,
+        "prerequisites": [],
+        "status": "done",
+        "tags": [],
+        "title": "Fichamento antigo",
+        "urgency": 1
+      }
+    }
+  ],
+  "extras": [
+    {
+      "actions": [
+        "start",
+        "complete"
+      ],
+      "effective": {
+        "importance": 3,
+        "importanceSource": null,
+        "urgency": 1,
+        "urgencySource": null
+      },
+      "estimatedMinutes": 96,
+      "queuePosition": null,
+      "task": {
+        "completedAt": null,
+        "createdAt": "2026-12-21T08:05:00Z",
+        "deadline": null,
+        "difficulty": 3,
+        "id": "00000000-0000-0000-0000-000000000106",
+        "importance": 3,
+        "minutes": null,
+        "notes": "",
+        "pages": 12,
+        "prerequisites": [],
+        "status": "pending",
+        "tags": [
+          "00000000-0000-0000-0000-000000000001"
+        ],
+        "title": "Curiosidade Foucault",
+        "urgency": 1
+      }
+    }
+  ],
+  "inProgress": [
+    {
+      "actions": [
+        "pause",
+        "complete"
+      ],
+      "effective": {
+        "importance": 5,
+        "importanceSource": null,
+        "urgency": 3,
+        "urgencySource": null
+      },
+      "estimatedMinutes": null,
+      "queuePosition": null,
+      "task": {
+        "completedAt": null,
+        "createdAt": "2026-12-21T08:02:00Z",
+        "deadline": "2026-12-30",
+        "difficulty": null,
+        "id": "00000000-0000-0000-0000-000000000103",
+        "importance": 5,
+        "minutes": null,
+        "notes": "",
+        "pages": null,
+        "prerequisites": [],
+        "status": "inProgress",
+        "tags": [],
+        "title": "Relatório mensal",
+        "urgency": 3
+      }
+    },
+    {
+      "actions": [
+        "pause",
+        "complete"
+      ],
+      "effective": {
+        "importance": 5,
+        "importanceSource": null,
+        "urgency": 1,
+        "urgencySource": null
+      },
+      "estimatedMinutes": null,
+      "queuePosition": null,
+      "task": {
+        "completedAt": null,
+        "createdAt": "2026-12-21T08:03:00Z",
+        "deadline": null,
+        "difficulty": null,
+        "id": "00000000-0000-0000-0000-000000000104",
+        "importance": 5,
+        "minutes": null,
+        "notes": "",
+        "pages": null,
+        "prerequisites": [],
+        "status": "inProgress",
+        "tags": [],
+        "title": "Assunto X",
+        "urgency": 1
+      }
+    }
+  ],
+  "queue": [
+    {
+      "actions": [
+        "start",
+        "complete"
+      ],
+      "effective": {
+        "importance": 4,
+        "importanceSource": "00000000-0000-0000-0000-000000000102",
+        "urgency": 5,
+        "urgencySource": "00000000-0000-0000-0000-000000000102"
+      },
+      "estimatedMinutes": 40,
+      "queuePosition": 1,
+      "task": {
+        "completedAt": null,
+        "createdAt": "2026-12-21T08:00:00Z",
+        "deadline": null,
+        "difficulty": null,
+        "id": "00000000-0000-0000-0000-000000000101",
+        "importance": 3,
+        "minutes": null,
+        "notes": "",
+        "pages": 8,
+        "prerequisites": [],
+        "status": "pending",
+        "tags": [],
+        "title": "Artigo paralelo 1",
+        "urgency": 1
+      }
+    },
+    {
+      "actions": [
+        "start",
+        "complete"
+      ],
+      "effective": {
+        "importance": 4,
+        "importanceSource": null,
+        "urgency": 5,
+        "urgencySource": null
+      },
+      "estimatedMinutes": 240,
+      "queuePosition": 2,
+      "task": {
+        "completedAt": null,
+        "createdAt": "2026-12-21T08:01:00Z",
+        "deadline": "2026-12-25",
+        "difficulty": 3,
+        "id": "00000000-0000-0000-0000-000000000102",
+        "importance": 4,
+        "minutes": null,
+        "notes": "Ler com o caderno ao lado",
+        "pages": 30,
+        "prerequisites": [
+          "00000000-0000-0000-0000-000000000101"
+        ],
+        "status": "pending",
+        "tags": [],
+        "title": "Artigo 1",
+        "urgency": 5
+      }
+    },
+    {
+      "actions": [
+        "start",
+        "complete"
+      ],
+      "effective": {
+        "importance": 4,
+        "importanceSource": null,
+        "urgency": 1,
+        "urgencySource": null
+      },
+      "estimatedMinutes": 60,
+      "queuePosition": 3,
+      "task": {
+        "completedAt": null,
+        "createdAt": "2026-12-21T08:04:00Z",
+        "deadline": null,
+        "difficulty": null,
+        "id": "00000000-0000-0000-0000-000000000105",
+        "importance": 4,
+        "minutes": 60,
+        "notes": "",
+        "pages": null,
+        "prerequisites": [],
+        "status": "pending",
+        "tags": [],
+        "title": "Assunto Y",
+        "urgency": 1
+      }
+    }
+  ]
+}

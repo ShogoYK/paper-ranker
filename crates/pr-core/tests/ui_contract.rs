@@ -67,3 +67,21 @@ fn monday_with_relatorio_started_matches_the_core() {
     assert_eq!(titles(&s.in_progress), ["Relatório mensal"]);
     assert_fixture("monday-relatorio-started.json", &s);
 }
+
+#[test]
+fn monday_with_two_started_matches_the_core() {
+    let s = Monday::new().with("Relatório mensal", |t| t.start().unwrap()).with("Assunto X", |t| t.start().unwrap()).snapshot();
+    assert_eq!(titles(&s.in_progress), ["Relatório mensal", "Assunto X"]);
+    assert_fixture("monday-two-started.json", &s);
+}
+
+#[test]
+fn monday_with_three_started_matches_the_core() {
+    let s = Monday::new()
+        .with("Relatório mensal", |t| t.start().unwrap())
+        .with("Assunto X", |t| t.start().unwrap())
+        .with("Assunto Y", |t| t.start().unwrap())
+        .snapshot();
+    assert_eq!(titles(&s.in_progress), ["Relatório mensal", "Assunto X", "Assunto Y"]);
+    assert_fixture("monday-three-started.json", &s);
+}

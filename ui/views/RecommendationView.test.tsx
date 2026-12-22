@@ -31,8 +31,37 @@ test("every task shows urgency, importance and extra without opening it", async 
   expect(extras.getByRole("heading", { name: "Curiosidade Foucault" })).toBeInTheDocument();
   expect(extras.getByLabelText("Conhecimento extra")).toBeInTheDocument();
   expect(extras.getByText("~1h36")).toBeInTheDocument();
+});
+
+test("each row shows every attribute", async () => {
+  renderApp({ snapshot: monday });
+  await screen.findByRole("region", { name: "Próxima tarefa" });
   const artigo = within(queueItems()[0]);
-  for (const text of ["prazo: sex 25/12", "30 pág.", "dif. 3"]) expect(artigo.getByText(text)).toBeInTheDocument();
+  expect(artigo.getByLabelText(/^Urgência 5/)).toBeInTheDocument();
+  expect(artigo.getByLabelText(/^Importância 4/)).toBeInTheDocument();
+  for (const text of ["~4h", "prazo: sex 25/12", "30 pág.", "dif. 3", "pré-requisitos: Artigo paralelo 1"]) {
+    expect(artigo.getByText(text)).toBeInTheDocument();
+  }
+});
+
+test("Depois and Conhecimento extra sit side by side", async () => {
+  renderApp({ snapshot: monday });
+  const after = await screen.findByRole("region", { name: "Depois" });
+  const extras = screen.getByRole("region", { name: "Conhecimento extra" });
+  expect(after.parentElement).toBe(extras.parentElement);
+});
+
+test("without extras only the Depois panel remains", async () => {
+  renderApp({ snapshot: { ...monday, extras: [] } });
+  expect(await screen.findByRole("region", { name: "Depois" })).toBeInTheDocument();
+  expect(screen.queryByRole("region", { name: "Conhecimento extra" })).not.toBeInTheDocument();
+});
+
+test("a queue with only the next task shows no Depois panel", async () => {
+  renderApp({ snapshot: { ...monday, queue: monday.queue.slice(0, 1) } });
+  await screen.findByRole("region", { name: "Próxima tarefa" });
+  expect(screen.queryByRole("region", { name: "Depois" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("list", { name: "Fila" })).not.toBeInTheDocument();
 });
 
 test("completing the next task promotes the following one", async () => {
@@ -93,11 +122,12 @@ test("an empty queue says so while other sections remain", async () => {
   expect(screen.getByRole("region", { name: "Conhecimento extra" })).toBeInTheDocument();
 });
 
-test("notes appear on the card, and a task without notes shows none", async () => {
+test("notes stay on one line in the list, with the full text on hover, and a task without notes shows none", async () => {
   renderApp({ snapshot: monday });
   await screen.findByRole("region", { name: "Próxima tarefa" });
   const artigo = within(queueItems()[0]);
   expect(artigo.getByLabelText("Notas")).toHaveTextContent(/^Ler com o caderno ao lado$/);
+  expect(artigo.getByLabelText("Notas")).toHaveAttribute("title", "Ler com o caderno ao lado");
   expect(within(queueItems()[2]).queryByLabelText("Notas")).not.toBeInTheDocument();
 });
 

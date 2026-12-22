@@ -215,4 +215,4 @@ Cada V é uma entrega no sentido do `CLAUDE.md`: no fim de cada uma há revisor 
 - [ ] Critérios da E3 conferidos no app real nos dois temas
 
 ### Onde paramos
-- 2026-12-22: design decidido com o usuário (mockups em `.superpowers/brainstorm/`, fora do git). Próximo passo: revisão do documento e plano de implementação.
+- 2026-12-22: design decidido e aprovado pelo usuário (mockups em `.superpowers/brainstorm/`, fora do git). Plano da V1 escrito em `docs/superpowers/plans/2026-12-22-v1-fundacao-visual.md`. **Próximo passo:** executar a V1 a partir da Task 1, depois de confirmar o modo de execução (recomendado: nativo).

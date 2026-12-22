@@ -288,6 +288,9 @@ O trabalho vai se estender por várias sessões. **Cada sessão começa lendo es
 - [ ] Instalado e aberto num Windows 11 sem ferramentas de desenvolvimento
 - [ ] A amiga usa o app sem ajuda técnica
 
+### Redesenho da interface (V1–V4)
+Progresso em `docs/superpowers/specs/2026-12-22-ui-redesign-design.md`, seção 9. Plano da V1: `docs/superpowers/plans/2026-12-22-v1-fundacao-visual.md`.
+
 ### v1
 - [ ] Uma semana real de uso pela amiga, e o que ela relatar foi registrado
 
@@ -409,3 +412,6 @@ Lista única do que falta e não é item de entrega. Ao resolver um item, tire-o
   - Decisões: só NSIS, por usuário, em pt-BR; WebView2 `offlineInstaller` (instalador grande, sem depender de rede); caixa "Remover dados do programa" desmarcada por padrão; sem assinatura de código (o guia explica o aviso do SmartScreen); versão 1.0.0 (onde ela vive: `.agents/build-and-test.md`); ícone ainda provisório.
   - **Próximo passo:** rodar o roteiro de `docs/instalacao.md` no computador da amiga, quando houver acesso, e depois a semana real de uso da v1.
   - Guia de quem usa e roteiro de conferência: `docs/instalacao.md`.
+- 2026-12-22: **Redesenho da interface decidido com o usuário** (design em `docs/superpowers/specs/2026-12-22-ui-redesign-design.md`, commit `9ad4d64`). Temas Papel e Escuro, grafite com lavanda, Fraunces e Inter, layout novo da Recomendação, formulário reordenado e Backup no menu ⋯. São quatro entregas, V1 a V4.
+  - Plano da V1 escrito: `docs/superpowers/plans/2026-12-22-v1-fundacao-visual.md`. O usuário ainda não escolheu o modo de execução; a recomendação é nativo.
+  - **Próximo passo:** executar o plano da V1, começando pela Task 1. Primeiro confirme com o usuário o modo de execução.

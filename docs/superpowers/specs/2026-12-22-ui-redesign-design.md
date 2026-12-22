@@ -209,12 +209,21 @@ Cada V é uma entrega no sentido do `CLAUDE.md`: no fim de cada uma há revisor 
 - [x] Erro em campo escondido abre a seção
 
 ### V4 — Tarefas, diálogos e fechamento
-- [ ] Visão Tarefas no estilo novo
-- [ ] Diálogos e avisos no estilo novo
-- [ ] Seção 5 do spec principal e `.agents/ui.md` atualizados
-- [ ] Critérios da E3 conferidos no app real nos dois temas
+- [x] Visão Tarefas no estilo novo
+- [x] Diálogos e avisos no estilo novo
+- [x] Seção 5 do spec principal e `.agents/ui.md` atualizados
+- [x] Critérios da E3 conferidos no app real nos dois temas
 
 ### Onde paramos
+- 2026-12-22: **V4 concluída; redesenho fechado** (commits `38101cd`..`a2e332b` na `main`; o redesenho inteiro vai de `d02bcae` até aqui, e a tag `pre-redesign-ui` marca o commit anterior a ele).
+  - Evidência:
+    - `npm run check` com exit 0: 148 testes Rust e 169 de UI;
+    - **critérios da E3 no app real**, com o exemplo de segunda-feira cadastrado pelo formulário (pré-requisito por busca, extra, notas, "Mais detalhes"): "Próxima tarefa" Artigo paralelo 1 com "U5 e I4 herdados de Artigo 1", Livro Y em andamento, fila Artigo 1, Relatório mensal, Assunto X, Assunto Y, extra Curiosidade Foucault; criar só com os obrigatórios; concluir a Próxima subiu Artigo 1; na visão Tarefas, todos os atributos sem abrir nada, ordenação asc/desc em cada coluna ordenável, filtros combinados (urgência 1 e só extras → Curiosidade Foucault), começar Assunto Y fora da recomendação o tirou da fila e o pôs no baralho, pausar o devolveu, concluir Relatório mensal atualizou a fila, e a coluna Fila bateu com a Recomendação. Nos dois temas, com screenshots conferidos;
+    - tabela a 1280 px sem rolagem lateral (1102/1102), inclusive com um título que é um DOI; um caminho longo do Windows quebra dentro do aviso de erro. Banco real devolvido; o da verificação ficou como `paper-ranker.db.v4-verificacao`.
+  - Achados no app real e corrigidos: com as ações numa linha, o título era espremido até quebrar letra a letra e a tabela rolava para o lado (largura mínima no título, Fila e Status quebrando "em andamento", espaçamento `px-2`, largura máxima igual à mínima).
+  - O revisor frio achou o aviso de erro transbordando com caminho longo, além de menores: título de uma palavra alargando a tabela, `bg-black/50` fora dos tokens (agora `scrim`), hover do botão destrutivo sem medida e a seção 5 do spec principal repetindo o design. Todos foram corrigidos.
+  - Decisões do construtor: um só aviso de erro (`Notice`) para a faixa do app, a recusa do formulário e os dados danificados; a seção 5 do spec principal diz o que cada visão mostra e aponta para a seção 4 daqui para aparência e comportamento.
+  - Continuam abertas: o lampejo claro ao abrir no Escuro (V1), o foco que não vai ao campo com erro e a mensagem de campo sem região viva no formulário, a Dificuldade apertada na grade de "Mais detalhes" e o formato de data do WebView.
 - 2026-12-22: **V3 concluída** (commits `c391ded`..`a3dce16` na `main`).
   - Evidência:
     - `npm run check` com exit 0: 148 testes Rust e 166 de UI;

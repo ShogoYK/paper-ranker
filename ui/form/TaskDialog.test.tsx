@@ -12,6 +12,7 @@ async function openApp(handlers: Handlers = {}, snapshot: Snapshot = monday) {
 }
 
 const dialog = () => within(screen.getByRole("dialog", { name: /tarefa$/ }));
+const details = () => dialog().getByRole("button", { name: /^Mais detalhes/ });
 const group = (name: string) => within(dialog().getByRole("group", { name }));
 
 test("creating with only title, urgency and importance works", async () => {
@@ -58,6 +59,7 @@ test("urgency and importance start unselected", async () => {
 test("editing loads every field and sends the full draft", async () => {
   const { user, calls } = await openApp({ update_task: () => monday });
   await chooseFromTaskMenu(user, "Artigo 1", "Editar");
+  await user.click(details());
   expect(dialog().getByLabelText("Título")).toHaveValue("Artigo 1");
   expect(group("Urgência").getByRole("radio", { name: "5 · urgente imediato" })).toBeChecked();
   expect(group("Importância").getByRole("radio", { name: "4" })).toBeChecked();
@@ -136,6 +138,7 @@ test("a non-integer number is caught before sending", async () => {
   await user.type(dialog().getByLabelText("Título"), "Livro");
   await user.click(group("Urgência").getByRole("radio", { name: "1 · não é urgente" }));
   await user.click(group("Importância").getByRole("radio", { name: "2" }));
+  await user.click(details());
   await user.type(dialog().getByLabelText("Páginas"), "2,5");
   await user.click(dialog().getByRole("button", { name: "Criar tarefa" }));
   expect(dialog().getByLabelText("Páginas")).toHaveAccessibleDescription("Use um número inteiro, sem vírgula.");
@@ -216,10 +219,11 @@ test("o botão de fechar o formulário tem nome em português", async () => {
   expect(within(dialog).queryByRole("button", { name: "Close" })).not.toBeInTheDocument();
 });
 
-const FIELD_ORDER = ["Título", "Urgência", "Importância", "Pré-requisitos", "Notas", "Conhecimento extra"];
+const FIELD_ORDER = ["Título", "Urgência", "Importância", "Pré-requisitos", "Notas", "Conhecimento extra", "Mais detalhes"];
 
 function fieldElement(name: string) {
   if (name === "Título" || name === "Notas") return dialog().getByLabelText(name);
+  if (name === "Mais detalhes") return dialog().getByRole("button", { name: /^Mais detalhes/ });
   if (name === "Conhecimento extra") return dialog().getByRole("checkbox", { name });
   return dialog().getByRole("group", { name });
 }
@@ -246,6 +250,7 @@ test("obrigatórios levam * fora do nome e opcionais dizem opcional", async () =
 test("urgência, importância e dificuldade oferecem exatamente os níveis do core", async () => {
   const { user } = await openApp();
   await user.click(screen.getAllByRole("button", { name: "+ Nova tarefa" })[0]);
+  await user.click(details());
   const expectLevels = (legend: string, names: string[]) => {
     const radios = group(legend).getAllByRole("radio");
     expect(radios).toHaveLength(names.length);
@@ -254,4 +259,74 @@ test("urgência, importância e dificuldade oferecem exatamente os níveis do co
   expectLevels("Urgência", ["1 · não é urgente", "3 · preciso para a próxima etapa", "5 · urgente imediato"]);
   expectLevels("Importância", ["1", "2", "3", "4", "5"]);
   expectLevels("Dificuldade", ["Sem dificuldade", "1 · simples ou conhecido", "2 · normal", "3 · denso ou novo"]);
+});
+
+test("Mais detalhes começa fechado ao criar, sem resumo", async () => {
+  const { user } = await openApp();
+  await user.click(screen.getAllByRole("button", { name: "+ Nova tarefa" })[0]);
+  expect(details()).toHaveAttribute("aria-expanded", "false");
+  expect(details()).toHaveAccessibleName("Mais detalhes");
+  expect(dialog().queryByRole("group", { name: "Dificuldade" })).not.toBeInTheDocument();
+  expect(dialog().getByLabelText("Páginas")).not.toBeVisible();
+});
+
+test("Mais detalhes começa fechado ao editar e resume o que está preenchido", async () => {
+  const { user } = await openApp();
+  await chooseFromTaskMenu(user, "Artigo 1", "Editar");
+  expect(details()).toHaveAttribute("aria-expanded", "false");
+  expect(details()).toHaveAccessibleName(/^Mais detalhes · dificuldade 3, 30 páginas, prazo sex 25\/12/);
+});
+
+test("abrir pelo teclado mostra os quatro campos e o resumo acompanha o que se digita", async () => {
+  const { user, calls } = await openApp();
+  await user.click(screen.getAllByRole("button", { name: "+ Nova tarefa" })[0]);
+  details().focus();
+  await user.keyboard("{Enter}");
+  expect(details()).toHaveAttribute("aria-expanded", "true");
+  expect(group("Dificuldade").getAllByRole("radio")).toHaveLength(4);
+  for (const label of ["Páginas", "Tempo estimado (min)", "Prazo"]) expect(dialog().getByLabelText(label)).toBeVisible();
+  await user.type(dialog().getByLabelText("Páginas"), "8");
+  expect(details()).toHaveAccessibleName("Mais detalhes · 8 páginas");
+  details().focus();
+  await user.keyboard(" ");
+  expect(details()).toHaveAttribute("aria-expanded", "false");
+  expect(calls.some((c) => c.cmd === "create_task")).toBe(false);
+});
+
+test("um erro num campo escondido abre Mais detalhes", async () => {
+  const { user, calls } = await openApp({ create_task: () => monday });
+  await user.click(screen.getAllByRole("button", { name: "+ Nova tarefa" })[0]);
+  await user.type(dialog().getByLabelText("Título"), "Livro");
+  await user.click(group("Urgência").getByRole("radio", { name: "1 · não é urgente" }));
+  await user.click(group("Importância").getByRole("radio", { name: "2" }));
+  await user.click(details());
+  await user.type(dialog().getByLabelText("Páginas"), "2,5");
+  await user.click(details());
+  expect(dialog().getByLabelText("Páginas")).not.toBeVisible();
+  await user.click(dialog().getByRole("button", { name: "Criar tarefa" }));
+  expect(details()).toHaveAttribute("aria-expanded", "true");
+  expect(dialog().getByLabelText("Páginas")).toBeVisible();
+  expect(dialog().getByLabelText("Páginas")).toHaveAccessibleDescription("Use um número inteiro, sem vírgula.");
+  expect(calls.some((c) => c.cmd === "create_task")).toBe(false);
+});
+
+test("salvar sem abrir Mais detalhes mantém os detalhes da tarefa", async () => {
+  const { user, calls } = await openApp({ update_task: () => monday });
+  await chooseFromTaskMenu(user, "Artigo 1", "Editar");
+  await user.click(dialog().getByRole("button", { name: "Salvar" }));
+  const sent = calls.find((c) => c.cmd === "update_task")!.args as { draft: { pages: number | null; difficulty: number | null; deadline: string | null } };
+  expect(sent.draft).toMatchObject({ pages: 30, difficulty: 3, deadline: "2026-12-25" });
+});
+
+test("data pela metade com a seção fechada ainda é recusada", async () => {
+  const { user, calls } = await openApp({ update_task: () => monday });
+  await chooseFromTaskMenu(user, "Artigo 1", "Editar");
+  await user.click(details());
+  const deadline = dialog().getByLabelText("Prazo") as HTMLInputElement;
+  Object.defineProperty(deadline, "validity", { configurable: true, value: { badInput: true } });
+  await user.click(details());
+  await user.click(dialog().getByRole("button", { name: "Salvar" }));
+  expect(details()).toHaveAttribute("aria-expanded", "true");
+  expect(deadline).toHaveAccessibleDescription("Use uma data completa, com ano de 4 dígitos.");
+  expect(calls.some((c) => c.cmd === "update_task")).toBe(false);
 });

@@ -7,8 +7,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useLibrary } from "@/library/LibraryProvider";
+import { DETAIL_FIELDS, detailsSummary } from "./details";
 import { emptyForm, formFromTask, toDraft, type FormValues } from "./draft";
 import { FieldMark } from "./FieldMark";
+import { MoreDetails } from "./MoreDetails";
 import { PrerequisitePicker } from "./PrerequisitePicker";
 import { SegmentedChoice, type SegmentChoice } from "./SegmentedChoice";
 
@@ -53,6 +55,7 @@ export function TaskDialog(props: TaskDialogProps) {
   const library = useLibrary();
   const [values, setValues] = useState<FormValues>(() => (task ? formFromTask(task) : emptyForm()));
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
   const prerequisitesLabelId = useId();
   const deadlineField = useRef<HTMLInputElement>(null);
@@ -63,6 +66,7 @@ export function TaskDialog(props: TaskDialogProps) {
     const result = toDraft(values, deadlineField.current?.validity.badInput ?? false);
     if ("field" in result) {
       setFieldErrors({ [result.field]: result.message });
+      if ((DETAIL_FIELDS as readonly string[]).includes(result.field)) setDetailsOpen(true);
       return;
     }
     setFieldErrors({});
@@ -136,29 +140,27 @@ export function TaskDialog(props: TaskDialogProps) {
             <input type="checkbox" className="size-4 accent-primary" checked={values.extra} onChange={(e) => set("extra")(e.target.checked)} />
             Conhecimento extra
           </label>
-          <div className="flex flex-col gap-5 border-t pt-5">
+          <MoreDetails open={detailsOpen} onOpenChange={setDetailsOpen} summary={detailsSummary(values, new Date())}>
             <SegmentedChoice legend="Dificuldade" name="difficulty" choices={DIFFICULTY_CHOICES} value={values.difficulty} error={fieldErrors.difficulty} onChange={set("difficulty")} />
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              {numberField("pages", "Páginas")}
-              {numberField("minutes", "Tempo estimado (min)")}
-              <Field label="Prazo">
-                {(id) => (
-                  <>
-                    <Input
-                      ref={deadlineField}
-                      id={id}
-                      type="date"
-                      value={values.deadline}
-                      aria-invalid={Boolean(fieldErrors.deadline)}
-                      aria-describedby={fieldErrors.deadline ? `${id}-error` : undefined}
-                      onChange={(e) => set("deadline")(e.target.value)}
-                    />
-                    <FieldMessage id={`${id}-error`} message={fieldErrors.deadline} />
-                  </>
-                )}
-              </Field>
-            </div>
-          </div>
+            {numberField("pages", "Páginas")}
+            {numberField("minutes", "Tempo estimado (min)")}
+            <Field label="Prazo">
+              {(id) => (
+                <>
+                  <Input
+                    ref={deadlineField}
+                    id={id}
+                    type="date"
+                    value={values.deadline}
+                    aria-invalid={Boolean(fieldErrors.deadline)}
+                    aria-describedby={fieldErrors.deadline ? `${id}-error` : undefined}
+                    onChange={(e) => set("deadline")(e.target.value)}
+                  />
+                  <FieldMessage id={`${id}-error`} message={fieldErrors.deadline} />
+                </>
+              )}
+            </Field>
+          </MoreDetails>
           {refusal && (
             <p role="alert" className="border-l-4 border-destructive bg-muted px-3 py-2 text-sm">
               {refusal}

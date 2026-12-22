@@ -3,12 +3,13 @@ import type { RankedTask } from "@/api/types";
 import { allTasks } from "@/api/snapshot";
 import { Button } from "@/components/ui/button";
 import { TaskActions } from "@/components/TaskActions";
-import { TaskAttributes } from "@/components/TaskAttributes";
 import { useDialogs } from "@/dialogs/DialogsProvider";
 import { useLibrary } from "@/library/LibraryProvider";
 import { cn } from "@/lib/utils";
+import { NextBlock } from "./recommendation/NextBlock";
+import { TaskSummary } from "./recommendation/TaskSummary";
 
-function TaskItem({ ranked, position, large = false }: { ranked: RankedTask; position?: number; large?: boolean }) {
+function TaskItem({ ranked, position }: { ranked: RankedTask; position?: number }) {
   return (
     <article data-task className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
       <div className="flex min-w-0 flex-1 gap-3">
@@ -17,10 +18,7 @@ function TaskItem({ ranked, position, large = false }: { ranked: RankedTask; pos
             {position}.
           </span>
         )}
-        <div className="flex min-w-0 flex-col gap-1.5">
-          <h3 className={cn("font-title wrap-anywhere", large ? "text-3xl leading-tight" : "text-lg")}>{ranked.task.title}</h3>
-          <TaskAttributes ranked={ranked} />
-        </div>
+        <TaskSummary ranked={ranked} size="card" notes="full" />
       </div>
       <TaskActions ranked={ranked} />
     </article>
@@ -51,13 +49,16 @@ function Rows({ tasks }: { tasks: RankedTask[] }) {
   );
 }
 
-function NextCard({ ranked }: { ranked: RankedTask }) {
+function InProgressCard({ ranked }: { ranked: RankedTask }) {
   return (
-    <section aria-labelledby="next-title" className="rounded-xl border-l-8 border-primary bg-card px-6 py-5 shadow-sm">
-      <h2 id="next-title" className="mb-2 text-sm font-semibold text-primary">
-        Próxima
+    <section aria-labelledby="in-progress-title" className="flex flex-col gap-3">
+      <h2 id="in-progress-title" className="text-sm font-semibold text-muted-foreground">
+        Em andamento
       </h2>
-      <TaskItem ranked={ranked} large />
+      <article data-task className="flex flex-col gap-3">
+        <TaskSummary ranked={ranked} size="card" notes="full" />
+        <TaskActions ranked={ranked} />
+      </article>
     </section>
   );
 }
@@ -67,6 +68,7 @@ export function RecommendationView() {
   const dialogs = useDialogs();
   const [showDone, setShowDone] = useState(false);
   const [first, ...rest] = snapshot.queue;
+  const [inProgress] = snapshot.inProgress;
 
   if (allTasks(snapshot).length === 0) {
     return (
@@ -79,12 +81,7 @@ export function RecommendationView() {
 
   return (
     <div className="flex flex-col gap-8">
-      {snapshot.inProgress.length > 0 && (
-        <Section title="Em andamento">
-          <Rows tasks={snapshot.inProgress} />
-        </Section>
-      )}
-      {first ? <NextCard ranked={first} /> : <p className="text-muted-foreground">A fila está vazia.</p>}
+      <NextBlock next={first ?? null} inProgressSlot={inProgress ? <InProgressCard ranked={inProgress} /> : null} />
       {rest.length > 0 && (
         <ol aria-label="Fila" className="flex flex-col divide-y">
           {rest.map((ranked) => (

@@ -125,7 +125,7 @@ test("a refused save keeps the form and shows the core message", async () => {
   await user.click(dialog().getByRole("button", { name: "Salvar" }));
   expect(await dialog().findByRole("alert")).toHaveTextContent("Esses pré-requisitos criariam uma dependência circular.");
   expect(dialog().getByLabelText("Título")).toHaveValue("Artigo paralelo revisado");
-  const next = screen.getByRole("region", { name: "Próxima", hidden: true });
+  const next = screen.getByRole("region", { name: "Próxima tarefa", hidden: true });
   expect(within(next).getByRole("heading", { name: "Artigo paralelo 1", hidden: true })).toBeInTheDocument();
 });
 

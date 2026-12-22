@@ -64,7 +64,7 @@ test("importar mostra o que vai ser substituído e só grava depois de confirmar
   expect(await screen.findByRole("status")).toHaveTextContent("Backup importado: 3 tarefas.");
   expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
   expect(sent(calls, "import_backup")).toEqual([{ cmd: "import_backup", args: { path: "C:\\b.json" } }]);
-  expect(screen.getByRole("region", { name: "Próxima" })).toHaveTextContent("Artigo 1");
+  expect(screen.getByRole("region", { name: "Próxima tarefa" })).toHaveTextContent("Artigo 1");
 });
 
 test("cancelar a confirmação não importa nada", async () => {
@@ -111,7 +111,7 @@ test("falha ao importar mantém a tela e mostra a mensagem", async () => {
   await user.click(within(dialog).getByRole("button", { name: "Substituir dados" }));
   expect(await screen.findByRole("alert")).toHaveTextContent(invalid);
   expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
-  expect(screen.getByRole("region", { name: "Próxima" })).toHaveTextContent("Artigo paralelo 1");
+  expect(screen.getByRole("region", { name: "Próxima tarefa" })).toHaveTextContent("Artigo paralelo 1");
 });
 
 test("a confirmação concorda no singular e quando não há dados atuais", async () => {

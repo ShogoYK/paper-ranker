@@ -2,17 +2,17 @@ import type { ImportanceLevel, RankedTask, TaskId, UrgencyLevel } from "@/api/ty
 import { cn } from "@/lib/utils";
 
 const URGENCY_TONES: Record<number, string> = {
-  5: "bg-urgency-5 text-white",
-  3: "bg-urgency-3 text-foreground",
-  1: "bg-urgency-1 text-foreground",
+  5: "bg-urgency-5 text-urgency-5-foreground",
+  3: "bg-urgency-3 text-urgency-3-foreground",
+  1: "bg-urgency-1 text-urgency-1-foreground",
 } satisfies Record<UrgencyLevel, string>;
 
 const IMPORTANCE_TONES: Record<number, string> = {
-  1: "bg-importance-1 text-foreground",
-  2: "bg-importance-2 text-foreground",
-  3: "bg-importance-3 text-foreground",
-  4: "bg-importance-4 text-white",
-  5: "bg-importance-5 text-white",
+  1: "bg-importance-1 text-importance-1-foreground",
+  2: "bg-importance-2 text-importance-2-foreground",
+  3: "bg-importance-3 text-importance-3-foreground",
+  4: "bg-importance-4 text-importance-4-foreground",
+  5: "bg-importance-5 text-importance-5-foreground",
 } satisfies Record<ImportanceLevel, string>;
 
 interface BadgeProps {
@@ -27,7 +27,7 @@ function Mark({ text, label, inherited, tone }: { text: string; label: string; i
       aria-label={label}
       title={label}
       className={cn(
-        "inline-flex h-6 min-w-9 items-center justify-center rounded-sm px-1.5 text-xs font-semibold",
+        "inline-flex h-6 min-w-9 items-center justify-center rounded-md px-1.5 text-xs font-semibold",
         tone,
         inherited && "outline-2 outline-dashed outline-offset-1 outline-foreground/50",
       )}
@@ -71,7 +71,7 @@ export function ExtraBadge() {
     <span
       aria-label="Conhecimento extra"
       title="Conhecimento extra"
-      className="inline-flex h-6 items-center rounded-sm border border-extra px-1.5 text-xs font-semibold text-extra"
+      className="inline-flex h-6 items-center rounded-md border border-extra px-1.5 text-xs font-semibold text-extra"
     >
       extra
     </span>

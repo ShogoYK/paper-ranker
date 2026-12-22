@@ -56,7 +56,7 @@ export function TasksView() {
         onFilters={(filters) => setView((current) => ({ ...current, filters }))}
         onSearch={setSearch}
       />
-      <div className="overflow-x-auto rounded-md border bg-card">
+      <div className="overflow-x-auto rounded-xl border bg-card">
         <table className="w-full border-collapse text-sm">
           <thead>
             {table.getHeaderGroups().map((group) => (

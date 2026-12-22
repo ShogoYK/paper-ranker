@@ -53,7 +53,7 @@ function Rows({ tasks }: { tasks: RankedTask[] }) {
 
 function NextCard({ ranked }: { ranked: RankedTask }) {
   return (
-    <section aria-labelledby="next-title" className="rounded-md border-l-8 border-primary bg-card px-6 py-5 shadow-sm">
+    <section aria-labelledby="next-title" className="rounded-xl border-l-8 border-primary bg-card px-6 py-5 shadow-sm">
       <h2 id="next-title" className="mb-2 text-sm font-semibold text-primary">
         Próxima
       </h2>

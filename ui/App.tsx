@@ -11,7 +11,7 @@ function ErrorBanner() {
   const { error, dismissError } = useLibrary();
   if (!error) return null;
   return (
-    <div role="alert" className="flex items-center justify-between gap-4 border-l-4 border-destructive bg-card px-4 py-3">
+    <div role="alert" className="flex items-center justify-between gap-4 rounded-xl border border-destructive bg-card px-4 py-3">
       <p>{error}</p>
       <Button variant="ghost" size="sm" onClick={dismissError}>
         Fechar
@@ -25,13 +25,15 @@ function Shell() {
   return (
     <div className="mx-auto flex min-h-screen max-w-6xl flex-col gap-4 px-6 py-5">
       <Tabs defaultValue="recommendation" className="gap-4">
-        <header className="flex items-end justify-between gap-6 border-b pb-3">
-          <h1 className="font-title text-2xl font-semibold tracking-tight">Paper Ranker</h1>
-          <div className="flex items-center gap-4">
-            <TabsList>
+        <header className="flex items-center justify-between gap-6 border-b pb-3">
+          <div className="flex items-center gap-8">
+            <h1 className="font-title text-2xl font-semibold tracking-tight text-brand">Paper Ranker</h1>
+            <TabsList variant="line">
               <TabsTrigger value="recommendation">Recomendação</TabsTrigger>
               <TabsTrigger value="tasks">Tarefas</TabsTrigger>
             </TabsList>
+          </div>
+          <div className="flex items-center gap-2">
             <ThemeToggle />
             <BackupMenu />
             <Button onClick={dialogs.create}>+ Nova tarefa</Button>

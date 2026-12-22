@@ -27,7 +27,7 @@ function Mark({ text, label, inherited, tone }: { text: string; label: string; i
       aria-label={label}
       title={label}
       className={cn(
-        "inline-flex h-6 min-w-9 items-center justify-center rounded-md px-1.5 text-xs font-semibold",
+        "inline-flex h-6 min-w-9 items-center justify-center rounded-md px-1.5 text-xs font-semibold ring-1 ring-(--badge-edge) ring-inset",
         tone,
         inherited && "outline-2 outline-dashed outline-offset-1 outline-muted-foreground",
       )}

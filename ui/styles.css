@@ -50,6 +50,7 @@
 }
 
 :root {
+  --badge-edge: transparent;
   --paper: #ebe5d8;
   --sheet: #f2ede2;
   --ink: #3a342a;
@@ -87,6 +88,7 @@
 }
 
 .dark {
+  --badge-edge: transparent;
   --paper: #262522;
   --sheet: #2f2e2a;
   --ink: #d6d1c6;
@@ -130,6 +132,7 @@
   --rule: var(--graphite-rule);
   --rule-soft: var(--graphite-soft);
   --lavender-text: var(--graphite-lavender);
+  --badge-edge: var(--graphite-rule);
   background: var(--graphite);
   color: var(--graphite-ink);
 }

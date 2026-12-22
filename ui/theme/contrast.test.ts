@@ -75,7 +75,14 @@ test("o bloco escuro troca as cores de que os componentes dependem", () => {
     rule: "graphite-rule",
     "rule-soft": "graphite-soft",
     "lavender-text": "graphite-lavender",
+    "badge-edge": "graphite-rule",
   });
+});
+
+test.each([":root", ".dark"])("a borda das etiquetas fica invisível fora do bloco escuro (%s)", (selector) => {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const block = new RegExp(`(?:^|\\n)${escaped}\\s*\\{([^}]*)\\}`).exec(css);
+  expect(block![1]).toMatch(/--badge-edge:\s*transparent\s*;/);
 });
 
 const HOVER_OPACITY = 0.9;

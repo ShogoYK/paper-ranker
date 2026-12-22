@@ -26,8 +26,6 @@
   --color-input: var(--rule);
   --color-ring: var(--lavender-text);
 
-  --color-hero: var(--graphite);
-  --color-hero-foreground: var(--graphite-ink);
   --color-brand: var(--lavender-text);
 
   --color-urgency-5: var(--urgency-5);
@@ -154,7 +152,6 @@
 
 .deck-motion {
   animation: deck-enter 150ms ease-out;
-  transition: opacity 150ms ease-out, transform 150ms ease-out;
 }
 
 @keyframes deck-enter {

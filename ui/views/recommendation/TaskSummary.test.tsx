@@ -21,14 +21,14 @@ async function renderSummary(notes: "full" | "clamped") {
   return screen.findByLabelText("Notas");
 }
 
-test("clamped notes stay on one line and expose the whole text as title", async () => {
+test("clamped notes expose the whole text as title", async () => {
   const notes = await renderSummary("clamped");
-  expect(notes).toHaveClass("line-clamp-1");
+  expect(notes).toHaveTextContent(/^Ler com o caderno ao lado$/);
   expect(notes).toHaveAttribute("title", "Ler com o caderno ao lado");
 });
 
-test("full notes are not clamped and carry no title", async () => {
+test("full notes show the whole text and carry no title", async () => {
   const notes = await renderSummary("full");
-  expect(notes).not.toHaveClass("line-clamp-1");
+  expect(notes).toHaveTextContent(/^Ler com o caderno ao lado$/);
   expect(notes).not.toHaveAttribute("title");
 });

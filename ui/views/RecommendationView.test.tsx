@@ -72,7 +72,7 @@ test("completing the next task promotes the following one", async () => {
   expect(await next().findByRole("heading", { name: "Artigo 1" })).toBeInTheDocument();
 });
 
-test("an in-progress task sits inside the block, to the right of the next one", async () => {
+test("an in-progress task sits in the dark block as a sibling region, after the next one", async () => {
   const { user } = renderApp({
     snapshot: monday,
     handlers: { start_task: () => mondayRelatorioStarted, pause_task: () => monday },
@@ -81,9 +81,11 @@ test("an in-progress task sits inside the block, to the right of the next one", 
   expect(screen.queryByRole("region", { name: "Em andamento" })).not.toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Começar “Relatório mensal”" }));
   const pinned = await screen.findByRole("region", { name: "Em andamento" });
-  const block = screen.getByRole("region", { name: "Próxima tarefa" });
-  expect(block.contains(pinned)).toBe(true);
-  const nextTitle = within(block).getByRole("heading", { name: "Artigo paralelo 1" });
+  const nextRegion = screen.getByRole("region", { name: "Próxima tarefa" });
+  expect(nextRegion.contains(pinned)).toBe(false);
+  expect(pinned.contains(nextRegion)).toBe(false);
+  expect(nextRegion.parentElement!.contains(pinned)).toBe(true);
+  const nextTitle = within(nextRegion).getByRole("heading", { name: "Artigo paralelo 1" });
   expect(nextTitle.compareDocumentPosition(pinned) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(within(pinned).getByRole("heading", { name: "Relatório mensal" })).toBeInTheDocument();
   expect(within(pinned).getByRole("button", { name: "Concluir “Relatório mensal”" })).toBeInTheDocument();
@@ -95,9 +97,10 @@ test("an in-progress task sits inside the block, to the right of the next one", 
 
 test("an empty queue with a task in progress shows the notice in place of the next task", async () => {
   renderApp({ snapshot: { ...mondayRelatorioStarted, queue: [] } });
-  const block = within(await screen.findByRole("region", { name: "Próxima tarefa" }));
-  expect(block.getByText("A fila está vazia.")).toBeInTheDocument();
-  expect(block.getByRole("region", { name: "Em andamento" })).toBeInTheDocument();
+  const nextRegion = within(await screen.findByRole("region", { name: "Próxima tarefa" }));
+  expect(nextRegion.getByText("A fila está vazia.")).toBeInTheDocument();
+  expect(nextRegion.queryByRole("region", { name: "Em andamento" })).not.toBeInTheDocument();
+  expect(screen.getByRole("region", { name: "Em andamento" })).toBeInTheDocument();
 });
 
 test("done tasks open in their own list and can be reopened", async () => {

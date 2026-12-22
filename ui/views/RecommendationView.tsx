@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { RankedTask } from "@/api/types";
 import { allTasks } from "@/api/snapshot";
 import { Button } from "@/components/ui/button";
+import { isNonEmpty } from "@/lib/utils";
 import { useDialogs } from "@/dialogs/DialogsProvider";
 import { useLibrary } from "@/library/LibraryProvider";
 import { useDeck } from "./recommendation/DeckProvider";
@@ -10,15 +11,16 @@ import { NextBlock } from "./recommendation/NextBlock";
 import { Panel } from "./recommendation/Panel";
 import { TaskRow } from "./recommendation/TaskRow";
 
-function TaskList({ tasks }: { tasks: RankedTask[] }) {
+function TaskList({ tasks, numbered = false, label }: { tasks: RankedTask[]; numbered?: boolean; label?: string }) {
+  const List = numbered ? "ol" : "ul";
   return (
-    <ul className="flex flex-col divide-y">
+    <List aria-label={label} className="flex flex-col divide-y">
       {tasks.map((ranked) => (
         <li key={ranked.task.id}>
-          <TaskRow ranked={ranked} />
+          <TaskRow ranked={ranked} position={numbered ? (ranked.queuePosition ?? undefined) : undefined} />
         </li>
       ))}
-    </ul>
+    </List>
   );
 }
 
@@ -40,18 +42,12 @@ export function RecommendationView() {
 
   return (
     <div className="flex flex-col gap-8">
-      <NextBlock next={first ?? null} inProgressSlot={deck.tasks.length > 0 ? <InProgressDeck tasks={deck.tasks} onBringToFront={deck.bringToFront} /> : null} />
+      <NextBlock next={first ?? null} inProgressSlot={isNonEmpty(deck.tasks) ? <InProgressDeck tasks={deck.tasks} onBringToFront={deck.bringToFront} /> : null} />
       {(rest.length > 0 || snapshot.extras.length > 0) && (
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
           {rest.length > 0 && (
             <Panel title="Depois" className="flex-[3]">
-              <ol aria-label="Fila" className="flex flex-col divide-y">
-                {rest.map((ranked) => (
-                  <li key={ranked.task.id}>
-                    <TaskRow ranked={ranked} position={ranked.queuePosition ?? undefined} />
-                  </li>
-                ))}
-              </ol>
+              <TaskList tasks={rest} numbered label="Fila" />
             </Panel>
           )}
           {snapshot.extras.length > 0 && (

@@ -1,13 +1,15 @@
-import { useRef } from "react";
+import { useId, useRef } from "react";
 import type { RankedTask, TaskId } from "@/api/types";
 import { TaskActions } from "@/components/TaskActions";
+import type { NonEmpty } from "@/lib/utils";
 import { TaskSummary } from "./TaskSummary";
 
 const MAX_EDGES = 2;
 
-export function InProgressDeck({ tasks, onBringToFront }: { tasks: RankedTask[]; onBringToFront(id: TaskId): void }) {
+export function InProgressDeck({ tasks, onBringToFront }: { tasks: NonEmpty<RankedTask>; onBringToFront(id: TaskId): void }) {
   const [front, ...behind] = tasks;
   const edges = behind.slice(0, MAX_EDGES).reverse();
+  const headingId = useId();
   const broughtForward = useRef<TaskId | null>(null);
   const focusIfBroughtForward = (card: HTMLElement | null) => {
     if (card === null || broughtForward.current !== front.task.id) return;
@@ -20,9 +22,9 @@ export function InProgressDeck({ tasks, onBringToFront }: { tasks: RankedTask[];
   };
 
   return (
-    <section aria-labelledby="in-progress-title" className="flex flex-col gap-3">
+    <section aria-labelledby={headingId} className="flex flex-col gap-3">
       <div className="flex items-baseline justify-between gap-2">
-        <h2 id="in-progress-title" className="text-sm font-semibold text-muted-foreground">
+        <h2 id={headingId} className="text-sm font-semibold text-muted-foreground">
           Em andamento
         </h2>
         {tasks.length > 1 && <span className="text-xs text-muted-foreground">{`1 de ${tasks.length}`}</span>}

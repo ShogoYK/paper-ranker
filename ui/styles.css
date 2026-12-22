@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme inline {
   --font-sans: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --font-title: Cambria, Georgia, "Times New Roman", serif;
@@ -10,43 +12,104 @@
   --color-card-foreground: var(--ink);
   --color-popover: var(--sheet);
   --color-popover-foreground: var(--ink);
-  --color-primary: var(--ink-blue);
-  --color-primary-foreground: var(--sheet);
+  --color-primary: var(--lavender);
+  --color-primary-foreground: var(--lavender-ink);
   --color-secondary: var(--rule-soft);
   --color-secondary-foreground: var(--ink);
   --color-muted: var(--rule-soft);
   --color-muted-foreground: var(--ink-faded);
   --color-accent: var(--rule-soft);
   --color-accent-foreground: var(--ink);
-  --color-destructive: var(--marker-red);
+  --color-destructive: var(--urgency-5);
+  --color-destructive-foreground: var(--urgency-5-ink);
   --color-border: var(--rule);
   --color-input: var(--rule);
-  --color-ring: var(--ink-blue);
+  --color-ring: var(--lavender-text);
 
-  --color-urgency-5: var(--marker-red);
-  --color-urgency-3: var(--marker-amber);
-  --color-urgency-1: var(--rule);
-  --color-importance-1: #e3eaf5;
-  --color-importance-2: #c3d3ec;
-  --color-importance-3: #8fadde;
-  --color-importance-4: #4f7cc6;
-  --color-importance-5: #24489a;
-  --color-extra: var(--margin-green);
+  --color-hero: var(--graphite);
+  --color-hero-foreground: var(--graphite-ink);
+  --color-brand: var(--lavender-text);
+
+  --color-urgency-5: var(--urgency-5);
+  --color-urgency-5-foreground: var(--urgency-5-ink);
+  --color-urgency-3: var(--urgency-3);
+  --color-urgency-3-foreground: var(--urgency-3-ink);
+  --color-urgency-1: var(--urgency-1);
+  --color-urgency-1-foreground: var(--urgency-1-ink);
+  --color-importance-1: var(--importance-1);
+  --color-importance-1-foreground: var(--importance-1-ink);
+  --color-importance-2: var(--importance-2);
+  --color-importance-2-foreground: var(--importance-2-ink);
+  --color-importance-3: var(--importance-3);
+  --color-importance-3-foreground: var(--importance-3-ink);
+  --color-importance-4: var(--importance-4);
+  --color-importance-4-foreground: var(--importance-4-ink);
+  --color-importance-5: var(--importance-5);
+  --color-importance-5-foreground: var(--importance-5-ink);
+  --color-extra: var(--ink-faded);
 }
 
 :root {
-  --paper: #eef1f4;
-  --sheet: #ffffff;
-  --ink: #1c2433;
-  --ink-faded: #5b6678;
-  --ink-blue: #24489a;
-  --rule: #cfd6df;
-  --rule-soft: #e4e9ef;
-  --marker-red: #d6304a;
-  --marker-amber: #f2b33d;
-  --margin-green: #23806a;
+  --paper: #ebe5d8;
+  --sheet: #f2ede2;
+  --ink: #3a342a;
+  --ink-faded: #665e50;
+  --rule: #887e6c;
+  --rule-soft: #e0d9ca;
+  --graphite: #48433a;
+  --graphite-ink: #f2ede2;
+  --lavender: #6e5d96;
+  --lavender-ink: #faf7f0;
+  --lavender-text: #62528a;
+  --urgency-5: #b3261e;
+  --urgency-5-ink: #fbf6ee;
+  --urgency-3: #e8b13a;
+  --urgency-3-ink: #3a342a;
+  --urgency-1: #ddd5c5;
+  --urgency-1-ink: #3a342a;
+  --importance-1: #e0d9cb;
+  --importance-1-ink: #3a342a;
+  --importance-2: #c7bfae;
+  --importance-2-ink: #3a342a;
+  --importance-3: #a39a88;
+  --importance-3-ink: #211d17;
+  --importance-4: #6b6457;
+  --importance-4-ink: #f7f3ea;
+  --importance-5: #48433a;
+  --importance-5-ink: #f7f3ea;
   --radius: 0.375rem;
   color-scheme: light;
+}
+
+.dark {
+  --paper: #262522;
+  --sheet: #2f2e2a;
+  --ink: #d6d1c6;
+  --ink-faded: #a29d92;
+  --rule: #807b72;
+  --rule-soft: #3a3934;
+  --graphite: #cfc9bd;
+  --graphite-ink: #2a2925;
+  --lavender: #b3a3d6;
+  --lavender-ink: #262522;
+  --lavender-text: #c2b4e0;
+  --urgency-5: #e2726a;
+  --urgency-5-ink: #1f1d1a;
+  --urgency-3: #e0b450;
+  --urgency-3-ink: #262522;
+  --urgency-1: #46443e;
+  --urgency-1-ink: #d6d1c6;
+  --importance-1: #3e3c37;
+  --importance-1-ink: #d6d1c6;
+  --importance-2: #57544d;
+  --importance-2-ink: #ece7dc;
+  --importance-3: #8d887d;
+  --importance-3-ink: #1c1b18;
+  --importance-4: #aca698;
+  --importance-4-ink: #1c1b18;
+  --importance-5: #d6d1c6;
+  --importance-5-ink: #262522;
+  color-scheme: dark;
 }
 
 @layer base {

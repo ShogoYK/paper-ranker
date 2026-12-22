@@ -69,7 +69,7 @@ export function TasksView() {
                       key={header.id}
                       scope="col"
                       aria-sort={sorted ? ARIA_SORT[sorted] : undefined}
-                      className="px-3 py-2 font-semibold whitespace-nowrap"
+                      className="px-2 py-2 font-semibold whitespace-nowrap"
                     >
                       {header.column.getCanSort() ? (
                         <button className="inline-flex items-center gap-1 hover:underline" onClick={header.column.getToggleSortingHandler()}>
@@ -95,11 +95,11 @@ export function TasksView() {
               >
                 {row.getVisibleCells().map((cell) =>
                   cell.column.id === "title" ? (
-                    <th key={cell.id} scope="row" className="min-w-40 px-3 py-2 text-left font-normal">
+                    <th key={cell.id} scope="row" className="min-w-40 px-2 py-2 text-left font-normal">
                       {flexRender(cell.column.columnDef.cell, cell.getContext())}
                     </th>
                   ) : (
-                    <td key={cell.id} className="px-3 py-2 whitespace-nowrap">
+                    <td key={cell.id} className="px-2 py-2 whitespace-nowrap">
                       {flexRender(cell.column.columnDef.cell, cell.getContext())}
                     </td>
                   ),

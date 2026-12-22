@@ -1,25 +1,11 @@
-import { useState } from "react";
 import type { RankedTask, TaskId } from "@/api/types";
 import { TaskActions } from "@/components/TaskActions";
-import { bringToFront, reconcileDeck } from "./deck";
 import { TaskSummary } from "./TaskSummary";
 
 const MAX_EDGES = 2;
 
-function sameOrder(a: readonly TaskId[], b: readonly TaskId[]) {
-  return a.length === b.length && a.every((id, index) => id === b[index]);
-}
-
-export function InProgressDeck({ tasks }: { tasks: RankedTask[] }) {
-  const [order, setOrder] = useState<TaskId[]>(() => tasks.map((ranked) => ranked.task.id));
-  const reconciled = reconcileDeck(
-    order,
-    tasks.map((ranked) => ranked.task.id),
-  );
-  if (!sameOrder(order, reconciled)) setOrder(reconciled);
-
-  const byId = new Map(tasks.map((ranked) => [ranked.task.id, ranked]));
-  const [front, ...behind] = reconciled.map((id) => byId.get(id)!);
+export function InProgressDeck({ tasks, onBringToFront }: { tasks: RankedTask[]; onBringToFront(id: TaskId): void }) {
+  const [front, ...behind] = tasks;
   const edges = behind.slice(0, MAX_EDGES).reverse();
 
   return (
@@ -36,7 +22,7 @@ export function InProgressDeck({ tasks }: { tasks: RankedTask[] }) {
           type="button"
           aria-label={`Trazer “${ranked.task.title}” para a frente`}
           className="deck-motion truncate rounded-md border bg-card px-3 py-1.5 text-left text-sm text-muted-foreground hover:text-foreground"
-          onClick={() => setOrder(bringToFront(reconciled, ranked.task.id))}
+          onClick={() => onBringToFront(ranked.task.id)}
         >
           {ranked.task.title}
         </button>

@@ -196,3 +196,33 @@ test("a task started now enters at the end of the stack", async () => {
   const edges = pinned().getAllByRole("button", { name: /^Trazer/ });
   expect(edges[0]).toHaveAccessibleName(`Trazer “${third}” para a frente`);
 });
+
+async function visitTasksAndReturn(user: ReturnType<typeof renderApp>["user"]) {
+  await user.click(screen.getByRole("tab", { name: "Tarefas" }));
+  expect(screen.queryByRole("region", { name: "Em andamento" })).not.toBeInTheDocument();
+  await user.click(screen.getByRole("tab", { name: "Recomendação" }));
+}
+
+test("the task brought to the front stays there after visiting the Tarefas tab", async () => {
+  const [front, second] = mondayTwoStarted.inProgress.map((ranked) => ranked.task.title);
+  const { user } = renderApp({ snapshot: mondayTwoStarted });
+  await screen.findByRole("region", { name: "Em andamento" });
+  await user.click(bring(second)!);
+  await visitTasksAndReturn(user);
+  expect(pinned().getByRole("heading", { name: second })).toBeInTheDocument();
+  expect(bring(front)).toBeInTheDocument();
+});
+
+test("a task started now stays at the end of the stack after visiting the Tarefas tab", async () => {
+  const [, second] = mondayTwoStarted.inProgress.map((ranked) => ranked.task.title);
+  const [, , third] = mondayThreeStarted.inProgress.map((ranked) => ranked.task.title);
+  const { user } = renderApp({ snapshot: mondayTwoStarted, handlers: { start_task: () => mondayThreeStarted } });
+  await screen.findByRole("region", { name: "Em andamento" });
+  await user.click(bring(second)!);
+  await user.click(screen.getByRole("button", { name: `Começar “${third}”` }));
+  await pinned().findByText("1 de 3");
+  await visitTasksAndReturn(user);
+  expect(pinned().getByRole("heading", { name: second })).toBeInTheDocument();
+  const edges = pinned().getAllByRole("button", { name: /^Trazer/ });
+  expect(edges[0]).toHaveAccessibleName(`Trazer “${third}” para a frente`);
+});

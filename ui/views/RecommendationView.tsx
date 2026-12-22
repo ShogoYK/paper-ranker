@@ -4,6 +4,7 @@ import { allTasks } from "@/api/snapshot";
 import { Button } from "@/components/ui/button";
 import { useDialogs } from "@/dialogs/DialogsProvider";
 import { useLibrary } from "@/library/LibraryProvider";
+import { useDeck } from "./recommendation/DeckProvider";
 import { InProgressDeck } from "./recommendation/InProgressDeck";
 import { NextBlock } from "./recommendation/NextBlock";
 import { Panel } from "./recommendation/Panel";
@@ -24,6 +25,7 @@ function TaskList({ tasks }: { tasks: RankedTask[] }) {
 export function RecommendationView() {
   const { snapshot } = useLibrary();
   const dialogs = useDialogs();
+  const deck = useDeck();
   const [showDone, setShowDone] = useState(false);
   const [first, ...rest] = snapshot.queue;
 
@@ -38,7 +40,7 @@ export function RecommendationView() {
 
   return (
     <div className="flex flex-col gap-8">
-      <NextBlock next={first ?? null} inProgressSlot={snapshot.inProgress.length > 0 ? <InProgressDeck tasks={snapshot.inProgress} /> : null} />
+      <NextBlock next={first ?? null} inProgressSlot={deck.tasks.length > 0 ? <InProgressDeck tasks={deck.tasks} onBringToFront={deck.bringToFront} /> : null} />
       {(rest.length > 0 || snapshot.extras.length > 0) && (
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
           {rest.length > 0 && (

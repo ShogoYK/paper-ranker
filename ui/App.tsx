@@ -2,6 +2,7 @@ import { BackupMenu } from "@/backup/BackupMenu";
 import { DialogsProvider, useDialogs } from "@/dialogs/DialogsProvider";
 import { RecommendationView } from "@/views/RecommendationView";
 import { TasksView } from "@/views/tasks/TasksView";
+import { DeckProvider } from "@/views/recommendation/DeckProvider";
 import { LibraryProvider, useLibrary } from "@/library/LibraryProvider";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/theme/ThemeToggle";
@@ -54,9 +55,11 @@ function Shell() {
 export default function App() {
   return (
     <LibraryProvider>
-      <DialogsProvider>
-        <Shell />
-      </DialogsProvider>
+      <DeckProvider>
+        <DialogsProvider>
+          <Shell />
+        </DialogsProvider>
+      </DeckProvider>
     </LibraryProvider>
   );
 }

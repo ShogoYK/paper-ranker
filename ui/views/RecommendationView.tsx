@@ -6,6 +6,7 @@ import { TaskActions } from "@/components/TaskActions";
 import { useDialogs } from "@/dialogs/DialogsProvider";
 import { useLibrary } from "@/library/LibraryProvider";
 import { cn } from "@/lib/utils";
+import { InProgressDeck } from "./recommendation/InProgressDeck";
 import { NextBlock } from "./recommendation/NextBlock";
 import { TaskSummary } from "./recommendation/TaskSummary";
 
@@ -49,27 +50,12 @@ function Rows({ tasks }: { tasks: RankedTask[] }) {
   );
 }
 
-function InProgressCard({ ranked }: { ranked: RankedTask }) {
-  return (
-    <section aria-labelledby="in-progress-title" className="flex flex-col gap-3">
-      <h2 id="in-progress-title" className="text-sm font-semibold text-muted-foreground">
-        Em andamento
-      </h2>
-      <article data-task className="flex flex-col gap-3">
-        <TaskSummary ranked={ranked} size="card" notes="full" />
-        <TaskActions ranked={ranked} />
-      </article>
-    </section>
-  );
-}
-
 export function RecommendationView() {
   const { snapshot } = useLibrary();
   const dialogs = useDialogs();
   const [showDone, setShowDone] = useState(false);
   const [first, ...rest] = snapshot.queue;
-  const [inProgress] = snapshot.inProgress;
-
+  
   if (allTasks(snapshot).length === 0) {
     return (
       <div className="flex flex-col items-start gap-4 py-16">
@@ -81,7 +67,7 @@ export function RecommendationView() {
 
   return (
     <div className="flex flex-col gap-8">
-      <NextBlock next={first ?? null} inProgressSlot={inProgress ? <InProgressCard ranked={inProgress} /> : null} />
+      <NextBlock next={first ?? null} inProgressSlot={snapshot.inProgress.length > 0 ? <InProgressDeck tasks={snapshot.inProgress} /> : null} />
       {rest.length > 0 && (
         <ol aria-label="Fila" className="flex flex-col divide-y">
           {rest.map((ranked) => (

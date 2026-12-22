@@ -1,6 +1,6 @@
 import { screen, within } from "@testing-library/react";
 import { renderApp } from "@/test/renderApp";
-import { idOf, monday, mondayNextDone, mondayRelatorioStarted } from "@/test/fixtures";
+import { idOf, monday, mondayNextDone, mondayRelatorioStarted, mondayThreeStarted, mondayTwoStarted } from "@/test/fixtures";
 import { EMPTY_SNAPSHOT } from "@/api/types";
 
 const next = () => within(screen.getByRole("region", { name: "Próxima tarefa" }));
@@ -99,4 +99,65 @@ test("notes appear on the card, and a task without notes shows none", async () =
   const artigo = within(queueItems()[0]);
   expect(artigo.getByLabelText("Notas")).toHaveTextContent(/^Ler com o caderno ao lado$/);
   expect(within(queueItems()[2]).queryByLabelText("Notas")).not.toBeInTheDocument();
+});
+
+const bring = (title: string) => screen.queryByRole("button", { name: `Trazer “${title}” para a frente` });
+const pinned = () => within(screen.getByRole("region", { name: "Em andamento" }));
+
+test("with one task in progress there is no deck", async () => {
+  renderApp({ snapshot: mondayRelatorioStarted });
+  await screen.findByRole("region", { name: "Em andamento" });
+  expect(screen.queryByRole("button", { name: /^Trazer/ })).not.toBeInTheDocument();
+  expect(screen.queryByText(/1 de/)).not.toBeInTheDocument();
+});
+
+test("with two, the one behind shows as an edge above and a click brings it to the front", async () => {
+  const [front, second] = mondayTwoStarted.inProgress.map((ranked) => ranked.task.title);
+  const { user, calls } = renderApp({ snapshot: mondayTwoStarted, handlers: { pause_task: () => mondayRelatorioStarted } });
+  await screen.findByRole("region", { name: "Em andamento" });
+  expect(pinned().getByText("1 de 2")).toBeInTheDocument();
+  const edge = bring(second)!;
+  expect(edge).toBeInTheDocument();
+  expect(edge.compareDocumentPosition(pinned().getByRole("heading", { name: front })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  await user.click(edge);
+  expect(pinned().getByRole("heading", { name: second })).toBeInTheDocument();
+  expect(bring(front)).toBeInTheDocument();
+  expect(pinned().getByText("1 de 2")).toBeInTheDocument();
+  await user.click(pinned().getByRole("button", { name: `Pausar “${second}”` }));
+  expect(calls).toContainEqual({ cmd: "pause_task", args: { id: idOf(mondayTwoStarted, second) } });
+});
+
+test("with three, the counter says 1 of 3 and there are two edges", async () => {
+  const [, second, third] = mondayThreeStarted.inProgress.map((ranked) => ranked.task.title);
+  renderApp({ snapshot: mondayThreeStarted });
+  await screen.findByRole("region", { name: "Em andamento" });
+  expect(pinned().getByText("1 de 3")).toBeInTheDocument();
+  expect(pinned().getAllByRole("button", { name: /^Trazer/ })).toHaveLength(2);
+  const farEdge = bring(third)!;
+  const nearEdge = bring(second)!;
+  expect(farEdge.compareDocumentPosition(nearEdge) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});
+
+test("pausing the front one lets the one right behind take over", async () => {
+  const [, second, third] = mondayThreeStarted.inProgress.map((ranked) => ranked.task.title);
+  const { user } = renderApp({ snapshot: mondayThreeStarted, handlers: { pause_task: () => mondayTwoStarted } });
+  await screen.findByRole("region", { name: "Em andamento" });
+  await user.click(bring(third)!);
+  await user.click(pinned().getByRole("button", { name: `Pausar “${third}”` }));
+  expect(await pinned().findByText("1 de 2")).toBeInTheDocument();
+  expect(pinned().getByRole("heading", { name: second })).toBeInTheDocument();
+  expect(pinned().getAllByRole("button", { name: /^Trazer/ })).toHaveLength(1);
+});
+
+test("a task started now enters at the end of the stack", async () => {
+  const [, second] = mondayTwoStarted.inProgress.map((ranked) => ranked.task.title);
+  const [, , third] = mondayThreeStarted.inProgress.map((ranked) => ranked.task.title);
+  const { user } = renderApp({ snapshot: mondayTwoStarted, handlers: { start_task: () => mondayThreeStarted } });
+  await screen.findByRole("region", { name: "Em andamento" });
+  await user.click(bring(second)!);
+  await user.click(screen.getByRole("button", { name: `Começar “${third}”` }));
+  expect(await pinned().findByText("1 de 3")).toBeInTheDocument();
+  expect(pinned().getByRole("heading", { name: second })).toBeInTheDocument();
+  const edges = pinned().getAllByRole("button", { name: /^Trazer/ });
+  expect(edges[0]).toHaveAccessibleName(`Trazer “${third}” para a frente`);
 });

@@ -3,6 +3,8 @@ import { allTasks } from "@/api/snapshot";
 import mondayJson from "../fixtures/monday.json";
 import mondayNextDoneJson from "../fixtures/monday-next-done.json";
 import mondayRelatorioStartedJson from "../fixtures/monday-relatorio-started.json";
+import mondayTwoStartedJson from "../fixtures/monday-two-started.json";
+import mondayThreeStartedJson from "../fixtures/monday-three-started.json";
 
 type AsJson<T> = T extends string
   ? string
@@ -27,6 +29,8 @@ export function snapshotFromJson(json: AsJson<Snapshot>): Snapshot {
 export const monday = snapshotFromJson(mondayJson);
 export const mondayNextDone = snapshotFromJson(mondayNextDoneJson);
 export const mondayRelatorioStarted = snapshotFromJson(mondayRelatorioStartedJson);
+export const mondayTwoStarted = snapshotFromJson(mondayTwoStartedJson);
+export const mondayThreeStarted = snapshotFromJson(mondayThreeStartedJson);
 
 export function idOf(snapshot: Snapshot, title: string): TaskId {
   const found = allTasks(snapshot).find((ranked) => ranked.task.title === title);

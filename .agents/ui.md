@@ -14,7 +14,7 @@ A UI só exibe o `Snapshot` que os comandos devolvem. Fila, posição (`queuePos
 | `library/` | `LibraryProvider` e `useLibrary`: o retrato atual, carregamento, erro e ações. Uma ação por vez; as outras são ignoradas enquanto `busy`, e `save` devolve `done`, `ignored` ou `failed`, para o formulário só fechar quando gravou |
 | `backup/` | Menu Mais opções (⋯) com exportar e importar, e a confirmação de importação |
 | `dialogs/` | `DialogsProvider` e `useDialogs`: qual diálogo está aberto (criar, editar, confirmar exclusão). Excluir a partir do editor abre a confirmação por cima dele, e Cancelar volta à edição intacta |
-| `components/` | Etiquetas, atributos, ações de status, menu ⋯ da tarefa (Editar, Excluir) e confirmação de exclusão, comuns às duas visões; `ui/` são os componentes shadcn |
+| `components/` | Etiquetas, atributos, ações de status, menu ⋯ da tarefa (Editar, Excluir), confirmação de exclusão e `Notice` (o aviso de erro único: faixa do app, recusa do formulário, dados danificados), comuns às duas visões; `ui/` são os componentes shadcn |
 | `views/` | Visão Recomendação (`recommendation/`: bloco Próxima tarefa, baralho de tarefas em andamento, painéis e linhas) e visão Tarefas (`tasks/`: colunas, filtros, estado salvo) |
 | `theme/` | Tema claro e escuro (`theme.ts`), botão de tema e cálculo de contraste |
 | `form/` | Formulário (`TaskDialog`), botões segmentados (`SegmentedChoice`), marca de obrigatório e "opcional" (`FieldMark`), seção "Mais detalhes" (`MoreDetails`) e seu resumo (`details.ts`), conversão do rascunho (`draft.ts`) e seletor de pré-requisitos |
@@ -62,6 +62,7 @@ A visão Tarefas guarda a ordenação e os filtros em `localStorage`, na chave `
 - A ordem do baralho de tarefas em andamento é só da sessão: `deck.ts` (`reconcileDeck`, `bringToFront`) a calcula a partir de `inProgress` do core, e ela não é salva. Ela vive no `DeckProvider`, acima das abas, porque o Radix desmonta a aba inativa e a ordem não pode se perder ao ir para Tarefas e voltar. A reconciliação acontece durante a render do provider, sem efeito, para não aparecer um quadro com a carta da frente antiga.
 - A borda que traz uma tarefa para a frente sai do DOM ao ser usada; o foco vai para o cartão da frente (`tabIndex={-1}`, nomeado pelo título), e não para o `body`.
 - Nas linhas de Depois, Conhecimento extra e Concluídas, os botões aparecem com o mouse sobre a linha, com foco dentro dela ou com o menu ⋯ dela aberto (o menu fica num portal, fora da linha). Em telas sem hover, ficam sempre visíveis. O jsdom não calcula `opacity`; isso se confere no app real (`getComputedStyle`).
+- Na tabela de Tarefas, as ações ficam numa linha (`TaskActions layout="row"`), o título tem largura mínima e quebra só entre palavras, e Fila e Status podem quebrar "em andamento": assim as doze colunas cabem a 1280 px sem rolagem lateral. Fundos atrás de texto são sempre opacos (`bg-muted`, nunca `bg-muted/40`), porque só os pares opacos são medidos.
 - A linha da tabela de Tarefas abre o editor só com clique dentro do próprio DOM da linha: um clique no menu ⋯, que está num portal, borbulha pela árvore do React até a linha.
 
 ## Testes

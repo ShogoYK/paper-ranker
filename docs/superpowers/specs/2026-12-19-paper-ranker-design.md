@@ -103,25 +103,28 @@ Aparência (temas Papel e Escuro, cores, fontes, barra do topo e layout novo das
 ### Visão "Recomendação"
 
 ```
- ── Em andamento ────────────────────────────────
-    Livro Y               U1  I5  ~6h   [Pausar] [Concluir]
-┌ PRÓXIMA ───────────────────────────────────────┐
-│ Artigo paralelo 1   U5* I4*  ~40min            │
-│ * herdado de Artigo 1     [Começar] [Concluir] │
-└────────────────────────────────────────────────┘
- 2. Artigo 1            U5  I4  ~4h    prazo: sex
- 3. Relatório mensal    U3  I5         prazo: qua
- 4. Assunto X           U1  I5
- 5. Assunto Y           U1  I4
- ── Conhecimento extra ──────────────────────────
-    Curiosidade Foucault  [extra]  I3  ~1h
- [+ Nova tarefa]                 [Concluídas (n)]
+┌ Próxima tarefa ─────────────────────────┬ Em andamento ──── 1 de 2 ┐
+│ Artigo paralelo 1                       │ [ Relatório mensal     ] │
+│ U5* I4*  ~40min  8 pág.                 │ Livro Y                  │
+│ * U5 e I4 herdados de Artigo 1          │ U1  I5                   │
+│ [Começar] [Concluir] [⋯]                │ [Pausar] [Concluir] [⋯]  │
+└─────────────────────────────────────────┴──────────────────────────┘
+┌ Depois ────────────────────────────┐ ┌ Conhecimento extra ───────┐
+│ 2. Artigo 1   U5 I4 ~4h prazo: sex │ │ Curiosidade Foucault      │
+│ 3. Relatório mensal  U3 I5         │ │ U1 I3 extra ~1h30         │
+│ 4. Assunto X  U1 I5                │ └───────────────────────────┘
+│ 5. Assunto Y  U1 I4                │
+└────────────────────────────────────┘
+ Concluídas (n)
 ```
 
-- **Cartão "Próxima"** em destaque com a tarefa nº 1 e o botão Concluir.
-- **Etiquetas** de urgência, importância e extra sempre visíveis, com cor por nível. Valores herdados aparecem marcados.
-- **Notas** aparecem no cartão de cada tarefa, quando preenchidas (decidido pelo usuário em 2026-12-19). Na tabela da visão Tarefas, ficam no editor.
-- **Formulário** de criar/editar (painel ou modal) mostra título, urgência e importância em destaque e os campos opcionais logo abaixo; pré-requisitos são escolhidos numa lista com busca.
+- **"Próxima tarefa"** em destaque, num bloco escuro, com a tarefa nº 1 e os botões Começar e Concluir. À direita, **Em andamento**: com duas ou mais, um baralho em que a de trás aparece como uma borda clicável que a traz para a frente; Pausar e Concluir agem sobre a da frente. A ordem do baralho vale só na sessão.
+- **Depois** (a fila, a partir do nº 2) e **Conhecimento extra** ficam lado a lado; sem extras, a fila ocupa a largura toda.
+- **Etiquetas** de urgência, importância e extra sempre visíveis, com cor por nível. Valores herdados aparecem marcados, com a origem.
+- **Notas** aparecem no cartão de cada tarefa, quando preenchidas (decidido pelo usuário em 2026-12-19); nas linhas, numa linha só, com o texto inteiro ao passar o mouse. Na tabela da visão Tarefas, ficam no editor.
+- **Editar e Excluir** ficam no menu ⋯ de cada tarefa. Nas linhas, os botões aparecem ao passar o mouse ou com foco.
+- **Formulário** de criar e editar, numa janela no centro: Título, Urgência e Importância lado a lado (botões segmentados), Pré-requisitos (lista com busca), Notas, Conhecimento extra e "Mais detalhes" (dificuldade, páginas, tempo e prazo), que começa fechado e resume o que está preenchido.
+
 ### Visão "Tarefas"
 
 Todas as tarefas numa tabela, com **todos os atributos em colunas**, sem precisar abrir nenhuma:
@@ -141,7 +144,7 @@ Todas as tarefas numa tabela, com **todos os atributos em colunas**, sem precisa
 
 - Clicar no cabeçalho ordena por aquela coluna; filtros combinam entre si; a coluna **Fila** mostra a posição na recomendação.
 - Clicar numa linha abre o detalhe/edição, com pré-requisitos e notas.
-- Cada linha tem ações diretas: começar/pausar, concluir, editar, excluir. É assim que ela escolhe uma tarefa diferente da recomendada. Concluídas aparecem pelo filtro de status.
+- Cada linha tem ações diretas: começar/pausar e concluir, com editar e excluir no menu ⋯. É assim que ela escolhe uma tarefa diferente da recomendada. Concluídas aparecem pelo filtro de status.
 - Ordenação e filtros escolhidos são lembrados entre aberturas do app (minha decisão).
 
 ### Comum às duas visões

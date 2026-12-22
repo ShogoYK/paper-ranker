@@ -55,6 +55,7 @@ A visão Tarefas guarda a ordenação e os filtros em `localStorage`, na chave `
 ## Recomendação
 
 - A ordem do baralho de tarefas em andamento é só da sessão: `deck.ts` (`reconcileDeck`, `bringToFront`) a calcula a partir de `inProgress` do core, e ela não é salva. Ela vive no `DeckProvider`, acima das abas, porque o Radix desmonta a aba inativa e a ordem não pode se perder ao ir para Tarefas e voltar. A reconciliação acontece durante a render do provider, sem efeito, para não aparecer um quadro com a carta da frente antiga.
+- A borda que traz uma tarefa para a frente sai do DOM ao ser usada; o foco vai para o cartão da frente (`tabIndex={-1}`, nomeado pelo título), e não para o `body`.
 - Nas linhas de Depois, Conhecimento extra e Concluídas, os botões aparecem com o mouse sobre a linha, com foco dentro dela ou com o menu ⋯ dela aberto (o menu fica num portal, fora da linha). Em telas sem hover, ficam sempre visíveis. O jsdom não calcula `opacity`; isso se confere no app real (`getComputedStyle`).
 - A linha da tabela de Tarefas abre o editor só com clique dentro do próprio DOM da linha: um clique no menu ⋯, que está num portal, borbulha pela árvore do React até a linha.
 

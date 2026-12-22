@@ -226,3 +226,12 @@ test("a task started now stays at the end of the stack after visiting the Tarefa
   const edges = pinned().getAllByRole("button", { name: /^Trazer/ });
   expect(edges[0]).toHaveAccessibleName(`Trazer “${third}” para a frente`);
 });
+
+test("bringing a task to the front with the keyboard moves focus to its card", async () => {
+  const [, second] = mondayTwoStarted.inProgress.map((ranked) => ranked.task.title);
+  const { user } = renderApp({ snapshot: mondayTwoStarted });
+  await screen.findByRole("region", { name: "Em andamento" });
+  bring(second)!.focus();
+  await user.keyboard("{Enter}");
+  expect(pinned().getByRole("article", { name: second })).toHaveFocus();
+});

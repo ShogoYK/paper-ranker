@@ -17,7 +17,7 @@ A UI só exibe o `Snapshot` que os comandos devolvem. Fila, posição (`queuePos
 | `components/` | Etiquetas, atributos, ações de status, menu ⋯ da tarefa (Editar, Excluir) e confirmação de exclusão, comuns às duas visões; `ui/` são os componentes shadcn |
 | `views/` | Visão Recomendação (`recommendation/`: bloco Próxima tarefa, baralho de tarefas em andamento, painéis e linhas) e visão Tarefas (`tasks/`: colunas, filtros, estado salvo) |
 | `theme/` | Tema claro e escuro (`theme.ts`), botão de tema e cálculo de contraste |
-| `form/` | Formulário, conversão do rascunho e seletor de pré-requisitos |
+| `form/` | Formulário (`TaskDialog`), botões segmentados (`SegmentedChoice`), marca de obrigatório e "opcional" (`FieldMark`), seção "Mais detalhes" (`MoreDetails`) e seu resumo (`details.ts`), conversão do rascunho (`draft.ts`) e seletor de pré-requisitos |
 | `fixtures/` | Retratos gerados pelo core (ver abaixo); nunca editados à mão |
 | `test/` | Helpers de teste: fixtures tipadas, `mockCommands`, `renderApp` |
 
@@ -51,6 +51,11 @@ A visão Tarefas guarda a ordenação e os filtros em `localStorage`, na chave `
 - `@custom-variant dark` faz o `dark:` do Tailwind obedecer à classe `dark` no `<html>`, e não ao `prefers-color-scheme`.
 - `ui/theme/theme.ts` decide o tema: a escolha salva em `localStorage` (`paper-ranker:theme`, `"light"` ou `"dark"`; outro valor é ignorado) ou, sem ela, o Windows. `mountApp` (`ui/mount.tsx`, chamado por `main.tsx`) roda o `bootTheme` antes do `createRoot`, para a tela não abrir no tema errado; `mount.test.tsx` protege isso. O `ThemeToggle` lê o tema da classe do `<html>`, acompanha o Windows enquanto não há escolha e, depois do primeiro clique, salva e para de acompanhar.
 - `ui/theme/contrast.test.ts` lê o `styles.css` e mede cada par de texto (4,5:1) e a borda de controle (3:1) nos dois temas. Ele também mede o texto do botão principal com o hover a 90% (sobre o papel, a folha e o bloco escuro) e recusa anel de foco ou contorno de marcação com opacidade (`ring-ring/50`, `outline-foreground/50`), que derrubam o contraste. Cor nova de texto entra nos pares desse teste, inclusive as combinações que só existem dentro do bloco escuro (texto apagado ou lavanda sobre o hover `graphite-soft`). O teste mede só cores; não lê o fonte dos componentes para saber quais classes eles usam.
+
+## Formulário
+
+- A ordem dos campos e o que fica em "Mais detalhes" estão na seção 4.5 do design novo. Os campos de "Mais detalhes" ficam sempre montados e só levam `hidden` com a seção fechada: desmontar perderia o `validity.badInput` de uma data digitada pela metade. Quando `toDraft` aponta erro num campo de `DETAIL_FIELDS`, a seção abre.
+- O `*` dos obrigatórios fica fora do nome acessível (`aria-hidden`, fora do `<label>`); o campo leva `required`. Nos segmentos, o rádio leva o nome "nível · significado" e o texto visível fica em duas linhas.
 
 ## Recomendação
 

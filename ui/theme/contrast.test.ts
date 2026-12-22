@@ -119,3 +119,10 @@ test("contrastRatio confere com valores conhecidos", () => {
 test("os dois temas definem as mesmas variáveis", () => {
   expect(Object.keys(vars.dark).sort()).toEqual(Object.keys(vars.light).sort());
 });
+
+test("a borda do baralho usa só pares de cor medidos dentro do bloco escuro", () => {
+  const source = readFileSync(resolve(process.cwd(), "ui/views/recommendation/InProgressDeck.tsx"), "utf8");
+  const edgeClasses = /<button[^>]*className="([^"]*)"/.exec(source)?.[1].split(/\s+/);
+  expect(edgeClasses).toEqual(expect.arrayContaining(["bg-card", "border", "text-muted-foreground"]));
+  expect(edgeClasses).not.toContain("bg-muted");
+});

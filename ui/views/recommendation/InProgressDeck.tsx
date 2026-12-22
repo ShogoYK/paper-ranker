@@ -35,7 +35,7 @@ export function InProgressDeck({ tasks }: { tasks: RankedTask[] }) {
           key={ranked.task.id}
           type="button"
           aria-label={`Trazer “${ranked.task.title}” para a frente`}
-          className="deck-motion truncate rounded-md border bg-muted px-3 py-1.5 text-left text-sm text-muted-foreground hover:text-foreground"
+          className="deck-motion truncate rounded-md border bg-card px-3 py-1.5 text-left text-sm text-muted-foreground hover:text-foreground"
           onClick={() => setOrder(bringToFront(reconciled, ranked.task.id))}
         >
           {ranked.task.title}

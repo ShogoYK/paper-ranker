@@ -113,7 +113,10 @@ test("with one task in progress there is no deck", async () => {
 
 test("with two, the one behind shows as an edge above and a click brings it to the front", async () => {
   const [front, second] = mondayTwoStarted.inProgress.map((ranked) => ranked.task.title);
-  const { user, calls } = renderApp({ snapshot: mondayTwoStarted, handlers: { pause_task: () => mondayRelatorioStarted } });
+  const { user, calls } = renderApp({
+    snapshot: mondayTwoStarted,
+    handlers: { pause_task: () => mondayTwoStarted, complete_task: () => mondayRelatorioStarted },
+  });
   await screen.findByRole("region", { name: "Em andamento" });
   expect(pinned().getByText("1 de 2")).toBeInTheDocument();
   const edge = bring(second)!;
@@ -125,6 +128,8 @@ test("with two, the one behind shows as an edge above and a click brings it to t
   expect(pinned().getByText("1 de 2")).toBeInTheDocument();
   await user.click(pinned().getByRole("button", { name: `Pausar “${second}”` }));
   expect(calls).toContainEqual({ cmd: "pause_task", args: { id: idOf(mondayTwoStarted, second) } });
+  await user.click(pinned().getByRole("button", { name: `Concluir “${second}”` }));
+  expect(calls).toContainEqual({ cmd: "complete_task", args: { id: idOf(mondayTwoStarted, second) } });
 });
 
 test("with three, the counter says 1 of 3 and there are two edges", async () => {

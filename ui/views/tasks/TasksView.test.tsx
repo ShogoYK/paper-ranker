@@ -1,6 +1,7 @@
 import { screen, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import { renderApp } from "@/test/renderApp";
+import { chooseFromTaskMenu } from "@/test/menu";
 import { idOf, monday, mondayNextDone, mondayRelatorioStarted } from "@/test/fixtures";
 import type { Snapshot } from "@/api/types";
 import type { Handlers } from "@/test/ipc";
@@ -151,4 +152,19 @@ test("a done prerequisite is marked in the table", async () => {
   const { user } = await openTasks(mondayNextDone);
   await toggle(user, /^Status/, "concluída");
   expect(cell("Artigo 1", "Pré-requisitos")).toHaveTextContent(/^Artigo paralelo 1 \(concluída\)$/);
+});
+
+test("Excluir no menu da linha abre só a confirmação, sem o editor", async () => {
+  const { user } = await openTasks();
+  await chooseFromTaskMenu(user, "Assunto X", "Excluir");
+  expect(await screen.findByRole("alertdialog", { name: "Excluir “Assunto X”?" })).toBeInTheDocument();
+  expect(screen.queryByRole("dialog", { name: "Editar tarefa" })).not.toBeInTheDocument();
+});
+
+test("Editar no menu da linha abre um único editor com a tarefa da linha", async () => {
+  const { user } = await openTasks();
+  await chooseFromTaskMenu(user, "Assunto X", "Editar");
+  const editors = await screen.findAllByRole("dialog", { name: "Editar tarefa" });
+  expect(editors).toHaveLength(1);
+  expect(within(editors[0]).getByLabelText("Título")).toHaveValue("Assunto X");
 });

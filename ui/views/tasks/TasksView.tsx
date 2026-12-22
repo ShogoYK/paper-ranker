@@ -28,8 +28,9 @@ export function TasksView() {
     () => taskColumns({ titleOf: titleOf(snapshot), prerequisiteLabel: prerequisiteLabelOf(snapshot), onEdit: dialogs.edit }),
     [snapshot, dialogs],
   );
-  const editUnlessButton = (event: MouseEvent<HTMLTableRowElement>, id: string) => {
-    if (!(event.target as Element).closest("button")) dialogs.edit(id);
+  const editUnlessInteractive = (event: MouseEvent<HTMLTableRowElement>, id: string) => {
+    const target = event.target as Element;
+    if (event.currentTarget.contains(target) && !target.closest("button")) dialogs.edit(id);
   };
 
   const table = useReactTable({
@@ -90,7 +91,7 @@ export function TasksView() {
               <tr
                 key={row.id}
                 className={cn("cursor-pointer border-b last:border-b-0 hover:bg-muted/40", row.original.task.status === "done" && "text-muted-foreground")}
-                onClick={(event) => editUnlessButton(event, row.original.task.id)}
+                onClick={(event) => editUnlessInteractive(event, row.original.task.id)}
               >
                 {row.getVisibleCells().map((cell) =>
                   cell.column.id === "title" ? (

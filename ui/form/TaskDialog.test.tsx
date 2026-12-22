@@ -2,6 +2,7 @@ import { screen, within } from "@testing-library/react";
 import { renderApp } from "@/test/renderApp";
 import { chooseFromTaskMenu } from "@/test/menu";
 import { idOf, monday, mondayNextDone } from "@/test/fixtures";
+import { DETAIL_FIELDS } from "./details";
 import type { Snapshot } from "@/api/types";
 import type { Handlers } from "@/test/ipc";
 
@@ -329,4 +330,26 @@ test("data pela metade com a seção fechada ainda é recusada", async () => {
   expect(details()).toHaveAttribute("aria-expanded", "true");
   expect(deadline).toHaveAccessibleDescription("Use uma data completa, com ano de 4 dígitos.");
   expect(calls.some((c) => c.cmd === "update_task")).toBe(false);
+});
+
+const DETAIL_CONTROLS: Record<(typeof DETAIL_FIELDS)[number], { kind: "group" | "label"; name: string }> = {
+  difficulty: { kind: "group", name: "Dificuldade" },
+  pages: { kind: "label", name: "Páginas" },
+  minutes: { kind: "label", name: "Tempo estimado (min)" },
+  deadline: { kind: "label", name: "Prazo" },
+};
+
+test("Mais detalhes contém exatamente os campos de DETAIL_FIELDS", async () => {
+  const { user } = await openApp();
+  await user.click(screen.getAllByRole("button", { name: "+ Nova tarefa" })[0]);
+  await user.click(details());
+  const region = within(document.getElementById(details().getAttribute("aria-controls")!)!);
+  for (const field of DETAIL_FIELDS) {
+    const { kind, name } = DETAIL_CONTROLS[field];
+    expect(kind === "group" ? region.getByRole("group", { name }) : region.getByLabelText(name)).toBeVisible();
+  }
+  expect(region.getAllByRole("group")).toHaveLength(DETAIL_FIELDS.filter((field) => DETAIL_CONTROLS[field].kind === "group").length);
+  const regionElement = document.getElementById(details().getAttribute("aria-controls")!)!;
+  const singleControls = regionElement.querySelectorAll("input:not([type=radio]), textarea, select");
+  expect(singleControls).toHaveLength(DETAIL_FIELDS.filter((field) => DETAIL_CONTROLS[field].kind === "label").length);
 });

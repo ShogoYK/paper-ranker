@@ -1,10 +1,7 @@
 import { formatDeadline, formatMinutes } from "@/format";
-import type { FormValues } from "./draft";
+import { COMPLETE_DATE, WHOLE_NUMBER, type FormValues } from "./draft";
 
 export const DETAIL_FIELDS = ["difficulty", "pages", "minutes", "deadline"] as const satisfies readonly (keyof FormValues)[];
-
-const WHOLE_NUMBER = /^\d+$/;
-const COMPLETE_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 function pagesSummary(text: string): string {
   if (!WHOLE_NUMBER.test(text)) return `${text} páginas`;

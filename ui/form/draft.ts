@@ -61,10 +61,13 @@ class FieldError {
   ) {}
 }
 
+export const WHOLE_NUMBER = /^\d+$/;
+export const COMPLETE_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
 function wholeNumber(values: FormValues, field: "pages" | "minutes" | "difficulty"): number | null {
   const text = values[field].trim();
   if (text === "") return null;
-  if (!/^\d+$/.test(text)) throw new FieldError(field, NOT_A_WHOLE_NUMBER);
+  if (!WHOLE_NUMBER.test(text)) throw new FieldError(field, NOT_A_WHOLE_NUMBER);
   const value = Number(text);
   if (value > LARGEST_STORED_NUMBER) throw new FieldError(field, "Número grande demais.");
   return value;
@@ -72,7 +75,7 @@ function wholeNumber(values: FormValues, field: "pages" | "minutes" | "difficult
 
 function calendarDate(values: FormValues, dateFieldIncomplete: boolean): string | null {
   if (values.deadline === "" && !dateFieldIncomplete) return null;
-  if (dateFieldIncomplete || !/^\d{4}-\d{2}-\d{2}$/.test(values.deadline)) throw new FieldError("deadline", "Use uma data completa, com ano de 4 dígitos.");
+  if (dateFieldIncomplete || !COMPLETE_DATE.test(values.deadline)) throw new FieldError("deadline", "Use uma data completa, com ano de 4 dígitos.");
   return values.deadline;
 }
 

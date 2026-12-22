@@ -203,10 +203,10 @@ Cada V é uma entrega no sentido do `CLAUDE.md`: no fim de cada uma há revisor 
 - [x] Exemplo de segunda-feira conferido no app real nos dois temas
 
 ### V3 — Formulário
-- [ ] Ordem dos campos da seção 4.5
-- [ ] Botões segmentados para urgência, importância e dificuldade
-- [ ] "Mais detalhes" fechado por padrão, com resumo
-- [ ] Erro em campo escondido abre a seção
+- [x] Ordem dos campos da seção 4.5
+- [x] Botões segmentados para urgência, importância e dificuldade
+- [x] "Mais detalhes" fechado por padrão, com resumo
+- [x] Erro em campo escondido abre a seção
 
 ### V4 — Tarefas, diálogos e fechamento
 - [ ] Visão Tarefas no estilo novo
@@ -215,6 +215,15 @@ Cada V é uma entrega no sentido do `CLAUDE.md`: no fim de cada uma há revisor 
 - [ ] Critérios da E3 conferidos no app real nos dois temas
 
 ### Onde paramos
+- 2026-12-22: **V3 concluída** (commits `c391ded`..`a3dce16` na `main`).
+  - Evidência:
+    - `npm run check` com exit 0: 148 testes Rust e 166 de UI;
+    - testes novos: ordem exata dos campos da seção 4.5 (posição no DOM), `*` fora do nome acessível e "opcional", níveis vindos de `api/types.ts`, "Mais detalhes" fechado ao criar e ao editar, resumo (`details.test.ts`), abrir pelo teclado, erro em campo escondido abrindo a seção, data pela metade com a seção fechada, salvar sem abrir mantendo os detalhes, e a lista `DETAIL_FIELDS` igual aos campos da seção;
+    - **app real** nos dois temas: ordem e Urgência/Importância lado a lado; resumo "Mais detalhes · dificuldade 3, 30 páginas, prazo sex 25/12" ao editar Artigo 1, fechado; grade 2×2 sobre o fundo da página; "2,5" em Páginas com a seção fechada abriu a seção com a mensagem; criar "Revisão do capítulo 2" só com os obrigatórios a pôs na fila; Tab e setas mostram o anel de foco por fora do segmento escolhido. Banco real devolvido; o da verificação ficou como `paper-ranker.db.v3-verificacao`.
+  - O revisor frio achou o anel de foco invisível no segmento escolhido (1,08:1 no Papel), expressões repetidas entre `details.ts` e `draft.ts` e a lista `DETAIL_FIELDS` sem amarra com os campos da seção. Todos foram corrigidos; o par texto de erro sobre o painel entrou no teste de contraste (Escuro: `--urgency-5` `#e2726a` → `#e6786f`).
+  - Decisões do construtor: botão "Criar tarefa" ao criar (como no desenho da 4.5) e "Salvar" ao editar; o primeiro segmento de Dificuldade mostra "—" e se chama "Sem dificuldade"; "Mais detalhes" usa o fundo da página (`paper`) sobre o painel do diálogo; os campos escondidos ficam montados com `hidden`; uma recusa do core sobre um campo de detalhe não abre a seção (a mensagem do core é texto livre e aparece abaixo dela).
+  - Observações: a Dificuldade fica apertada na célula da grade ("simples ou conhecido" em três linhas); o campo de data segue o formato do WebView (`12/25/2026`), como antes do redesenho; o formulário não leva o foco ao campo com erro.
+  - **Próximo passo:** executar a V4 pelo plano `docs/superpowers/plans/2026-12-22-v4-tarefas-dialogos.md`.
 - 2026-12-22: **V2 concluída** (commits `80b8128`..`60cbd51` na `main`).
   - Evidência:
     - `npm run check` com exit 0 e zero avisos: 148 testes Rust e 151 de UI;

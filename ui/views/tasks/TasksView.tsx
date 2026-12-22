@@ -95,7 +95,7 @@ export function TasksView() {
               >
                 {row.getVisibleCells().map((cell) =>
                   cell.column.id === "title" ? (
-                    <th key={cell.id} scope="row" className="px-3 py-2 text-left font-normal">
+                    <th key={cell.id} scope="row" className="min-w-40 px-3 py-2 text-left font-normal">
                       {flexRender(cell.column.columnDef.cell, cell.getContext())}
                     </th>
                   ) : (

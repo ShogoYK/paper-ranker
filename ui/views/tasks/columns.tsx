@@ -30,7 +30,7 @@ export function taskColumns({ titleOf, prerequisiteLabel, onEdit }: ColumnContex
       accessorFn: (r) => r.task.title,
       sortingFn: (a, b) => a.original.task.title.localeCompare(b.original.task.title, "pt-BR"),
       cell: ({ row }) => (
-        <button className="text-left font-title text-base wrap-anywhere hover:underline" onClick={() => onEdit(row.original.task.id)}>
+        <button className="text-left font-title text-base break-words hover:underline" onClick={() => onEdit(row.original.task.id)}>
           {row.original.task.title}
         </button>
       ),
@@ -75,7 +75,7 @@ export function taskColumns({ titleOf, prerequisiteLabel, onEdit }: ColumnContex
       header: "Pré-requisitos",
       enableSorting: false,
       cell: ({ row }) => (
-        <span className="block max-w-56 wrap-anywhere whitespace-normal">{row.original.task.prerequisites.map(prerequisiteLabel).join(", ")}</span>
+        <span className="block max-w-56 break-words whitespace-normal">{row.original.task.prerequisites.map(prerequisiteLabel).join(", ")}</span>
       ),
     },
     {
@@ -83,13 +83,13 @@ export function taskColumns({ titleOf, prerequisiteLabel, onEdit }: ColumnContex
       header: "Fila",
       accessorFn: (r) => (r.task.status === "inProgress" ? 0 : (r.queuePosition ?? undefined)),
       sortUndefined: "last",
-      cell: ({ row }) => queueLabel(row.original),
+      cell: ({ row }) => <span className="whitespace-normal">{queueLabel(row.original)}</span>,
     },
     {
       id: "status",
       header: "Status",
       accessorFn: (r) => STATUS_ORDER[r.task.status],
-      cell: ({ row }) => STATUS_LABELS[row.original.task.status],
+      cell: ({ row }) => <span className="whitespace-normal">{STATUS_LABELS[row.original.task.status]}</span>,
     },
     {
       id: "actions",

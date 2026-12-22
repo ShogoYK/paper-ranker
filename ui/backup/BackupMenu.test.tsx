@@ -10,7 +10,7 @@ const invalid = "A tarefa nº 3 do backup tem dados inválidos. Os dados atuais 
 async function openMenu(handlers: Handlers) {
   const app = renderApp({ snapshot: monday, handlers });
   await screen.findByRole("tab", { name: "Recomendação" });
-  await app.user.click(screen.getByRole("button", { name: "Backup" }));
+  await app.user.click(screen.getByRole("button", { name: "Mais opções" }));
   return app;
 }
 
@@ -28,7 +28,7 @@ test("exportar grava no caminho escolhido e avisa onde", async () => {
 test("cancelar o diálogo de exportar não envia nada", async () => {
   const { user, calls } = await openMenu({ "plugin:dialog|save": () => null });
   await user.click(screen.getByRole("menuitem", { name: "Exportar dados…" }));
-  await screen.findByRole("button", { name: "Backup" });
+  await screen.findByRole("button", { name: "Mais opções" });
   expect(sent(calls, "plugin:dialog|save")).toHaveLength(1);
   expect(sent(calls, "export_backup")).toHaveLength(0);
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
@@ -79,7 +79,7 @@ test("cancelar a confirmação não importa nada", async () => {
 test("cancelar o diálogo de abrir não envia nada", async () => {
   const { user, calls } = await openMenu({ "plugin:dialog|open": () => null });
   await user.click(screen.getByRole("menuitem", { name: "Importar dados…" }));
-  await screen.findByRole("button", { name: "Backup" });
+  await screen.findByRole("button", { name: "Mais opções" });
   expect(sent(calls, "plugin:dialog|open")).toHaveLength(1);
   expect(sent(calls, "inspect_backup")).toHaveLength(0);
   expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
@@ -119,7 +119,7 @@ test("a confirmação concorda no singular e quando não há dados atuais", asyn
     snapshot: EMPTY_SNAPSHOT,
     handlers: { "plugin:dialog|open": () => "C:\\b.json", inspect_backup: () => ({ ...summary, taskCount: 1 }) },
   });
-  await user.click(await screen.findByRole("button", { name: "Backup" }));
+  await user.click(await screen.findByRole("button", { name: "Mais opções" }));
   await user.click(screen.getByRole("menuitem", { name: "Importar dados…" }));
   const dialog = await screen.findByRole("alertdialog", { name: "Importar backup?" });
   expect(dialog).toHaveTextContent("Backup de 19/12/2026 às 19:30, com 1 tarefa.");
@@ -147,4 +147,11 @@ test("enquanto importa, a confirmação não pode ser cancelada nem clicada de n
   finish(mondayNextDone);
   expect(await screen.findByRole("status")).toHaveTextContent("Backup importado: 3 tarefas.");
   expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+});
+
+test("o botão Backup não aparece mais na barra", async () => {
+  renderApp({ snapshot: monday });
+  await screen.findByRole("tab", { name: "Recomendação" });
+  expect(screen.queryByRole("button", { name: "Backup" })).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Mais opções" })).toBeInTheDocument();
 });

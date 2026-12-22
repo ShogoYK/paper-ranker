@@ -66,7 +66,7 @@ test("banco danificado mostra onde está o arquivo e oferece começar do zero", 
   render(<App />);
   expect(await screen.findByText(DATABASE_PATH)).toBeInTheDocument();
   expect(screen.getByText("O arquivo danificado é guardado ao lado, com outro nome; nada é apagado.")).toBeInTheDocument();
-  expect(screen.getByText("Se você tiver um backup, importe-o depois pelo menu Backup.")).toBeInTheDocument();
+  expect(screen.getByText("Se você tiver um backup, importe-o depois pelo menu Mais opções (⋯).")).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Começar do zero" }));
   expect(await screen.findByRole("tab", { name: "Recomendação" })).toHaveAttribute("aria-selected", "true");
   expect(calls.filter((c) => c.cmd === "set_aside_damaged_database")).toHaveLength(1);

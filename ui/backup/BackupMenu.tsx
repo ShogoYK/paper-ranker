@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Ellipsis } from "lucide-react";
 import { commands } from "@/api/commands";
 import { chooseBackupFile, chooseExportPath } from "@/api/files";
 import { allTasks } from "@/api/snapshot";
@@ -66,7 +67,9 @@ export function BackupMenu() {
       )}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline">Backup</Button>
+          <Button variant="ghost" size="icon" aria-label="Mais opções" title="Mais opções">
+            <Ellipsis aria-hidden />
+          </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem onSelect={() => void exportData()}>Exportar dados…</DropdownMenuItem>

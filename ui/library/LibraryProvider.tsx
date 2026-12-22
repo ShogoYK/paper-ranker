@@ -106,7 +106,7 @@ function LoadFailed({ message, onRetry, onStarted }: { message: string; onRetry(
     <main className="mx-auto max-w-xl p-8">
       <div className="rounded-xl border bg-card p-6">
         <h1 className="font-title text-2xl text-brand">Não foi possível abrir os dados</h1>
-        <p className="mt-3">{message}</p>
+        <p className="mt-3 wrap-anywhere">{message}</p>
         <Button className="mt-6" onClick={onRetry}>
           Tentar de novo
         </Button>

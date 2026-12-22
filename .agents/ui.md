@@ -14,8 +14,8 @@ A UI só exibe o `Snapshot` que os comandos devolvem. Fila, posição (`queuePos
 | `library/` | `LibraryProvider` e `useLibrary`: o retrato atual, carregamento, erro e ações. Uma ação por vez; as outras são ignoradas enquanto `busy`, e `save` devolve `done`, `ignored` ou `failed`, para o formulário só fechar quando gravou |
 | `backup/` | Menu Mais opções (⋯) com exportar e importar, e a confirmação de importação |
 | `dialogs/` | `DialogsProvider` e `useDialogs`: qual diálogo está aberto (criar, editar, confirmar exclusão). Excluir a partir do editor abre a confirmação por cima dele, e Cancelar volta à edição intacta |
-| `components/` | Etiquetas, atributos, ações e confirmação de exclusão, comuns às duas visões; `ui/` são os componentes shadcn |
-| `views/` | Visão Recomendação e visão Tarefas (`tasks/`: colunas, filtros, estado salvo) |
+| `components/` | Etiquetas, atributos, ações de status, menu ⋯ da tarefa (Editar, Excluir) e confirmação de exclusão, comuns às duas visões; `ui/` são os componentes shadcn |
+| `views/` | Visão Recomendação (`recommendation/`: bloco Próxima tarefa, baralho de tarefas em andamento, painéis e linhas) e visão Tarefas (`tasks/`: colunas, filtros, estado salvo) |
 | `theme/` | Tema claro e escuro (`theme.ts`), botão de tema e cálculo de contraste |
 | `form/` | Formulário, conversão do rascunho e seletor de pré-requisitos |
 | `fixtures/` | Retratos gerados pelo core (ver abaixo); nunca editados à mão |
@@ -47,9 +47,16 @@ A visão Tarefas guarda a ordenação e os filtros em `localStorage`, na chave `
 ## Tema
 
 - Cores só em `styles.css`: o bloco `:root` é o Papel e o `.dark` é o Escuro, com os mesmos nomes de variável. O `@theme inline` as mapeia para os tokens do Tailwind (`primary` = lavanda, `hero`, `brand`, `urgency-*`, `importance-*` e seus `*-foreground`). Componente nenhum usa cor fixa nem classe `dark:` própria.
+- O bloco "Próxima tarefa" usa a classe `hero-surface`, que troca `--paper`, `--sheet`, `--ink`, `--ink-faded`, `--rule`, `--rule-soft` e `--lavender-text` pelas versões `--graphite-*`. Assim `bg-card`, `text-muted-foreground`, `border`, `ring` e `text-brand` ficam legíveis dentro dele sem classe nova. Lá dentro, `--badge-edge` desenha a borda das etiquetas, cuja cor de fundo pode coincidir com a do bloco; fora dele ela é transparente.
 - `@custom-variant dark` faz o `dark:` do Tailwind obedecer à classe `dark` no `<html>`, e não ao `prefers-color-scheme`.
 - `ui/theme/theme.ts` decide o tema: a escolha salva em `localStorage` (`paper-ranker:theme`, `"light"` ou `"dark"`; outro valor é ignorado) ou, sem ela, o Windows. `mountApp` (`ui/mount.tsx`, chamado por `main.tsx`) roda o `bootTheme` antes do `createRoot`, para a tela não abrir no tema errado; `mount.test.tsx` protege isso. O `ThemeToggle` lê o tema da classe do `<html>`, acompanha o Windows enquanto não há escolha e, depois do primeiro clique, salva e para de acompanhar.
 - `ui/theme/contrast.test.ts` lê o `styles.css` e mede cada par de texto (4,5:1) e a borda de controle (3:1) nos dois temas. Ele também mede o texto do botão principal com o hover a 90% e recusa anel de foco ou contorno de marcação com opacidade (`ring-ring/50`, `outline-foreground/50`), que derrubam o contraste. Cor nova de texto entra nos pares desse teste.
+
+## Recomendação
+
+- A ordem do baralho de tarefas em andamento é só da sessão: `deck.ts` (`reconcileDeck`, `bringToFront`) a calcula a partir de `inProgress` do core, e ela não é salva. A reconciliação acontece durante a render, sem efeito, para não aparecer um quadro com a carta da frente antiga.
+- Nas linhas de Depois, Conhecimento extra e Concluídas, os botões aparecem com o mouse sobre a linha, com foco dentro dela ou com o menu ⋯ dela aberto (o menu fica num portal, fora da linha). Em telas sem hover, ficam sempre visíveis. O jsdom não calcula `opacity`; isso se confere no app real (`getComputedStyle`).
+- A linha da tabela de Tarefas abre o editor só com clique dentro do próprio DOM da linha: um clique no menu ⋯, que está num portal, borbulha pela árvore do React até a linha.
 
 ## Testes
 

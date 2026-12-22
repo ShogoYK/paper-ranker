@@ -235,7 +235,7 @@ O trabalho vai se estender por várias sessões. **Cada sessão começa lendo es
 - [x] Plano de E2 (`docs/superpowers/plans/2026-12-19-e2-persistencia.md`)
 - [x] Plano de E3 (`docs/superpowers/plans/2026-12-19-e3-interface.md`)
 - [x] Plano de E4 (`docs/superpowers/plans/2026-12-19-e4-backup.md`)
-- [ ] Plano de E5
+- [x] Plano de E5 (`docs/superpowers/plans/2026-12-22-e5-distribuicao.md`)
 
 ### E0 — Esqueleto
 - [x] Workspace Cargo com `crates/pr-core` e `src-tauri`
@@ -284,7 +284,7 @@ O trabalho vai se estender por várias sessões. **Cada sessão começa lendo es
 - [x] Arquivo inválido é recusado sem alterar nada
 
 ### E5 — Distribuição
-- [ ] Instalador Windows gerado
+- [x] Instalador Windows gerado
 - [ ] Instalado e aberto num Windows 11 sem ferramentas de desenvolvimento
 - [ ] A amiga usa o app sem ajuda técnica
 
@@ -295,7 +295,7 @@ O trabalho vai se estender por várias sessões. **Cada sessão começa lendo es
 
 Lista única do que falta e não é item de entrega. Ao resolver um item, tire-o daqui e registre em "Onde paramos".
 
-- **E5:** decidir a opção do desinstalador NSIS que apaga os dados do app, e testar o `.exe` num Windows sem VC++ Redistributable.
+- **E5, computador novo:** instalar e usar num Windows 11 sem ferramentas de desenvolvimento, de preferência o computador da amiga, seguindo o roteiro de `docs/instalacao.md`. Só na teoria por enquanto: o usuário não tem acesso a esse computador. A falta do VC++ Redistributable foi descartada pelas importações do `.exe`. Instalar e abrir sem rede não foi testado: aqui o WebView2 já existia e a rede estava ligada. Isso foi inferido pela configuração `offlineInstaller` e pelas origens que a tela carrega, e só esse teste prova.
 - **Migração 2:** antes de criá-la, implementar a cópia de segurança do banco (regra em `.agents/persistence.md`).
 - **Menores adiados da E4:** `Backup` tem campos públicos e `Library::import` confia que ele veio de `parse`; o arquivo pode mudar entre a confirmação e a importação; não há teto de tamanho para o arquivo importado; exportar trunca um `<destino>.tmp` que já exista; o aviso de sucesso fica no cabeçalho até a próxima ação de backup; "Começar do zero" não tem trava contra duplo clique.
 - **Conferir no app real:** títulos longos sem espaço quebram a linha (`wrap-anywhere`); o jsdom não mede layout.
@@ -397,3 +397,15 @@ Lista única do que falta e não é item de entrega. Ao resolver um item, tire-o
     - menu Backup dentro do app;
     - o diálogo nativo não pode ser dirigido por CDP (ver `.agents/ui.md`).
   - **Próximo passo:** plano da E5 (distribuição).
+- 2026-12-22: **E5 parcial: instalador gerado e testado nesta máquina.** O teste num computador novo ficou só na teoria, a pedido do usuário, que não tem acesso ao computador da amiga.
+  - Evidência:
+    - `npm run check` com exit 0 e zero avisos (146 testes Rust, 93 de UI);
+    - `npm run bundle` gerou `Paper Ranker_1.0.0_x64-setup.exe` (288 MiB);
+    - o `.exe` do app não importa `vcruntime140.dll` nem `msvcp140.dll`, só a UCRT do Windows;
+    - instalação silenciosa sem administrador em `%LOCALAPPDATA%\Paper Ranker`, com atalhos e registro em "Aplicativos instalados";
+    - o app instalado (por CDP, screenshot conferido) criou uma tarefa, e ela sobreviveu a fechar e reabrir; a tela só carrega de `tauri.localhost` e `ipc.localhost` (com a rede ligada, sem teste offline);
+    - atualizar por cima manteve os dados; desinstalar sem a caixa manteve os dados e reinstalar os trouxe de volta; desinstalar com `/DELETEAPPDATA` apagou a pasta de dados, o app e os atalhos;
+    - os dados reais (banco vazio) foram guardados antes e devolvidos.
+  - Decisões: só NSIS, por usuário, em pt-BR; WebView2 `offlineInstaller` (instalador grande, sem depender de rede); caixa "Remover dados do programa" desmarcada por padrão; sem assinatura de código (o guia explica o aviso do SmartScreen); versão 1.0.0 (onde ela vive: `.agents/build-and-test.md`); ícone ainda provisório.
+  - **Próximo passo:** rodar o roteiro de `docs/instalacao.md` no computador da amiga, quando houver acesso, e depois a semana real de uso da v1.
+  - Guia de quem usa e roteiro de conferência: `docs/instalacao.md`.

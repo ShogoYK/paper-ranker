@@ -1,7 +1,6 @@
 {
   "name": "paper-ranker",
   "private": true,
-  "version": "0.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,6 +9,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "tauri": "tauri",
+    "bundle": "tauri build",
     "check": "cargo test --workspace && cargo clippy --workspace --all-targets -- -D warnings && npm run typecheck && npm run lint && npm test && vite build"
   },
   "dependencies": {

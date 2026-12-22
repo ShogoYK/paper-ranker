@@ -27,7 +27,7 @@ Este arquivo é um índice e um conjunto de regras, não o spec. Spec: `docs/sup
 | O que construir, regras de ranqueamento, entregas, DoD | spec, seções 3–4 e 9–10 |
 | Progresso e próximo passo | spec, seção 13 |
 | Funcionalidades depois da v1 | `roadmap.md` |
-| Build, testes, gate de entrega (`npm run check`) | `.agents/build-and-test.md` |
+| Build, testes, gate de entrega (`npm run check`), instalador | `.agents/build-and-test.md` |
 | Modelo, validação, herança, ranqueamento (código) | `.agents/core.md` |
 | Banco, migrações, comandos Tauri | `.agents/persistence.md` |
 | Interface React, contrato por fixtures, testes de UI | `.agents/ui.md` |

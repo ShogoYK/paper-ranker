@@ -20,6 +20,22 @@ Avisos do Rust falham o gate: clippy roda com `-D warnings`, e dependência decl
 
 `npm run tauri dev` sobe o Vite na porta 5173 (fixa, `strictPort`) e abre a janela "Paper Ranker". O primeiro build do Rust demora alguns minutos; os seguintes são incrementais. Se a porta 5173 estiver ocupada, o Vite falha em vez de trocar de porta, porque o Tauri espera exatamente essa URL. Para dirigir a janela por script (CDP), veja `.agents/ui.md`, seção "Conferir no app real".
 
+## Distribuição
+
+`npm run bundle` gera `target/release/bundle/nsis/Paper Ranker_<versão>_x64-setup.exe`. As escolhas ficam em `bundle` no `src-tauri/tauri.conf.json`:
+
+- só NSIS, instalação por usuário (`%LOCALAPPDATA%\Paper Ranker`, sem administrador), em pt-BR;
+- WebView2 embutido em modo `offlineInstaller`, por isso o instalador tem centenas de MiB: instalar não depende de rede;
+- o runtime do C++ entra estático no binário (padrão do Tauri, `build.windows.staticVCRuntime`). O `.exe` importa só a UCRT (`api-ms-win-crt-*`), que vem no Windows 10 e 11, e não `vcruntime140.dll`.
+
+A versão do app vive só em `src-tauri/Cargo.toml`. O `tauri.conf.json` não tem a chave `version`, então o Tauri usa a do crate.
+
+O instalador aceita `/S` (silencioso), e o desinstalador aceita `/S` e `/DELETEAPPDATA`. A caixa "Remover dados do programa" começa desmarcada. Marcada, apaga `%LOCALAPPDATA%\com.paperranker.desktop` inteira, incluindo `backups/`. Antes de testar instalar e desinstalar, copie essa pasta para fora e devolva no fim.
+
+Só o NSIS está em `bundle.targets`; em macOS ou Linux, gere o pacote com `npm run bundle -- --bundles <formato>`.
+
+O guia de quem usa e o roteiro de conferência num computador novo estão em `docs/instalacao.md`.
+
 ## Windows
 
 `.gitattributes` força LF no repositório. Os ícones em `src-tauri/icons/` são provisórios (cor sólida), gerados por `npx tauri icon <png 1024×1024>`; troque o PNG de origem e gere de novo quando houver um ícone real.

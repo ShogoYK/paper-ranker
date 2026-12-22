@@ -30,7 +30,7 @@ export function taskColumns({ titleOf, prerequisiteLabel, onEdit }: ColumnContex
       accessorFn: (r) => r.task.title,
       sortingFn: (a, b) => a.original.task.title.localeCompare(b.original.task.title, "pt-BR"),
       cell: ({ row }) => (
-        <button className="text-left font-title text-base break-words hover:underline" onClick={() => onEdit(row.original.task.id)}>
+        <button className="text-left block max-w-56 font-title text-base break-words hover:underline" onClick={() => onEdit(row.original.task.id)}>
           {row.original.task.title}
         </button>
       ),

@@ -65,6 +65,12 @@ test.each(["light", "dark"] as const)("tema %s: borda do bloco escuro passa de 3
   expect(contrastRatio(vars[theme]["graphite-rule"], vars[theme]["graphite-raised"])).toBeGreaterThanOrEqual(3);
 });
 
+test.each(["light", "dark"] as const)("tema %s: o hover dentro do bloco escuro se distingue do bloco e dos cartões dele", (theme) => {
+  const t = vars[theme];
+  expect.soft(contrastRatio(t["graphite-soft"], t["graphite"]), "hover sobre o bloco").toBeGreaterThanOrEqual(1.1);
+  expect.soft(contrastRatio(t["graphite-soft"], t["graphite-raised"]), "hover sobre os cartões").toBeGreaterThanOrEqual(1.1);
+});
+
 test("o bloco escuro troca as cores de que os componentes dependem", () => {
   const block = /(?:^|\n)\.hero-surface\s*\{([^}]*)\}/.exec(css);
   expect(block, "bloco .hero-surface não encontrado em styles.css").not.toBeNull();

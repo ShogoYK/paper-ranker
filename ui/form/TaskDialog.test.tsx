@@ -1,5 +1,6 @@
 import { screen, within } from "@testing-library/react";
 import { renderApp } from "@/test/renderApp";
+import { chooseFromTaskMenu } from "@/test/menu";
 import { idOf, monday, mondayNextDone } from "@/test/fixtures";
 import type { Snapshot } from "@/api/types";
 import type { Handlers } from "@/test/ipc";
@@ -55,7 +56,7 @@ test("urgency and importance start unselected", async () => {
 
 test("editing loads every field and sends the full draft", async () => {
   const { user, calls } = await openApp({ update_task: () => monday });
-  await user.click(screen.getByRole("button", { name: "Editar “Artigo 1”" }));
+  await chooseFromTaskMenu(user, "Artigo 1", "Editar");
   expect(dialog().getByLabelText("Título")).toHaveValue("Artigo 1");
   expect(group("Urgência").getByRole("radio", { name: "5 · urgente imediato" })).toBeChecked();
   expect(group("Importância").getByRole("radio", { name: "4" })).toBeChecked();
@@ -106,7 +107,7 @@ test("choosing a prerequisite by accent-free search", async () => {
 
 test("the task being edited is not offered as its own prerequisite and done tasks are marked", async () => {
   const { user } = await openApp();
-  await user.click(screen.getByRole("button", { name: "Editar “Assunto X”" }));
+  await chooseFromTaskMenu(user, "Assunto X", "Editar");
   await user.click(dialog().getByRole("button", { name: "Adicionar pré-requisito" }));
   expect(screen.queryByRole("option", { name: "Assunto X" })).not.toBeInTheDocument();
   expect(screen.getByRole("option", { name: "Fichamento antigo (concluída)" })).toBeInTheDocument();
@@ -118,7 +119,7 @@ test("a refused save keeps the form and shows the core message", async () => {
       throw "Esses pré-requisitos criariam uma dependência circular.";
     },
   });
-  await user.click(screen.getByRole("button", { name: "Editar “Artigo paralelo 1”" }));
+  await chooseFromTaskMenu(user, "Artigo paralelo 1", "Editar");
   await user.clear(dialog().getByLabelText("Título"));
   await user.type(dialog().getByLabelText("Título"), "Artigo paralelo revisado");
   await user.click(dialog().getByRole("button", { name: "Salvar" }));
@@ -142,7 +143,7 @@ test("a non-integer number is caught before sending", async () => {
 
 test("cancel closes without sending", async () => {
   const { user, calls } = await openApp();
-  await user.click(screen.getByRole("button", { name: "Editar “Artigo 1”" }));
+  await chooseFromTaskMenu(user, "Artigo 1", "Editar");
   await user.click(dialog().getByRole("button", { name: "Cancelar" }));
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   expect(calls.map((c) => c.cmd)).toEqual(["get_snapshot"]);
@@ -150,7 +151,7 @@ test("cancel closes without sending", async () => {
 
 test("delete from the editor asks for confirmation", async () => {
   const { user } = await openApp();
-  await user.click(screen.getByRole("button", { name: "Editar “Assunto X”" }));
+  await chooseFromTaskMenu(user, "Assunto X", "Editar");
   await user.click(dialog().getByRole("button", { name: "Excluir" }));
   expect(screen.getByRole("alertdialog", { name: "Excluir “Assunto X”?" })).toBeInTheDocument();
 });
@@ -164,7 +165,7 @@ test("clicking a title in the table opens its editor", async () => {
 
 test("a half-typed deadline keeps the dialog open instead of erasing the deadline", async () => {
   const { user, calls } = await openApp({ update_task: () => monday });
-  await user.click(screen.getByRole("button", { name: "Editar “Artigo 1”" }));
+  await chooseFromTaskMenu(user, "Artigo 1", "Editar");
   const deadline = dialog().getByLabelText("Prazo") as HTMLInputElement;
   Object.defineProperty(deadline, "validity", { configurable: true, value: { badInput: true } });
   await user.click(dialog().getByRole("button", { name: "Salvar" }));
@@ -174,7 +175,7 @@ test("a half-typed deadline keeps the dialog open instead of erasing the deadlin
 
 test("cancelling a delete from the editor goes back to the edit in progress", async () => {
   const { user, calls } = await openApp({ delete_task: () => monday });
-  await user.click(screen.getByRole("button", { name: "Editar “Assunto X”" }));
+  await chooseFromTaskMenu(user, "Assunto X", "Editar");
   await user.clear(dialog().getByLabelText("Título"));
   await user.type(dialog().getByLabelText("Título"), "Assunto X revisado");
   await user.click(dialog().getByRole("button", { name: "Excluir" }));
@@ -190,7 +191,7 @@ test("cancelling a delete from the editor goes back to the edit in progress", as
 
 test("a done prerequisite is marked in the editor", async () => {
   const { user } = await openApp({}, mondayNextDone);
-  await user.click(screen.getByRole("button", { name: "Editar “Artigo 1”" }));
+  await chooseFromTaskMenu(user, "Artigo 1", "Editar");
   expect(dialog().getByText("Artigo paralelo 1 (concluída)")).toBeInTheDocument();
 });
 

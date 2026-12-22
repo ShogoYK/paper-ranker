@@ -1,7 +1,7 @@
 import type { Action, RankedTask } from "@/api/types";
 import { Button } from "@/components/ui/button";
-import { useDialogs } from "@/dialogs/DialogsProvider";
 import { useLibrary, type Library } from "@/library/LibraryProvider";
+import { TaskMenu } from "./TaskMenu";
 
 type Variant = "default" | "outline" | "ghost";
 
@@ -14,7 +14,6 @@ const STATUS_ACTIONS: Record<Action, { verb: string; variant: Variant; run: (lib
 
 export function TaskActions({ ranked }: { ranked: RankedTask }) {
   const library = useLibrary();
-  const dialogs = useDialogs();
   const { id, title } = ranked.task;
   const button = (verb: string, run: () => void, variant: Variant) => (
     <Button key={verb} size="sm" variant={variant} aria-label={`${verb} “${title}”`} disabled={library.busy} onClick={run}>
@@ -27,8 +26,7 @@ export function TaskActions({ ranked }: { ranked: RankedTask }) {
         const { verb, variant, run } = STATUS_ACTIONS[action];
         return button(verb, () => void run(library)(id), variant);
       })}
-      {button("Editar", () => dialogs.edit(id), "ghost")}
-      {button("Excluir", () => dialogs.confirmDelete(id), "ghost")}
+      <TaskMenu ranked={ranked} />
     </div>
   );
 }

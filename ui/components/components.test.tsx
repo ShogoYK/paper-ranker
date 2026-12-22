@@ -7,6 +7,7 @@ import type { Snapshot } from "@/api/types";
 import { mockCommands, type Handlers } from "@/test/ipc";
 import { idOf, monday, mondayNextDone, mondayRelatorioStarted } from "@/test/fixtures";
 import { TaskAttributes } from "./TaskAttributes";
+import { chooseFromTaskMenu, openTaskMenu } from "@/test/menu";
 import { TaskActions } from "./TaskActions";
 
 function Board() {
@@ -64,7 +65,25 @@ test("actions follow the task status", async () => {
   expect(relatorio.queryByRole("button", { name: /^Começar/ })).not.toBeInTheDocument();
   expect(card("Assunto X").getByRole("button", { name: "Começar “Assunto X”" })).toBeInTheDocument();
   const names = card("Fichamento antigo").getAllByRole("button").map((b) => b.getAttribute("aria-label"));
-  expect(names).toEqual(["Reabrir “Fichamento antigo”", "Editar “Fichamento antigo”", "Excluir “Fichamento antigo”"]);
+  expect(names).toEqual(["Reabrir “Fichamento antigo”", "Mais ações para “Fichamento antigo”"]);
+});
+
+test("Editar e Excluir ficam no menu ⋯ da tarefa", async () => {
+  const { user } = await renderBoard(monday);
+  await openTaskMenu(user, "Artigo 1");
+  expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual(["Editar", "Excluir"]);
+  await user.click(screen.getByRole("menuitem", { name: "Editar" }));
+  const edit = await screen.findByRole("dialog", { name: "Editar tarefa" });
+  expect(within(edit).getByLabelText("Título")).toHaveValue("Artigo 1");
+  await user.click(within(edit).getByRole("button", { name: "Cancelar" }));
+  await chooseFromTaskMenu(user, "Artigo 1", "Excluir");
+  expect(await screen.findByRole("alertdialog", { name: "Excluir “Artigo 1”?" })).toBeInTheDocument();
+});
+
+test("não há botões Editar e Excluir soltos", async () => {
+  await renderBoard(monday);
+  const loose = screen.getAllByRole("button").filter((b) => /^(Editar|Excluir) “/.test(b.getAttribute("aria-label") ?? ""));
+  expect(loose).toEqual([]);
 });
 
 test("an action sends its command with the task id", async () => {
@@ -76,7 +95,7 @@ test("an action sends its command with the task id", async () => {
 test("delete asks inside the app and names dependents", async () => {
   const confirm = vi.spyOn(window, "confirm");
   const { user, calls } = await renderBoard(monday, { delete_task: () => monday });
-  await user.click(screen.getByRole("button", { name: "Excluir “Artigo paralelo 1”" }));
+  await chooseFromTaskMenu(user, "Artigo paralelo 1", "Excluir");
   const dialog = screen.getByRole("alertdialog", { name: "Excluir “Artigo paralelo 1”?" });
   expect(within(dialog).getByText("Isso não pode ser desfeito.")).toBeInTheDocument();
   expect(within(dialog).getByText("Ela deixa de ser pré-requisito de: Artigo 1.")).toBeInTheDocument();
@@ -84,7 +103,7 @@ test("delete asks inside the app and names dependents", async () => {
   expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
   expect(calls.some((c) => c.cmd === "delete_task")).toBe(false);
 
-  await user.click(screen.getByRole("button", { name: "Excluir “Artigo paralelo 1”" }));
+  await chooseFromTaskMenu(user, "Artigo paralelo 1", "Excluir");
   await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Excluir" }));
   expect(calls).toContainEqual({ cmd: "delete_task", args: { id: idOf(monday, "Artigo paralelo 1") } });
   expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
@@ -93,7 +112,7 @@ test("delete asks inside the app and names dependents", async () => {
 
 test("deleting a task without dependents does not mention prerequisites", async () => {
   const { user } = await renderBoard(monday);
-  await user.click(screen.getByRole("button", { name: "Excluir “Assunto X”" }));
+  await chooseFromTaskMenu(user, "Assunto X", "Excluir");
   expect(within(screen.getByRole("alertdialog")).queryByText(/pré-requisito/)).not.toBeInTheDocument();
 });
 

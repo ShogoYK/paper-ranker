@@ -4,7 +4,7 @@ React 19 + TypeScript + Vite, Tailwind 4 e componentes shadcn/ui (Radix + cmdk) 
 
 ## A regra
 
-A UI só exibe o `Snapshot` que os comandos devolvem. Fila, posição (`queuePosition`), valores efetivos, origem da herança, estimativa, em qual seção cada tarefa está e quais ações de status ela permite (`actions`) vêm do core. A UI formata (tempo, prazo), filtra e ordena **a tabela** pela coluna escolhida, e mais nada. Validação também é do core: a UI só converte texto em número ou data (`ui/form/draft.ts`), recusando o que não cabe no tipo do contrato (número acima de u32, ano com mais de 4 dígitos), e mostra a mensagem que o comando devolveu. Os níveis de urgência, importância e dificuldade ficam numa lista só, em `api/types.ts`.
+A UI só exibe o `Snapshot` que os comandos devolvem. Fila, posição (`queuePosition`), valores efetivos, origem da herança, estimativa, em qual seção cada tarefa está e quais ações de status ela permite (`actions`) vêm do core. A UI formata (tempo, prazo), filtra e ordena **a tabela** pela coluna escolhida, e mais nada. A única reordenação de botões é de apresentação: no bloco "Próxima tarefa", `TaskActions order="primaryFirst"` põe primeiro a ação principal (a de variante `default`, Concluir), entre as que o core permitiu; no resto, vale a ordem de `actions`. Validação também é do core: a UI só converte texto em número ou data (`ui/form/draft.ts`), recusando o que não cabe no tipo do contrato (número acima de u32, ano com mais de 4 dígitos), e mostra a mensagem que o comando devolveu. Os níveis de urgência, importância e dificuldade ficam numa lista só, em `api/types.ts`.
 
 ## Pastas
 
@@ -61,7 +61,7 @@ A visão Tarefas guarda a ordenação e os filtros em `localStorage`, na chave `
 
 - A ordem do baralho de tarefas em andamento é só da sessão: `deck.ts` (`reconcileDeck`, `bringToFront`) a calcula a partir de `inProgress` do core, e ela não é salva. Ela vive no `DeckProvider`, acima das abas, porque o Radix desmonta a aba inativa e a ordem não pode se perder ao ir para Tarefas e voltar. A reconciliação acontece durante a render do provider, sem efeito, para não aparecer um quadro com a carta da frente antiga.
 - A borda que traz uma tarefa para a frente sai do DOM ao ser usada; o foco vai para o cartão da frente (`tabIndex={-1}`, nomeado pelo título), e não para o `body`.
-- Nas linhas de Depois, Conhecimento extra e Concluídas, os botões aparecem com o mouse sobre a linha, com foco dentro dela ou com o menu ⋯ dela aberto (o menu fica num portal, fora da linha). Em telas sem hover, ficam sempre visíveis. O jsdom não calcula `opacity`; isso se confere no app real (`getComputedStyle`).
+- Linhas de Depois, Conhecimento extra e Concluídas (`TaskRow`): uma altura só. O texto cinza (`rowNote`: "depois de …" e as notas) e o título cortam com reticências; etiquetas e atributos (`taskMeta`, a mesma fonte do bloco e do cartão) ficam à direita, sem encolher. Os botões (`data-row-actions`) ficam por cima da direita da linha, com `opacity-0`, e aparecem com o mouse sobre a linha, com foco dentro dela ou com o menu ⋯ dela aberto (o menu fica num portal, fora da linha); enquanto aparecem, os atributos ficam `invisible`. Assim eles continuam alcançáveis pelo Tab. Em telas sem hover, botões e atributos ficam lado a lado, sempre visíveis. O jsdom não calcula `opacity`; isso se confere no app real (`getComputedStyle`).
 
 ## Tarefas
 

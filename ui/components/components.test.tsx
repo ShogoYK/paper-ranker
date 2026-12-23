@@ -6,9 +6,8 @@ import { allTasks } from "@/api/snapshot";
 import type { Snapshot } from "@/api/types";
 import { mockCommands, type Handlers } from "@/test/ipc";
 import { idOf, monday, mondayNextDone, mondayRelatorioStarted } from "@/test/fixtures";
-import { TaskAttributes } from "./TaskAttributes";
+import { TaskRow } from "@/views/recommendation/TaskRow";
 import { chooseFromTaskMenu, openTaskMenu } from "@/test/menu";
-import { TaskActions } from "./TaskActions";
 import { Notice } from "./Notice";
 import { Button } from "@/components/ui/button";
 
@@ -16,8 +15,7 @@ function Board() {
   const { snapshot } = useLibrary();
   return allTasks(snapshot).map((ranked) => (
     <section key={ranked.task.id} aria-label={ranked.task.title}>
-      <TaskAttributes ranked={ranked} />
-      <TaskActions ranked={ranked} />
+      <TaskRow ranked={ranked} />
     </section>
   ));
 }
@@ -44,7 +42,7 @@ test("badges show effective values and mark inherited ones with their source", a
   expect(urgency).toHaveTextContent("U5*");
   expect(urgency).toHaveAttribute("title", "Urgência 5, herdada de Artigo 1");
   expect(card("Artigo paralelo 1").getByLabelText("Importância 4, herdada de Artigo 1")).toHaveTextContent("I4*");
-  expect(card("Artigo paralelo 1").getByText("herdado de Artigo 1")).toBeInTheDocument();
+  expect(card("Artigo paralelo 1").queryByText(/herdad/)).not.toBeInTheDocument();
   expect(card("Artigo 1").getByLabelText("Urgência 5")).toHaveTextContent(/^U5$/);
   expect(card("Curiosidade Foucault").getByLabelText("Conhecimento extra")).toHaveTextContent("extra");
   expect(card("Artigo 1").queryByLabelText("Conhecimento extra")).not.toBeInTheDocument();
@@ -53,11 +51,10 @@ test("badges show effective values and mark inherited ones with their source", a
 test("every filled attribute is visible", async () => {
   await renderBoard(monday);
   const artigo = card("Artigo 1");
-  for (const text of ["~4h", "prazo: sex 25/12", "30 pág.", "dif. 3", "pré-requisitos: Artigo paralelo 1"]) {
-    expect(artigo.getByText(text)).toBeInTheDocument();
-  }
-  expect(card("Assunto X").queryByText(/pág\.|dif\.|prazo|~/)).not.toBeInTheDocument();
-  expect(card("Curiosidade Foucault").getByText("~1h36")).toBeInTheDocument();
+  expect(artigo.getByText("~4h · 30 pág. · dif. 3 · sex 25/12")).toBeInTheDocument();
+  expect(artigo.getByText("depois de Artigo paralelo 1 · Ler com o caderno ao lado")).toBeInTheDocument();
+  expect(card("Assunto X").queryByText(/pág\.|dif\.|depois de|~/)).not.toBeInTheDocument();
+  expect(card("Curiosidade Foucault").getByText("~1h36 · 12 pág. · dif. 3")).toBeInTheDocument();
 });
 
 test("actions follow the task status", async () => {
@@ -120,7 +117,7 @@ test("deleting a task without dependents does not mention prerequisites", async 
 
 test("a done prerequisite is marked as done", async () => {
   await renderBoard(mondayNextDone);
-  expect(card("Artigo 1").getByText("pré-requisitos: Artigo paralelo 1 (concluída)")).toBeInTheDocument();
+  expect(card("Artigo 1").getByText(/^depois de Artigo paralelo 1 \(concluída\)/)).toBeInTheDocument();
 });
 
 test("Notice anuncia o aviso e mostra a ação ao lado do texto", async () => {

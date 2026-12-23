@@ -5,30 +5,21 @@ import { monday } from "@/test/fixtures";
 import type { RankedTask } from "@/api/types";
 import { TaskSummary } from "./TaskSummary";
 
-function Summary({ notes }: { notes: "full" | "clamped" }) {
+function Summary() {
   const { snapshot } = useLibrary();
   const ranked: RankedTask = snapshot.queue.find((candidate) => candidate.task.title === "Artigo 1")!;
-  return <TaskSummary ranked={ranked} size="row" notes={notes} />;
+  return <TaskSummary ranked={ranked} size="card" />;
 }
 
-async function renderSummary(notes: "full" | "clamped") {
+test("a card shows the whole notes and carries no tooltip", async () => {
   mockCommands({ get_snapshot: () => monday });
   render(
     <LibraryProvider>
-      <Summary notes={notes} />
+      <Summary />
     </LibraryProvider>,
   );
-  return screen.findByLabelText("Notas");
-}
-
-test("clamped notes expose the whole text as title", async () => {
-  const notes = await renderSummary("clamped");
-  expect(notes).toHaveTextContent(/^Ler com o caderno ao lado$/);
-  expect(notes).toHaveAttribute("title", "Ler com o caderno ao lado");
-});
-
-test("full notes show the whole text and carry no title", async () => {
-  const notes = await renderSummary("full");
+  const notes = await screen.findByLabelText("Notas");
   expect(notes).toHaveTextContent(/^Ler com o caderno ao lado$/);
   expect(notes).not.toHaveAttribute("title");
+  expect(screen.getByText("~4h · 30 pág. · dif. 3 · sex 25/12 · depois de Artigo paralelo 1")).toBeInTheDocument();
 });

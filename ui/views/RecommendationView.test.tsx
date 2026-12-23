@@ -10,7 +10,7 @@ test("the next task opens the block with its inheritance and the queue follows",
   renderApp({ snapshot: monday });
   await screen.findByRole("region", { name: "Próxima tarefa" });
   expect(next().getByRole("heading", { name: "Artigo paralelo 1" })).toBeInTheDocument();
-  expect(next().getByText("~40min · 8 pág. · * herdado de Artigo 1")).toBeInTheDocument();
+  expect(next().getByText(/herdado de Artigo 1$/).closest("[data-meta]")).toHaveTextContent(/^~40min · 8 pág\. · \* herdado de Artigo 1$/);
   expect(next().getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual([
     "Concluir “Artigo paralelo 1”",
     "Começar “Artigo paralelo 1”",
@@ -19,7 +19,25 @@ test("the next task opens the block with its inheritance and the queue follows",
   expect(screen.queryByRole("region", { name: "Em andamento" })).not.toBeInTheDocument();
   const items = queueItems();
   expect(items.map((li) => within(li).getByRole("heading").textContent)).toEqual(["Artigo 1", "Relatório mensal", "Assunto X", "Assunto Y"]);
-  expect(items.map((li) => li.querySelector("[data-position]")?.textContent)).toEqual(["2.", "3.", "4.", "5."]);
+  expect(items.map((li) => li.querySelector("[data-position]")?.textContent)).toEqual(["2", "3", "4", "5"]);
+});
+
+test("without tasks in progress the next task takes the whole block", async () => {
+  renderApp({ snapshot: monday });
+  const region = await screen.findByRole("region", { name: "Próxima tarefa" });
+  expect(region.parentElement!.className).not.toMatch(/grid-cols/);
+});
+
+test("with a task in progress the block splits into two columns", async () => {
+  renderApp({ snapshot: mondayTwoStarted });
+  const region = await screen.findByRole("region", { name: "Próxima tarefa" });
+  expect(region.parentElement!.className).toMatch(/grid-cols-\[minmax\(0,1fr\)_300px\]/);
+});
+
+test("the inheritance asterisk is hidden from screen readers", async () => {
+  renderApp({ snapshot: monday });
+  await screen.findByRole("region", { name: "Próxima tarefa" });
+  expect(next().getByText("*")).toHaveAttribute("aria-hidden", "true");
 });
 
 test("the section labels are headings named in plain case", async () => {
@@ -51,7 +69,7 @@ test("a task with a deadline and prerequisites shows them in the meta line of th
   expect(next().getByText("~4h · 30 pág. · dif. 3 · sex 25/12 · depois de Artigo paralelo 1 (concluída)")).toBeInTheDocument();
 });
 
-test("every task shows urgency, importance and extra without opening it", async () => {
+test("every task shows urgency and importance; the extras panel does not repeat the extra badge", async () => {
   renderApp({ snapshot: monday });
   await screen.findByRole("region", { name: "Próxima tarefa" });
   for (const ranked of [...monday.queue, ...monday.extras]) {
@@ -61,19 +79,34 @@ test("every task shows urgency, importance and extra without opening it", async 
   }
   const extras = within(screen.getByRole("region", { name: "Conhecimento extra" }));
   expect(extras.getByRole("heading", { name: "Curiosidade Foucault" })).toBeInTheDocument();
-  expect(extras.getByLabelText("Conhecimento extra")).toBeInTheDocument();
-  expect(extras.getByText("~1h36")).toBeInTheDocument();
+  expect(extras.queryByLabelText("Conhecimento extra")).not.toBeInTheDocument();
+  expect(extras.getByText("~1h36 · 12 pág. · dif. 3")).toBeInTheDocument();
 });
 
-test("each row shows every attribute", async () => {
+test("each row is one line: title, the grey note, then badges and attributes on the right", async () => {
   renderApp({ snapshot: monday });
   await screen.findByRole("region", { name: "Próxima tarefa" });
-  const artigo = within(queueItems()[0]);
-  expect(artigo.getByLabelText(/^Urgência 5/)).toBeInTheDocument();
-  expect(artigo.getByLabelText(/^Importância 4/)).toBeInTheDocument();
-  for (const text of ["~4h", "prazo: sex 25/12", "30 pág.", "dif. 3", "pré-requisitos: Artigo paralelo 1"]) {
-    expect(artigo.getByText(text)).toBeInTheDocument();
-  }
+  const row = queueItems()[0].querySelector("[data-task]") as HTMLElement;
+  const artigo = within(row);
+  expect(artigo.getByRole("heading", { level: 3, name: "Artigo 1" })).toHaveClass("truncate");
+  const note = artigo.getByText("depois de Artigo paralelo 1 · Ler com o caderno ao lado");
+  expect(note).toHaveAttribute("title", "depois de Artigo paralelo 1 · Ler com o caderno ao lado");
+  expect(note).toHaveClass("truncate", "min-w-0");
+  const trailing = row.querySelector("[data-row-trailing]") as HTMLElement;
+  expect(trailing).toHaveClass("shrink-0");
+  expect(within(trailing).getByLabelText(/^Urgência 5/)).toBeInTheDocument();
+  expect(within(trailing).getByLabelText(/^Importância 4/)).toBeInTheDocument();
+  expect(within(trailing).getByText("~4h · 30 pág. · dif. 3 · sex 25/12")).toBeInTheDocument();
+  const actions = row.querySelector("[data-row-actions]") as HTMLElement;
+  expect(within(actions).getByRole("button", { name: "Começar “Artigo 1”" })).toBeInTheDocument();
+  expect(within(actions).getByRole("button", { name: "Mais ações para “Artigo 1”" })).toBeInTheDocument();
+});
+
+test("a row without prerequisites or notes has no grey note", async () => {
+  renderApp({ snapshot: monday });
+  await screen.findByRole("region", { name: "Próxima tarefa" });
+  const assuntoX = screen.getByRole("heading", { name: "Assunto X" }).closest("[data-task]") as HTMLElement;
+  expect(assuntoX.querySelector("[data-row-note]")).toBeNull();
 });
 
 test("Depois and Conhecimento extra sit side by side", async () => {
@@ -122,7 +155,7 @@ test("an in-progress task sits in the dark block as a sibling region, after the 
   expect(within(pinned).getByRole("heading", { name: "Relatório mensal" })).toBeInTheDocument();
   expect(within(pinned).getByRole("button", { name: "Concluir “Relatório mensal”" })).toBeInTheDocument();
   await user.click(within(pinned).getByRole("button", { name: "Pausar “Relatório mensal”" }));
-  expect(await screen.findByText("3.")).toBeInTheDocument();
+  expect(await screen.findByText("3", { selector: "[data-position]" })).toBeInTheDocument();
   expect(screen.queryByRole("region", { name: "Em andamento" })).not.toBeInTheDocument();
   expect(within(queueItems()[1]).getByRole("heading")).toHaveTextContent("Relatório mensal");
 });
@@ -155,15 +188,6 @@ test("an empty queue says so while other sections remain", async () => {
   renderApp({ snapshot: { ...monday, queue: [] } });
   expect(await screen.findByText("A fila está vazia.")).toBeInTheDocument();
   expect(screen.getByRole("region", { name: "Conhecimento extra" })).toBeInTheDocument();
-});
-
-test("notes stay on one line in the list, with the full text on hover, and a task without notes shows none", async () => {
-  renderApp({ snapshot: monday });
-  await screen.findByRole("region", { name: "Próxima tarefa" });
-  const artigo = within(queueItems()[0]);
-  expect(artigo.getByLabelText("Notas")).toHaveTextContent(/^Ler com o caderno ao lado$/);
-  expect(artigo.getByLabelText("Notas")).toHaveAttribute("title", "Ler com o caderno ao lado");
-  expect(within(queueItems()[2]).queryByLabelText("Notas")).not.toBeInTheDocument();
 });
 
 const bring = (title: string) => screen.queryByRole("button", { name: `Trazer “${title}” para a frente` });

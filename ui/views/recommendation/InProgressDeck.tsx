@@ -48,7 +48,7 @@ export function InProgressDeck({ tasks, onBringToFront }: { tasks: NonEmpty<Rank
         data-task
         className="deck-motion flex flex-col gap-2.5 rounded-lg border bg-card px-3 py-2.5"
       >
-        <TaskSummary ranked={front} size="card" notes="full" />
+        <TaskSummary ranked={front} size="card" />
         <TaskActions ranked={front} />
       </article>
     </section>

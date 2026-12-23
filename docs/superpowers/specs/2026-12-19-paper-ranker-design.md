@@ -79,7 +79,7 @@ A fila principal contém as tarefas **pendentes sem a tag de extra**.
 **Pré-requisitos (herança)**, proposta minha que foi aceita como direção:
 - Uma tarefa pendente herda a **maior urgência e a maior importância** das tarefas pendentes que ela destrava, inclusive de forma indireta (A destrava B, B destrava C).
 - Um pré-requisito sempre aparece **antes** da tarefa que ele destrava, mesmo empatado.
-- A tela mostra a origem da herança: "U5 herdado de Artigo 1".
+- A tela mostra a origem da herança: a etiqueta herdada leva `*` ("U5*") e o texto diz de onde veio ("herdado de Artigo 1"; com origens diferentes, "U5 herdado de Artigo 1 · I5 herdado de Relatório mensal").
 - Concluir ou excluir a tarefa destravada remove a herança.
 - Dependências circulares são recusadas ao salvar, com mensagem clara.
 - Uma tarefa com tag de extra que é pré-requisito de uma tarefa da fila principal **entra na fila principal** (minha decisão: senão a tarefa principal nunca fica realmente pronta para ser feita).
@@ -120,7 +120,7 @@ Referência: `docs/superpowers/mocks/recomendacao.html`, que é a fonte da verda
 
 - **"Próxima tarefa"** em destaque, com a tarefa nº 1, as notas inteiras e os botões Concluir e Começar. Ao lado, **Em andamento**, com as tarefas começadas; com duas ou mais, elas formam um baralho, e Pausar e Concluir agem sobre a da frente.
 - **Depois** (a fila, a partir do nº 2) e **Conhecimento extra** ficam lado a lado; sem extras, a fila ocupa a largura toda. Cada tarefa ocupa uma linha: título, pré-requisitos e notas cortados, e à direita as etiquetas e os atributos.
-- **Etiquetas** de urgência, importância e extra sempre visíveis, com cor por nível. Valores herdados aparecem marcados, com a origem.
+- **Etiquetas** de urgência, importância e extra sempre visíveis, com cor por nível (no painel Conhecimento extra, o próprio painel diz que a tarefa é extra, e a etiqueta não se repete). Valores herdados aparecem marcados, com a origem.
 - **Notas** aparecem no cartão de cada tarefa, quando preenchidas (decidido pelo usuário em 2026-12-19): inteiras na Próxima tarefa e no cartão em andamento, cortadas numa linha nas listas. Na tabela da visão Tarefas, ficam no editor.
 - **Editar e Excluir** ficam no menu ⋯ de cada tarefa.
 - **Formulário** de criar e editar, numa janela no centro (`docs/superpowers/mocks/formulario.html`): título, urgência e importância em destaque, pré-requisitos num campo de busca com as escolhidas em etiquetas, notas, Conhecimento extra, e os campos opcionais restantes em "Mais detalhes".

@@ -17,8 +17,10 @@ const LAYOUT_CLASSES = { wrap: "flex flex-wrap items-center", row: "flex items-c
 
 type ActionOrder = "core" | "primaryFirst";
 
+const isPrimary = (action: Action) => STATUS_ACTIONS[action].variant === "default";
+
 const ordered = (actions: Action[], order: ActionOrder) =>
-  order === "primaryFirst" ? [...actions.filter((a) => a === "complete"), ...actions.filter((a) => a !== "complete")] : actions;
+  order === "primaryFirst" ? [...actions.filter(isPrimary), ...actions.filter((action) => !isPrimary(action))] : actions;
 
 interface TaskActionsProps {
   ranked: RankedTask;

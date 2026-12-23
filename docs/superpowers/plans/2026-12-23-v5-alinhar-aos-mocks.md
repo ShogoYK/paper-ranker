@@ -170,11 +170,11 @@
 - Modify: `ui/components/ui/alert-dialog.tsx`, `ui/components/ConfirmDelete.tsx`, `ui/backup/ConfirmImport.tsx`, `ui/format.ts`
 - Test: `ui/components/components.test.tsx`, `ui/backup/BackupMenu.test.tsx`, `ui/format.test.ts`
 
-- [ ] **Step 1: Testes vermelhos.** Título do alerta com `font-title`; texto da importação exatamente `Backup de 22/12/2026 18:40, com 7 tarefas. Ele substitui todos os dados atuais (6 tarefas).` (o mock não tem "às"; `formatDateTime` muda e seus testes junto); botões Cancelar e `Excluir`/`Substituir dados` com variante destrutiva.
-- [ ] **Step 2:** rodar → FAIL.
-- [ ] **Step 3: Implementar** `.adlg`: largura 440 px, `rounded-[14px] border bg-card`, título Fraunces 20 px semibold, parágrafo apagado, a frase "Antes, o app guarda…" na cor do texto, rodapé à direita.
-- [ ] **Step 4:** `npm run check` → exit 0.
-- [ ] **Step 5: App real** contra os diálogos de `tarefas.png`, dois temas.
+- [x] **Step 1: Testes vermelhos.** Título do alerta com `font-title`; texto da importação exatamente `Backup de 22/12/2026 18:40, com 7 tarefas. Ele substitui todos os dados atuais (6 tarefas).` (o mock não tem "às"; `formatDateTime` muda e seus testes junto); botões Cancelar e `Excluir`/`Substituir dados` com variante destrutiva.
+- [x] **Step 2:** rodar → FAIL.
+- [x] **Step 3: Implementar** `.adlg`: largura 440 px, `rounded-[14px] border bg-card`, título Fraunces 20 px semibold, parágrafo apagado, a frase "Antes, o app guarda…" na cor do texto, rodapé à direita.
+- [x] **Step 4:** `npm run check` → exit 0.
+- [x] **Step 5: App real** contra os diálogos de `tarefas.png`, dois temas. (Excluir conferido no app real; Importar só abre depois do diálogo nativo de arquivo, que o CDP não alcança: conferido pelos testes.)
 - [ ] **Step 6:** Revisor frio. Corrigir.
 - [ ] **Step 7:** Commit `feat(ui): diálogos de confirmação como no mock (V5)`.
 

@@ -31,7 +31,7 @@ export function ConfirmImport({ summary, currentCount, importing, locked, onCanc
             {currentCount === 0 ? "Agora não há nenhuma tarefa cadastrada." : `Ele substitui todos os dados atuais (${countTasks(currentCount)}).`}
           </AlertDialogDescription>
         </AlertDialogHeader>
-        <p className="text-sm">Antes, o app guarda uma cópia dos dados atuais na pasta de dados.</p>
+        <p>Antes, o app guarda uma cópia dos dados atuais na pasta de dados.</p>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={locked}>Cancelar</AlertDialogCancel>
           <AlertDialogAction

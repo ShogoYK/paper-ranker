@@ -28,7 +28,7 @@ export function localIsoDate(date: Date): string {
 export function formatDateTime(iso: string): string {
   const at = new Date(iso);
   const date = `${twoDigits(at.getDate())}/${twoDigits(at.getMonth() + 1)}/${at.getFullYear()}`;
-  return `${date} às ${twoDigits(at.getHours())}:${twoDigits(at.getMinutes())}`;
+  return `${date} ${twoDigits(at.getHours())}:${twoDigits(at.getMinutes())}`;
 }
 
 export function countTasks(count: number): string {

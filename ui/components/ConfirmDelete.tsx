@@ -26,7 +26,7 @@ export function ConfirmDelete({ ranked, dependents, onCancel, onConfirm }: Confi
           <AlertDialogDescription>Isso não pode ser desfeito.</AlertDialogDescription>
         </AlertDialogHeader>
         {dependents.length > 0 && (
-          <p className="text-sm">Ela deixa de ser pré-requisito de: {dependents.map((d) => d.task.title).join(", ")}.</p>
+          <p>Ela deixa de ser pré-requisito de: {dependents.map((d) => d.task.title).join(", ")}.</p>
         )}
         <AlertDialogFooter>
           <AlertDialogCancel>Cancelar</AlertDialogCancel>

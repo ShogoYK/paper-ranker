@@ -84,7 +84,10 @@ test("Editar e Excluir ficam no menu ⋯ da tarefa", async () => {
   expect(within(edit).getByLabelText("Título")).toHaveValue("Artigo 1");
   await user.click(within(edit).getByRole("button", { name: "Cancelar" }));
   await chooseFromTaskMenu(user, "Artigo 1", "Excluir");
-  expect(await screen.findByRole("alertdialog", { name: "Excluir “Artigo 1”?" })).toBeInTheDocument();
+  const confirm = await screen.findByRole("alertdialog", { name: "Excluir “Artigo 1”?" });
+  expect(within(confirm).getByRole("heading", { name: "Excluir “Artigo 1”?" })).toHaveClass("font-title");
+  expect(confirm).toHaveAccessibleDescription("Isso não pode ser desfeito.");
+  expect(within(confirm).getByRole("button", { name: "Excluir" })).toHaveAttribute("data-variant", "destructive");
 });
 
 test("não há botões Editar e Excluir soltos", async () => {

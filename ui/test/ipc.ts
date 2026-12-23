@@ -8,6 +8,7 @@ export type CommandName =
   | "estimate_minutes"
   | "check_article"
   | "pick_article"
+  | "open_article"
   | "start_task"
   | "pause_task"
   | "complete_task"

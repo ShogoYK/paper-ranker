@@ -14,7 +14,7 @@ export function NextBlock({ next, inProgressSlot }: { next: RankedTask | null; i
         {next ? (
           <article data-task className="flex flex-col gap-3.5">
             <TaskSummary ranked={next} size="hero" />
-            <TaskActions ranked={next} order="primaryFirst" size="default" />
+            <TaskActions ranked={next} order="primaryFirst" size="default" withArticleButton />
           </article>
         ) : (
           <p className="text-muted-foreground">A fila está vazia.</p>

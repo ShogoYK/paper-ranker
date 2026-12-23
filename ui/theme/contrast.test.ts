@@ -33,6 +33,7 @@ const TEXT_PAIRS = [
   ["lavender-ink", "lavender"],
   ["lavender-text", "paper"],
   ["lavender-text", "sheet"],
+  ["lavender-text", "rule-soft"],
   ["lavender", "sheet"],
   ["lavender", "paper"],
   ["ink-faded", "rule-soft"],

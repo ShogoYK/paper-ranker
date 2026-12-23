@@ -1,5 +1,6 @@
 import type { RankedTask, TaskId } from "@/api/types";
 import { isExtra, prerequisiteLabelOf, titleOf } from "@/api/snapshot";
+import { ArticleIconButton } from "@/components/ArticleLink";
 import { ExtraBadge, ImportanceBadge, UrgencyBadge } from "@/components/Badges";
 import { TaskActions } from "@/components/TaskActions";
 import { prerequisitesText, taskMeta } from "@/components/taskMeta";
@@ -30,6 +31,7 @@ export function TaskRow({ ranked, position, showExtraBadge = true }: { ranked: R
         </span>
       )}
       <h3 title={ranked.task.title} className="max-w-[60%] min-w-0 truncate text-sm font-medium">{ranked.task.title}</h3>
+      <ArticleIconButton ranked={ranked} />
       {note === "" ? (
         <span className="flex-1" />
       ) : (

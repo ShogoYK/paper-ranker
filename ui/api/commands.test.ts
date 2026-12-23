@@ -31,6 +31,7 @@ test("each command invokes its Tauri name with camelCase arguments", async () =>
     delete_task: answer,
     check_article: ({ text }) => text,
     pick_article: () => null,
+    open_article: () => null,
   });
   const id = idOf(monday, "Artigo 1");
 
@@ -44,6 +45,7 @@ test("each command invokes its Tauri name with camelCase arguments", async () =>
   await expect(commands.deleteTask(id)).resolves.toEqual(monday);
   await expect(commands.checkArticle("https://exemplo.org/a")).resolves.toBe("https://exemplo.org/a");
   await expect(commands.pickArticle()).resolves.toBeNull();
+  await expect(commands.openArticle(id)).resolves.toBeNull();
 
   expect(calls).toEqual([
     { cmd: "get_snapshot", args: {} },
@@ -56,6 +58,7 @@ test("each command invokes its Tauri name with camelCase arguments", async () =>
     { cmd: "delete_task", args: { id } },
     { cmd: "check_article", args: { text: "https://exemplo.org/a" } },
     { cmd: "pick_article", args: {} },
+    { cmd: "open_article", args: { id } },
   ]);
 });
 

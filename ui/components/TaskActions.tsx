@@ -2,6 +2,7 @@ import type { Action, RankedTask } from "@/api/types";
 import { Button } from "@/components/ui/button";
 import { useLibrary, type Library } from "@/library/LibraryProvider";
 import { cn } from "@/lib/utils";
+import { OpenArticleButton } from "./ArticleLink";
 import { TaskMenu } from "./TaskMenu";
 
 type Variant = "default" | "outline" | "ghost";
@@ -27,9 +28,10 @@ interface TaskActionsProps {
   layout?: keyof typeof LAYOUT_CLASSES;
   order?: ActionOrder;
   size?: "default" | "sm";
+  withArticleButton?: boolean;
 }
 
-export function TaskActions({ ranked, layout = "wrap", order = "core", size = "sm" }: TaskActionsProps) {
+export function TaskActions({ ranked, layout = "wrap", order = "core", size = "sm", withArticleButton = false }: TaskActionsProps) {
   const library = useLibrary();
   const { id, title } = ranked.task;
   const button = (verb: string, run: () => void, variant: Variant) => (
@@ -43,6 +45,7 @@ export function TaskActions({ ranked, layout = "wrap", order = "core", size = "s
         const { verb, variant, run } = STATUS_ACTIONS[action];
         return button(verb, () => void run(library)(id), variant);
       })}
+      {withArticleButton && <OpenArticleButton ranked={ranked} size={size} />}
       <TaskMenu ranked={ranked} size={size} />
     </div>
   );

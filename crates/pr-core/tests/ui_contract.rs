@@ -19,6 +19,7 @@ impl Monday {
             .with("Artigo 1", |t| t.notes = "Ler com o caderno ao lado".to_string())
             .with("Artigo 1", |t| t.article = Some(r"C:\Users\Shogo\Downloads\artigo-1.pdf".to_string()))
             .with("Artigo paralelo 1", |t| t.article = Some("https://doi.org/10.1590/s0102-311x2024000101".to_string()))
+            .with("Curiosidade Foucault", |t| t.article = Some(r"C:\Users\Shogo\Downloads\foucault-vigiar-e-punir.epub".to_string()))
             .with("Assunto Y", |t| t.minutes = Some(60))
     }
 
@@ -72,7 +73,11 @@ fn monday_with_relatorio_started_matches_the_core() {
 
 #[test]
 fn monday_with_two_started_matches_the_core() {
-    let s = Monday::new().with("Relatório mensal", |t| t.start().unwrap()).with("Assunto X", |t| t.start().unwrap()).snapshot();
+    let s = Monday::new()
+        .with("Relatório mensal", |t| t.start().unwrap())
+        .with("Relatório mensal", |t| t.article = Some(r"C:\Users\Shogo\Documents\relatorio-novembro.docx".to_string()))
+        .with("Assunto X", |t| t.start().unwrap())
+        .snapshot();
     assert_eq!(titles(&s.in_progress), ["Relatório mensal", "Assunto X"]);
     assert_fixture("monday-two-started.json", &s);
 }

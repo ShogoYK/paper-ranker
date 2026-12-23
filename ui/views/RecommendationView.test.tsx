@@ -14,6 +14,7 @@ test("the next task opens the block with its inheritance and the queue follows",
   expect(next().getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual([
     "Concluir “Artigo paralelo 1”",
     "Começar “Artigo paralelo 1”",
+    "Abrir artigo de Artigo paralelo 1",
     "Mais ações para “Artigo paralelo 1”",
   ]);
   expect(screen.queryByRole("region", { name: "Em andamento" })).not.toBeInTheDocument();
@@ -57,6 +58,7 @@ test("the front in-progress card keeps the core order of its actions and a one-l
   const title = mondayTwoStarted.inProgress[0].task.title;
   expect(front.getByRole("heading", { level: 3, name: title })).toBeInTheDocument();
   expect(front.getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual([
+    `Abrir artigo de ${title}`,
     `Pausar “${title}”`,
     `Concluir “${title}”`,
     `Mais ações para “${title}”`,

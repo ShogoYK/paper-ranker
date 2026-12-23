@@ -12,6 +12,7 @@ interface Actions {
   complete(id: TaskId): Promise<void>;
   reopen(id: TaskId): Promise<void>;
   remove(id: TaskId): Promise<void>;
+  openArticle(id: TaskId): Promise<void>;
   save(id: TaskId | null, draft: TaskDraft): Promise<Outcome>;
   importBackup(path: string): Promise<Outcome>;
   reportError(message: string): void;
@@ -72,6 +73,7 @@ function createActions({ setLoad, setBusy, setError }: Setters): Actions {
     complete: (id) => act(() => commands.completeTask(id)),
     reopen: (id) => act(() => commands.reopenTask(id)),
     remove: (id) => act(() => commands.deleteTask(id)),
+    openArticle: (id) => commands.openArticle(id).then(() => undefined, (reason) => setError(messageOf(reason))),
     save: (id, draft) => exclusive(() => (id === null ? commands.createTask(draft) : commands.updateTask(id, draft))),
     importBackup: (path) => exclusive(() => commands.importBackup(path)),
     reportError: (message) => setError(message),

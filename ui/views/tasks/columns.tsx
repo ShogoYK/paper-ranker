@@ -1,5 +1,6 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import type { RankedTask, TaskId } from "@/api/types";
+import { ArticleIconButton } from "@/components/ArticleLink";
 import { ExtraBadge, ImportanceBadge, UrgencyBadge } from "@/components/Badges";
 import { TaskActions } from "@/components/TaskActions";
 import { isExtra } from "@/api/snapshot";
@@ -22,13 +23,16 @@ export function taskColumns({ titleOf, prerequisiteLabel, onEdit }: ColumnContex
       accessorFn: (r) => r.task.title,
       sortingFn: (a, b) => a.original.task.title.localeCompare(b.original.task.title, "pt-BR"),
       cell: ({ row }) => (
-        <button
-          title={row.original.task.title}
-          className="block max-w-full truncate text-left font-medium hover:underline"
-          onClick={() => onEdit(row.original.task.id)}
-        >
-          {row.original.task.title}
-        </button>
+        <div className="flex items-center gap-1">
+          <button
+            title={row.original.task.title}
+            className="block min-w-0 truncate text-left font-medium hover:underline"
+            onClick={() => onEdit(row.original.task.id)}
+          >
+            {row.original.task.title}
+          </button>
+          <ArticleIconButton ranked={row.original} />
+        </div>
       ),
     },
     {

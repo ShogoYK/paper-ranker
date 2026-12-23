@@ -14,7 +14,7 @@ A UI só exibe o `Snapshot` que os comandos devolvem. Fila, posição (`queuePos
 | `library/` | `LibraryProvider` e `useLibrary`: o retrato atual, carregamento, erro e ações. Uma ação por vez; as outras são ignoradas enquanto `busy`, e `save` devolve `done`, `ignored` ou `failed`, para o formulário só fechar quando gravou |
 | `backup/` | Menu Mais opções (⋯) com exportar e importar, e a confirmação de importação |
 | `dialogs/` | `DialogsProvider` e `useDialogs`: qual diálogo está aberto (criar, editar, confirmar exclusão). Excluir só pelo menu ⋯ da tarefa; o editor não tem Excluir, como no mock |
-| `components/` | Etiquetas, linha de atributos e "depois de …" (`taskMeta.ts`), revelar os botões de uma linha (`useRowReveal.ts`), ações de status, menu ⋯ da tarefa (Editar, Excluir), confirmação de exclusão e `Notice` (o aviso de erro único: faixa do app, recusa do formulário, dados danificados), comuns às duas visões; `ui/` são os componentes shadcn |
+| `components/` | Etiquetas, linha de atributos e "depois de …" (`taskMeta.ts`), revelar os botões de uma linha (`useRowReveal.ts`), abrir o artigo (`ArticleLink.tsx`), ações de status, menu ⋯ da tarefa (Editar, Excluir), confirmação de exclusão e `Notice` (o aviso de erro único: faixa do app, recusa do formulário, dados danificados), comuns às duas visões; `ui/` são os componentes shadcn |
 | `views/` | Visão Recomendação (`recommendation/`: bloco Próxima tarefa, baralho de tarefas em andamento, painéis e linhas) e visão Tarefas (`tasks/`: colunas, filtros, estado salvo) |
 | `theme/` | Tema claro e escuro (`theme.ts`), botão de tema e cálculo de contraste |
 | `form/` | Formulário (`TaskDialog`), botões segmentados (`SegmentedChoice`), marca de obrigatório e "opcional" (`FieldMark`), seção "Mais detalhes" (`MoreDetails`) e seu resumo (`details.ts`), conversão do rascunho (`draft.ts`), exemplo de tempo pelas páginas (`usePageEstimate`) e busca de pré-requisitos (`PrerequisitePicker`) |
@@ -24,6 +24,8 @@ A UI só exibe o `Snapshot` que os comandos devolvem. Fila, posição (`queuePos
 ## Contrato com o core
 
 Os testes da UI nunca escrevem um retrato à mão. `crates/pr-core/tests/ui_contract.rs` monta o exemplo de segunda-feira com IDs e horários fixos e compara o JSON do `snapshot()` com `ui/fixtures/*.json`. Se a serialização mudar, esse teste fica vermelho. Do lado TS, `snapshotFromJson` faz o `tsc` conferir a forma de cada fixture contra `ui/api/types.ts` e confere os status em tempo de execução.
+
+Nas fixtures, os artigos saem de `ui_contract.rs`: em `monday.json`, um PDF (Artigo 1), um link (Artigo paralelo 1) e um EPUB (Curiosidade Foucault); em `monday-two-started.json`, também um DOCX numa tarefa em andamento.
 
 Regerar (só quando o contrato mudou de propósito, nunca para deixar um teste verde):
 
@@ -56,6 +58,7 @@ A visão Tarefas guarda a ordenação e os filtros em `localStorage`, na chave `
 
 - A ordem dos campos e o que fica em "Mais detalhes" estão na seção 4.5 do design novo. Os campos de "Mais detalhes" ficam sempre montados e só levam `hidden` com a seção fechada: desmontar perderia o `validity.badInput` de uma data digitada pela metade. Quando `toDraft` aponta erro num campo de `DETAIL_FIELDS`, a seção abre.
 - O `*` dos obrigatórios fica fora do nome acessível (`aria-hidden`, fora do `<label>`); o campo leva `required`. Nos segmentos, o rádio leva o nome "nível · significado" e o texto visível é só o número (`aria-hidden`). A Dificuldade (`deselectable`) desmarca com clique ou Espaço no nível escolhido e grava `null`; o React não dispara `onChange` num rádio já marcado, por isso quem desmarca é o `onClick`, e o `onKeyDown` do Espaço: no WebView2 (Chromium), Espaço num rádio já marcado não gera clique, ao contrário do jsdom (visto no app real).
+- Artigo: "Escolher arquivo…" (`pick_article`) só preenche o campo. Ao salvar, `check_article` roda antes: a recusa aparece embaixo do campo, o botão de salvar fica desabilitado durante a checagem e fechar o formulário nesse meio-tempo não salva nada. O `FormDraft` não tem `article`, então só o texto normalizado pelo core entra no rascunho enviado.
 - `usePageEstimate` pede `estimate_minutes` a cada mudança de Páginas ou Dificuldade válida e só mostra uma resposta que corresponde à entrada atual: uma resposta atrasada de uma entrada antiga é descartada.
 - Pré-requisitos (`PrerequisitePicker`) é um combobox próprio (padrão ARIA 1.2), não o cmdk: o foco fica sempre no campo, e a opção ativa é apontada por `aria-activedescendant`. A lista abre ao digitar ou com ↓, num Popover do Radix ancorado no campo (`onOpenAutoFocus` cancelado, clique no campo não conta como clique fora). Enter escolhe a opção ativa sem enviar o formulário, Esc fecha só a lista (com ela fechada, Esc fecha o diálogo), e Backspace com o campo vazio remove a última etiqueta. As opções usam `onMouseDown` com `preventDefault` para o clique não tirar o foco do campo.
 - "Mais detalhes" fechado mostra o resumo de `detailsSummary` (ou `DETAILS_PLACEHOLDER`, "dificuldade, páginas, tempo, prazo", sem nada preenchido); aberto, só o nome.
@@ -67,6 +70,14 @@ A visão Tarefas guarda a ordenação e os filtros em `localStorage`, na chave `
 - Linhas de Depois, Conhecimento extra e Concluídas (`TaskRow`): uma altura só. O texto cinza (`rowNote`: "depois de …" e as notas) e o título (no máximo 60% da linha) cortam com reticências; etiquetas e atributos (`taskMeta`, a mesma fonte do bloco e do cartão) ficam à direita, sem encolher. Os botões (`data-row-actions`) ficam por cima da direita da linha, com `opacity-0`, e aparecem quando a linha tem `data-revealed="true"` ou o menu ⋯ dela está aberto (o menu fica num portal, fora da linha); enquanto aparecem, os atributos ficam `invisible`.
 - Quem decide `data-revealed` é `useRowReveal` (`components/`), não o `:hover` do CSS: mouse ou caneta sobre a linha, foco dentro dela, ou um toque. O toque não pode acionar um botão invisível: num notebook com tela de toque, o Chrome aplica o `:hover` antes do clique, e um toque na etiqueta concluía a tarefa (visto no app real). Por isso, um toque em botões ainda escondidos só os mostra (o clique é engolido na captura, e o `pointerdown` não chega ao ⋯ do Radix, que abre no `pointerdown`); o toque seguinte age, e tocar fora da linha esconde de novo. Com o ponteiro principal grosso (um tablet), o hook marca a linha com `data-layout="touch"`: botões e atributos ficam lado a lado, sempre visíveis, e o primeiro toque já age; nos outros casos, `data-layout="overlay"`. O hook é a única fonte dessa decisão (`COARSE_POINTER_QUERY`, `(pointer: coarse)`), e o CSS só segue `data-layout`. Ele usa o ponteiro principal, não `any-pointer`: neste notebook com tela de toque, `any-pointer: coarse` é verdadeiro e mostraria os botões sempre, fora do mock. Uma caneta conta como ponteiro que paira; numa caneta que não paira, o `pointerenter` chega junto com o contato, e um toque de caneta pode mostrar e apertar no mesmo gesto (aceito). Nos testes, `setPrimaryPointerCoarse` (`test/media.ts`) simula o tablet.
 - As etiquetas são `role="img"` com o nome "Urgência 5, herdada de Artigo 1": sem papel, leitores de tela ignoram o `aria-label` de um `span` e leriam só "U5*", e numa linha a origem da herança só aparece nesse nome e na dica.
+
+## Artigo
+
+`components/ArticleLink.tsx` tem os dois botões, que dividem `useOpenArticle`: `OpenArticleButton` ("Abrir artigo", no bloco "Próxima tarefa") e `ArticleIconButton` (cartão em andamento, linhas de Depois, Conhecimento extra e Concluídas, e a coluna do título em Tarefas).
+
+- Só aparecem com `article` não nulo, e a UI nunca interpreta o texto. Nome acessível "Abrir artigo de <título>"; a dica (`title`) é o endereço.
+- O clique não chega à linha (`stopPropagation`), então não abre o editor. O ícone fica fora de `data-row-actions`: está sempre visível e age no primeiro toque.
+- `openArticle` não passa pela trava de ação do `useLibrary`. O erro vai para o aviso do app (`Notice`), e uma abertura que dá certo limpa o aviso.
 
 ## Tarefas
 

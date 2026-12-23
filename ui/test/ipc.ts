@@ -6,6 +6,8 @@ export type CommandName =
   | "create_task"
   | "update_task"
   | "estimate_minutes"
+  | "check_article"
+  | "pick_article"
   | "start_task"
   | "pause_task"
   | "complete_task"

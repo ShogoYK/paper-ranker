@@ -15,6 +15,7 @@ const draft: TaskDraft = {
   deadline: null,
   prerequisites: [],
   notes: "",
+  article: "https://exemplo.org/a",
 };
 
 test("each command invokes its Tauri name with camelCase arguments", async () => {
@@ -28,6 +29,8 @@ test("each command invokes its Tauri name with camelCase arguments", async () =>
     complete_task: answer,
     reopen_task: answer,
     delete_task: answer,
+    check_article: ({ text }) => text,
+    pick_article: () => null,
   });
   const id = idOf(monday, "Artigo 1");
 
@@ -39,6 +42,8 @@ test("each command invokes its Tauri name with camelCase arguments", async () =>
   await commands.completeTask(id);
   await commands.reopenTask(id);
   await expect(commands.deleteTask(id)).resolves.toEqual(monday);
+  await expect(commands.checkArticle("https://exemplo.org/a")).resolves.toBe("https://exemplo.org/a");
+  await expect(commands.pickArticle()).resolves.toBeNull();
 
   expect(calls).toEqual([
     { cmd: "get_snapshot", args: {} },
@@ -49,6 +54,8 @@ test("each command invokes its Tauri name with camelCase arguments", async () =>
     { cmd: "complete_task", args: { id } },
     { cmd: "reopen_task", args: { id } },
     { cmd: "delete_task", args: { id } },
+    { cmd: "check_article", args: { text: "https://exemplo.org/a" } },
+    { cmd: "pick_article", args: {} },
   ]);
 });
 

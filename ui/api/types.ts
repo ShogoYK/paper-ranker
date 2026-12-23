@@ -60,6 +60,7 @@ export interface TaskDraft {
   deadline: string | null;
   prerequisites: TaskId[];
   notes: string;
+  article: string | null;
 }
 
 export interface BackupSummary {

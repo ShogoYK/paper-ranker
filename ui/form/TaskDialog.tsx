@@ -7,7 +7,8 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { useLibrary } from "@/library/LibraryProvider";
+import { commands } from "@/api/commands";
+import { messageOf, useLibrary } from "@/library/LibraryProvider";
 import { formatMinutes } from "@/format";
 import { DETAIL_FIELDS, detailsSummary } from "./details";
 import { emptyForm, formFromTask, toDraft, type FormValues } from "./draft";
@@ -35,7 +36,18 @@ function FieldMessage({ id, message }: { id: string; message?: string }) {
   );
 }
 
-function Field({ label, mark, children }: { label: string; mark?: "required" | "optional"; children: (id: string) => ReactNode }) {
+type CheckedArticle = { article: string | null } | { message: string };
+
+async function checkArticle(text: string): Promise<CheckedArticle> {
+  if (text === "") return { article: null };
+  try {
+    return { article: await commands.checkArticle(text) };
+  } catch (reason) {
+    return { message: messageOf(reason) };
+  }
+}
+
+function Field({ label, mark, hint, children }: { label: string; mark?: "required" | "optional"; hint?: string; children: (id: string) => ReactNode }) {
   const id = useId();
   return (
     <div className="flex flex-col gap-1.5">
@@ -43,7 +55,7 @@ function Field({ label, mark, children }: { label: string; mark?: "required" | "
         <Label htmlFor={id} className="text-[13px] font-semibold">
           {label}
         </Label>
-        {mark && <FieldMark kind={mark} />}
+        {mark && <FieldMark kind={mark} hint={hint} />}
       </div>
       {children(id)}
     </div>
@@ -69,10 +81,24 @@ export function TaskDialog({ task, onClose }: { task: Task | null; onClose: () =
       if ((DETAIL_FIELDS as readonly string[]).includes(result.field)) setDetailsOpen(true);
       return;
     }
+    const checked = await checkArticle(values.article);
+    if ("message" in checked) {
+      setFieldErrors({ article: checked.message });
+      return;
+    }
     setFieldErrors({});
-    const outcome = await library.save(task?.id ?? null, result.draft);
+    const outcome = await library.save(task?.id ?? null, { ...result.draft, article: checked.article });
     if (outcome.kind === "failed") setRefusal(outcome.message);
     if (outcome.kind === "done") onClose();
+  };
+
+  const chooseArticle = async () => {
+    try {
+      const path = await commands.pickArticle();
+      if (path !== null) set("article")(path);
+    } catch (reason) {
+      setFieldErrors({ article: messageOf(reason) });
+    }
   };
 
   const numberField = (key: "pages" | "minutes", label: string, inputClassName?: string, placeholder?: string) => (
@@ -131,6 +157,28 @@ export function TaskDialog({ task, onClose }: { task: Task | null; onClose: () =
           </Field>
           <Field label="Notas" mark="optional">
             {(id) => <Textarea id={id} placeholder="O que lembrar sobre esta tarefa" value={values.notes} onChange={(e) => set("notes")(e.target.value)} />}
+          </Field>
+          <Field label="Artigo" mark="optional" hint="arquivo no computador ou link">
+            {(id) => (
+              <>
+                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+                  <Input
+                    id={id}
+                    className="text-ellipsis"
+                    placeholder="Cole o caminho ou o link"
+                    title={values.article || undefined}
+                    value={values.article}
+                    aria-invalid={Boolean(fieldErrors.article)}
+                    aria-describedby={fieldErrors.article ? `${id}-error` : undefined}
+                    onChange={(e) => set("article")(e.target.value)}
+                  />
+                  <Button type="button" variant="outline" className="h-9" onClick={() => void chooseArticle()}>
+                    Escolher arquivo…
+                  </Button>
+                </div>
+                <FieldMessage id={`${id}-error`} message={fieldErrors.article} />
+              </>
+            )}
           </Field>
           <div className="mt-0.5 flex items-center gap-2">
             <label className="flex items-center gap-2 text-[13.5px] font-medium">

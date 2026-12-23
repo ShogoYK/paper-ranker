@@ -13,9 +13,11 @@ export interface FormValues {
   deadline: string;
   prerequisites: TaskId[];
   notes: string;
+  article: string;
 }
 
-export type DraftResult = { draft: TaskDraft } | { field: keyof FormValues; message: string };
+export type FormDraft = Omit<TaskDraft, "article">;
+export type DraftResult = { draft: FormDraft } | { field: keyof FormValues; message: string };
 
 const NOT_A_WHOLE_NUMBER = "Use um número inteiro, sem vírgula.";
 const LARGEST_STORED_NUMBER = 4_294_967_295;
@@ -33,6 +35,7 @@ export function emptyForm(): FormValues {
     deadline: "",
     prerequisites: [],
     notes: "",
+    article: "",
   };
 }
 
@@ -51,6 +54,7 @@ export function formFromTask(task: Task): FormValues {
     deadline: task.deadline ?? "",
     prerequisites: task.prerequisites,
     notes: task.notes,
+    article: task.article ?? "",
   };
 }
 

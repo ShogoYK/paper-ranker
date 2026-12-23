@@ -47,6 +47,7 @@ const draft: TaskDraft = {
   deadline: null,
   prerequisites: [],
   notes: "",
+  article: null,
 };
 
 test("an action keeps only one command in flight", async () => {

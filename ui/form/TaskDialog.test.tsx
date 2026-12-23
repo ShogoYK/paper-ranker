@@ -39,6 +39,7 @@ test("creating with only title, urgency and importance works", async () => {
         deadline: null,
         prerequisites: [],
         notes: "",
+        article: null,
       },
     },
   });
@@ -58,7 +59,7 @@ test("urgency and importance start unselected", async () => {
 });
 
 test("editing loads every field and sends the full draft", async () => {
-  const { user, calls } = await openApp({ update_task: () => monday });
+  const { user, calls } = await openApp({ ...acceptArticle, update_task: () => monday });
   await chooseFromTaskMenu(user, "Artigo 1", "Editar");
   await user.click(details());
   expect(dialog().getByLabelText("Título")).toHaveValue("Artigo 1");
@@ -87,6 +88,7 @@ test("editing loads every field and sends the full draft", async () => {
         deadline: "2026-12-25",
         prerequisites: [idOf(monday, "Artigo paralelo 1")],
         notes: "Ler com o caderno ao lado",
+        article: ARTIGO_1_FILE,
       },
     },
   });
@@ -172,6 +174,7 @@ test("a search with no match says so", async () => {
 
 test("a refused save keeps the form and shows the core message", async () => {
   const { user } = await openApp({
+    ...acceptArticle,
     update_task: () => {
       throw "Esses pré-requisitos criariam uma dependência circular.";
     },
@@ -251,10 +254,10 @@ test("o formulário fecha por Cancelar ou Esc, sem ✕ no canto, como no mock", 
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });
 
-const FIELD_ORDER = ["Título", "Urgência", "Importância", "Pré-requisitos", "Notas", "Conhecimento extra", "Mais detalhes"];
+const FIELD_ORDER = ["Título", "Urgência", "Importância", "Pré-requisitos", "Notas", "Artigo", "Conhecimento extra", "Mais detalhes"];
 
 function fieldElement(name: string) {
-  if (name === "Título" || name === "Notas" || name === "Pré-requisitos") return dialog().getByLabelText(name);
+  if (name === "Título" || name === "Notas" || name === "Pré-requisitos" || name === "Artigo") return dialog().getByLabelText(name);
   if (name === "Mais detalhes") return dialog().getByRole("button", { name: /^Mais detalhes/ });
   if (name === "Conhecimento extra") return dialog().getByRole("checkbox", { name });
   return dialog().getByRole("group", { name });
@@ -277,6 +280,7 @@ test("obrigatórios levam * fora do nome e opcionais dizem opcional", async () =
   expect(dialog().getAllByText("*")).toHaveLength(3);
   for (const star of dialog().getAllByText("*")) expect(star).toHaveAttribute("aria-hidden", "true");
   expect(dialog().getAllByText("opcional")).toHaveLength(2);
+  expect(dialog().getByText("opcional · arquivo no computador ou link")).toBeInTheDocument();
 });
 
 test("urgência, importância e dificuldade oferecem exatamente os níveis do core", async () => {
@@ -353,7 +357,7 @@ test("um erro num campo escondido abre Mais detalhes", async () => {
 });
 
 test("salvar sem abrir Mais detalhes mantém os detalhes da tarefa", async () => {
-  const { user, calls } = await openApp({ update_task: () => monday });
+  const { user, calls } = await openApp({ ...acceptArticle, update_task: () => monday });
   await chooseFromTaskMenu(user, "Artigo 1", "Editar");
   await user.click(dialog().getByRole("button", { name: "Salvar" }));
   const sent = calls.find((c) => c.cmd === "update_task")!.args as { draft: { pages: number | null; difficulty: number | null; deadline: string | null } };
@@ -417,7 +421,7 @@ test("the segments show only the number; the meaning stays in the accessible nam
 });
 
 test("clicking the chosen difficulty again clears it, and saving sends no difficulty", async () => {
-  const { user, calls } = await openApp({ update_task: () => monday });
+  const { user, calls } = await openApp({ ...acceptArticle, update_task: () => monday });
   await chooseFromTaskMenu(user, "Artigo 1", "Editar");
   await user.click(details());
   const dense = group("Dificuldade").getByRole("radio", { name: "3 · denso ou novo" });
@@ -522,4 +526,109 @@ test("the editor has no delete button; deleting lives in the ⋯ menu", async ()
   const { user } = await openApp();
   await chooseFromTaskMenu(user, "Assunto X", "Editar");
   expect(dialog().queryByRole("button", { name: "Excluir" })).not.toBeInTheDocument();
+});
+
+const UNSUPPORTED_TYPE =
+  "Tipo de arquivo não aceito. Use PDF, EPUB, DOC, DOCX, ODT, PPTX, TXT, MD ou HTML, ou um link que comece com http:// ou https://.";
+const ARTIGO_1_FILE = "C:\\Users\\Shogo\\Downloads\\artigo-1.pdf";
+const acceptArticle: Handlers = { check_article: ({ text }) => text };
+const article = () => dialog().getByLabelText("Artigo");
+const sentDraft = (calls: { cmd: string; args: unknown }[], cmd: "create_task" | "update_task") =>
+  (calls.find((c) => c.cmd === cmd)!.args as { draft: { article: string | null } }).draft;
+
+async function startNewTask(user: ReturnType<typeof renderApp>["user"]) {
+  await user.click(screen.getAllByRole("button", { name: "+ Nova tarefa" })[0]);
+  await user.type(dialog().getByLabelText("Título"), "Teoria do caos");
+  await user.click(group("Urgência").getByRole("radio", { name: "1 · não é urgente" }));
+  await user.click(group("Importância").getByRole("radio", { name: "2" }));
+}
+
+test("the Artigo field follows the mock: hint, example and the file button", async () => {
+  const { user } = await openApp();
+  await user.click(screen.getAllByRole("button", { name: "+ Nova tarefa" })[0]);
+  expect(article()).toHaveValue("");
+  expect(article()).toHaveAttribute("placeholder", "Cole o caminho ou o link");
+  expect(dialog().getByText("opcional · arquivo no computador ou link")).toBeInTheDocument();
+  expect(dialog().getByRole("button", { name: "Escolher arquivo…" })).toBeInTheDocument();
+});
+
+test("creating with a link checks it in the core and sends it in the draft", async () => {
+  const { user, calls } = await openApp({ ...acceptArticle, create_task: () => monday });
+  await startNewTask(user);
+  await user.type(article(), "https://doi.org/10.1590/s0102-311x2024000101");
+  await user.click(dialog().getByRole("button", { name: "Criar tarefa" }));
+  const commandsSent = calls.map((c) => c.cmd);
+  expect(commandsSent.indexOf("check_article")).toBeLessThan(commandsSent.indexOf("create_task"));
+  expect(calls).toContainEqual({ cmd: "check_article", args: { text: "https://doi.org/10.1590/s0102-311x2024000101" } });
+  expect(sentDraft(calls, "create_task").article).toBe("https://doi.org/10.1590/s0102-311x2024000101");
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+});
+
+test("a quoted path is sent as the core normalized it", async () => {
+  const { user, calls } = await openApp({
+    check_article: ({ text }) => (text === '"C:\\Artigos\\a.pdf"' ? "C:\\Artigos\\a.pdf" : text),
+    create_task: () => monday,
+  });
+  await startNewTask(user);
+  await user.type(article(), '"C:\\Artigos\\a.pdf"');
+  await user.click(dialog().getByRole("button", { name: "Criar tarefa" }));
+  expect(sentDraft(calls, "create_task").article).toBe("C:\\Artigos\\a.pdf");
+});
+
+test("a refused article shows the core message under the field and saves nothing", async () => {
+  const { user, calls } = await openApp({
+    check_article: () => {
+      throw UNSUPPORTED_TYPE;
+    },
+    create_task: () => monday,
+  });
+  await startNewTask(user);
+  await user.type(article(), "C:\\Users\\Shogo\\Downloads\\instalar.exe");
+  await user.click(dialog().getByRole("button", { name: "Criar tarefa" }));
+  expect(await screen.findByText(UNSUPPORTED_TYPE)).toBeInTheDocument();
+  expect(article()).toHaveAttribute("aria-invalid", "true");
+  expect(article()).toHaveAccessibleDescription(UNSUPPORTED_TYPE);
+  expect(dialog().queryByRole("alert")).not.toBeInTheDocument();
+  expect(calls.some((c) => c.cmd === "create_task")).toBe(false);
+  expect(article()).toHaveValue("C:\\Users\\Shogo\\Downloads\\instalar.exe");
+});
+
+test("choosing a file puts its path in the field, checked only when saving", async () => {
+  const { user, calls } = await openApp({ ...acceptArticle, pick_article: () => ARTIGO_1_FILE, create_task: () => monday });
+  await startNewTask(user);
+  await user.click(dialog().getByRole("button", { name: "Escolher arquivo…" }));
+  await vi.waitFor(() => expect(article()).toHaveValue(ARTIGO_1_FILE));
+  expect(article()).toHaveAttribute("title", ARTIGO_1_FILE);
+  expect(calls.some((c) => c.cmd === "check_article")).toBe(false);
+  await user.click(dialog().getByRole("button", { name: "Criar tarefa" }));
+  expect(calls).toContainEqual({ cmd: "check_article", args: { text: ARTIGO_1_FILE } });
+  expect(sentDraft(calls, "create_task").article).toBe(ARTIGO_1_FILE);
+});
+
+test("cancelling the file chooser leaves the field as it was", async () => {
+  const { user, calls } = await openApp({ pick_article: () => null });
+  await startNewTask(user);
+  await user.type(article(), "https://exemplo.org/a");
+  await user.click(dialog().getByRole("button", { name: "Escolher arquivo…" }));
+  await vi.waitFor(() => expect(calls.some((c) => c.cmd === "pick_article")).toBe(true));
+  await act(async () => {});
+  expect(article()).toHaveValue("https://exemplo.org/a");
+});
+
+test("editing shows the stored article and keeps it on save", async () => {
+  const { user, calls } = await openApp({ ...acceptArticle, update_task: () => monday });
+  await chooseFromTaskMenu(user, "Artigo 1", "Editar");
+  expect(article()).toHaveValue(ARTIGO_1_FILE);
+  expect(article()).toHaveAttribute("title", ARTIGO_1_FILE);
+  await user.click(dialog().getByRole("button", { name: "Salvar" }));
+  expect(sentDraft(calls, "update_task").article).toBe(ARTIGO_1_FILE);
+});
+
+test("clearing the article saves the task without one", async () => {
+  const { user, calls } = await openApp({ ...acceptArticle, update_task: () => monday });
+  await chooseFromTaskMenu(user, "Artigo 1", "Editar");
+  await user.clear(article());
+  await user.click(dialog().getByRole("button", { name: "Salvar" }));
+  expect(calls.some((c) => c.cmd === "check_article")).toBe(false);
+  expect(sentDraft(calls, "update_task").article).toBeNull();
 });

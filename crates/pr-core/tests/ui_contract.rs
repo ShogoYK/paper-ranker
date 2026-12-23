@@ -17,6 +17,8 @@ impl Monday {
         tasks.extend([foucault, fichamento]);
         Self { tasks }
             .with("Artigo 1", |t| t.notes = "Ler com o caderno ao lado".to_string())
+            .with("Artigo 1", |t| t.article = Some(r"C:\Users\Shogo\Downloads\artigo-1.pdf".to_string()))
+            .with("Artigo paralelo 1", |t| t.article = Some("https://doi.org/10.1590/s0102-311x2024000101".to_string()))
             .with("Assunto Y", |t| t.minutes = Some(60))
     }
 

@@ -70,8 +70,10 @@ A visão Tarefas guarda a ordenação e os filtros em `localStorage`, na chave `
 
 ## Tarefas
 
-- As ações ficam numa linha (`TaskActions layout="row"`). O título tem a mesma largura mínima e máxima de conteúdo (a célula tem `min-w-40`, e o botão, `max-w-36`, que é o conteúdo dela sem o espaçamento): quebra entre palavras, e só uma palavra mais longa que a coluna (um DOI colado) quebra dentro dela. Fila e Status podem quebrar "em andamento". Assim as doze colunas cabem a 1280 px sem rolagem lateral.
-- Cabeçalho e linhas usam fundo opaco (`bg-muted`, nunca `bg-muted/40`), porque o teste de contraste mede pares de cores opacas. Os hovers translúcidos dos botões principal e destrutivo (`button.tsx`) são medidos pela mistura em `contrast.test.ts`; a variante `secondary` não é usada fora de `components/ui/`. O fundo escurecido dos diálogos é o token `scrim`.
+- A tabela mostra só tarefas abertas (`openTasks`: em andamento, fila e extras); concluídas ficam em "Concluídas" na Recomendação. As colunas são as de `columns.tsx`, sem Fila nem Status. O título fica numa linha, cortado com reticências (`truncate`, a célula com `max-w-[220px]`, a dica com o título inteiro), então um DOI não alarga a tabela e tudo cabe a 1280 px sem rolagem lateral.
+- Os botões de cada linha ficam numa coluna reservada no fim (`w-[230px]`, cabeçalho "Ações" só para leitores de tela), com `opacity-0` até a linha ter `data-revealed="true"` (o mesmo `useRowReveal` das linhas da Recomendação, com a mesma regra para o toque) ou o menu ⋯ aberto. Por serem uma coluna própria, não cobrem nenhum dado.
+- Os filtros são pílulas (`FilterBar`): ativas, ganham contorno na cor do texto e um contador; o nome acessível diz quantos estão marcados ("Urgência, 2 marcados"). O estado salvo (`viewState.ts`) está na versão 2; um estado da versão 1 (com Fila, Status e "extra") volta ao padrão.
+- A linha revelada usa fundo opaco (`bg-muted`, nunca `bg-muted/40`), porque o teste de contraste mede pares de cores opacas. Os hovers translúcidos dos botões principal e destrutivo (`button.tsx`) são medidos pela mistura em `contrast.test.ts`; a variante `secondary` não é usada fora de `components/ui/`. O fundo escurecido dos diálogos é o token `scrim`.
 - A linha abre o editor só com clique dentro do próprio DOM da linha: um clique no menu ⋯, que está num portal, borbulha pela árvore do React até a linha.
 
 ## Testes

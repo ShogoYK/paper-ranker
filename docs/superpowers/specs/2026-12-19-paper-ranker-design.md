@@ -172,7 +172,7 @@ Estrutura no estilo do `gray-matter-desktop`:
 - `ui/`: React + TypeScript + Vite. Exibe o que o core devolve e **não reimplementa o ranqueamento**.
 - O core devolve a fila já ordenada, com a origem de cada valor herdado.
 - **Sincronização UI ↔ Rust (decidido pelo usuário):** todo comando que altera dados devolve o **retrato completo** já calculado (em andamento, fila, extras, todas as tarefas). A UI guarda esse retrato num Context do React e só o substitui; não há cache nem invalidação. O acesso fica atrás de um único hook, para trocar por TanStack Query se um dia houver servidor. Estado só de tela (aba, filtros, ordenação da tabela, modal) fica em estado local do React; filtros e ordenação são persistidos para a próxima abertura.
-- **Bibliotecas (minha decisão):** TanStack Table para a visão Tarefas (ordenação e filtros combinados sem código próprio para testar); shadcn/ui (Radix + cmdk) para modal, menus e o seletor de pré-requisitos com busca acessível; `rusqlite` com migrações em SQL; Vitest + React Testing Library.
+- **Bibliotecas (minha decisão):** TanStack Table para a visão Tarefas (ordenação e filtros combinados sem código próprio para testar); shadcn/ui (Radix) para modal e menus; o seletor de pré-requisitos é um combobox próprio, acessível (padrão ARIA 1.2); `rusqlite` com migrações em SQL; Vitest + React Testing Library.
 
 **Preparações para o roadmap** (aprovadas; quase sem custo na v1):
 - **Tags genéricas.** Tags ficam numa tabela própria, ligada às tarefas por uma tabela de associação. "Conhecimento extra" é uma tag de sistema, criada pela migração inicial e identificada por um ID fixo, não pelo nome. Na v1 é a única tag e não há tela para gerenciar tags. Quando chegarem as tags personalizáveis, nada precisa ser migrado.

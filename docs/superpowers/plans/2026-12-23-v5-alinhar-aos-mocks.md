@@ -118,7 +118,7 @@
 - [x] **Step 6: Implementar.** Título do diálogo Fraunces 22 px semibold, sem `DialogDescription` visível (o Radix exige descrição ou `aria-describedby={undefined}`; use o segundo). Rótulos `text-[13px] font-semibold`, `*` em `text-destructive`. Campos `bg-background rounded-lg min-h-9`. Segmentos como `.seg`: grade de colunas iguais, borda, fundo `background`, escolhido `bg-foreground text-card` (não lavanda), `deselectable` na Dificuldade (clique ou Espaço no escolhido chama `onChange("")`). A estimativa: `useEffect` sobre `pages`/`difficulty` válidos que chama `commands.estimateMinutes` e guarda o número; placeholder `${formatMinutes(n)} (pelas páginas)`. Prazo: continua `<input type="date">`; o WebView2 mostra `dd/mm/aaaa` com `--lang=pt-BR` em `app.windows[0].additionalBrowserArgs` do `tauri.conf.json`, somado aos argumentos padrão do Tauri (`--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection`). Remover o botão e o fluxo "Excluir a partir do editor" do `TaskDialog` e do `DialogsProvider` (testes que o cobrem saem junto, com este motivo).
 - [x] **Step 7:** `npm run check` → exit 0.
 - [x] **Step 8: App real** (com `--lang=pt-BR` também em `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS`): os três estados de `formulario.png` nos dois temas; o campo Prazo mostra `dd/mm/aaaa`.
-- [ ] **Step 9:** Revisor frio. Corrigir.
+- [x] **Step 9:** Revisor frio. Corrigir.
 - [x] **Step 10:** Commit `feat(ui): campos do formulário como no mock, com a estimativa do core (V5)`.
 
 ### Task 5: Formulário — pré-requisitos e "Mais detalhes"
@@ -139,8 +139,8 @@
 - [x] **Step 3: Implementar.** Picker: contêiner com aparência de campo (`.inp`), etiquetas `.chip` com ✕ e um `<input role="combobox" aria-expanded aria-controls aria-autocomplete="list">` dentro; lista `role="listbox"` logo abaixo (Popover ancorado no contêiner, sem roubar o foco) com as opções que combinam por `normalizeForSearch`; reaproveite `cmdk` só se ele aceitar o input fora da lista sem truque; senão, listbox própria. "Mais detalhes": seta ▸/▾ em texto, cabeçalho com `border-t border-(--rule-soft) pt-3`, caixa `bg-background border-(--rule-soft) rounded-[10px]` com duas grades: `1fr 5.5em` (Dificuldade, Páginas centralizado) e `1fr 1fr` (Tempo estimado, Prazo).
 - [x] **Step 4:** `npm run check` → exit 0.
 - [x] **Step 5: App real**: estados 2 e 3 de `formulario.png` nos dois temas; escolher e remover pré-requisito só pelo teclado.
-- [ ] **Step 6:** Revisor frio. Corrigir.
-- [ ] **Step 7:** Commit `feat(ui): busca de pré-requisitos com etiquetas e Mais detalhes em duas linhas (V5)`.
+- [x] **Step 6:** Revisor frio. Corrigir.
+- [x] **Step 7:** Commit `feat(ui): busca de pré-requisitos com etiquetas e Mais detalhes em duas linhas (V5)`.
 
 ### Task 6: Visão Tarefas
 
@@ -150,17 +150,17 @@
 
 **Interfaces:** `TaskFilters` fica `{ urgency, importance, tag }` (`tag: "all" | "only" | "none"`); `SORTABLE_COLUMNS` = `title, urgency, importance, tag, pages, difficulty, time, deadline`; estado salvo `version: 2`.
 
-- [ ] **Step 1: Testes vermelhos.**
+- [x] **Step 1: Testes vermelhos.**
   - Cabeçalhos exatamente `Título, Urg, Imp, Tag, Pág, Dif., Tempo, Prazo, Pré-requisitos` e uma coluna final sem texto (nome acessível "Ações", visualmente oculto); sem Fila nem Status.
   - Concluídas nunca aparecem (fixture `monday-next-done`: "Artigo paralelo 1" e "Fichamento antigo" fora da tabela); em andamento aparecem sem marca de status.
   - Filtros: botões `Urgência`, `Importância`, `Tag`; não existe filtro Status; com urgência 1 e 5 marcadas, o botão mostra o contador `2` (nome acessível `Urgência, 2 marcados`); filtro Tag "Só extras" → só Curiosidade Foucault.
   - Review Focus 1 (`viewState.test.ts`): `{version:1, sorting:[{id:"queue",desc:false}], filters:{status:["done"], extra:"only"}}` → padrão; `{version:2, sorting:[{id:"status",desc:true}], filters:{tag:"only"}}` → ordenação vazia, `tag: "only"`.
   - Título é botão em Inter (sem `font-title`), com `truncate`; Review Focus 5: título-DOI não muda a largura da tabela (classe `truncate` e `max-w` na célula).
   - Seta de ordenação em lavanda (`text-brand`).
-- [ ] **Step 2:** rodar → FAIL.
-- [ ] **Step 3: Implementar.** Tabela como `.tbl`: cabeçalho caixa-alta 11 px `tracking-[0.1em]` apagado com borda `rule`, linhas 44 px, borda `rule-soft`, hover `bg-muted` arredondado; painel `rounded-xl border bg-card px-2.5 py-1.5`. Coluna de ações `w-[230px] text-right`, conteúdo com `opacity-0` fora do hover/foco/menu aberto e sempre visível em `hover:none`. Filtros como `.chipf` (borda, `bg-card`, ▾; ativo com borda `foreground` e contador em pílula `bg-foreground text-card`); busca `w-[260px]` com ⌕ à esquerda. `matchesFilters` sem status e `allTasks` sem `done` na tabela (filtrar `status !== "done"` em `TasksView`).
-- [ ] **Step 4:** `npm run check` → exit 0.
-- [ ] **Step 5: App real** contra a tabela de `tarefas.png` (ordenado por Imp ↓, mouse sobre Artigo 1), dois temas, 1250 px sem rolagem lateral, também com um DOI.
+- [x] **Step 2:** rodar → FAIL.
+- [x] **Step 3: Implementar.** Tabela como `.tbl`: cabeçalho caixa-alta 11 px `tracking-[0.1em]` apagado com borda `rule`, linhas 44 px, borda `rule-soft`, hover `bg-muted` arredondado; painel `rounded-xl border bg-card px-2.5 py-1.5`. Coluna de ações `w-[230px] text-right`, conteúdo com `opacity-0` até `data-revealed="true"` (`useRowReveal`) ou menu aberto, e sempre visível com `data-layout="touch"`. Filtros como `.chipf` (borda, `bg-card`, ▾; ativo com borda `foreground` e contador em pílula `bg-foreground text-card`); busca `w-[260px]` com ⌕ à esquerda. `matchesFilters` sem status e `allTasks` sem `done` na tabela (filtrar `status !== "done"` em `TasksView`).
+- [x] **Step 4:** `npm run check` → exit 0.
+- [x] **Step 5: App real** contra a tabela de `tarefas.png` (ordenado por Imp ↓, mouse sobre Artigo 1), dois temas, 1250 px sem rolagem lateral, também com um DOI.
 - [ ] **Step 6:** Revisor frio. Corrigir.
 - [ ] **Step 7:** Commit `feat(ui): visão Tarefas sem Fila e Status, filtros em pílulas e Tag (V5)`.
 

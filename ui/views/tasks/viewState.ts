@@ -1,7 +1,7 @@
 import { IMPORTANCE_LEVELS, URGENCY_LEVELS } from "@/api/types";
-import { EXTRA_OPTIONS, STATUS_OPTIONS, type TaskFilters } from "./filters";
+import { TAG_OPTIONS, type TaskFilters } from "./filters";
 
-export const SORTABLE_COLUMNS = ["title", "urgency", "importance", "extra", "pages", "difficulty", "time", "deadline", "queue", "status"] as const;
+export const SORTABLE_COLUMNS = ["title", "urgency", "importance", "tag", "pages", "difficulty", "time", "deadline"] as const;
 
 export type ColumnId = (typeof SORTABLE_COLUMNS)[number];
 
@@ -11,11 +11,11 @@ export interface TasksViewState {
 }
 
 const STORAGE_KEY = "paper-ranker:tasks-view";
-const VERSION = 1;
+const VERSION = 2;
 
 export const DEFAULT_VIEW_STATE: TasksViewState = {
   sorting: [],
-  filters: { urgency: [], importance: [], extra: "all", status: ["pending", "inProgress"] },
+  filters: { urgency: [], importance: [], tag: "all" },
 };
 
 type Unknown = Record<string, unknown>;
@@ -41,8 +41,7 @@ function filtersFrom(value: unknown): TaskFilters {
   return {
     urgency: kept<number>(value.urgency, URGENCY_LEVELS, defaults.urgency),
     importance: kept<number>(value.importance, IMPORTANCE_LEVELS, defaults.importance),
-    extra: EXTRA_OPTIONS.find((option) => option === value.extra) ?? defaults.extra,
-    status: kept(value.status, STATUS_OPTIONS, defaults.status),
+    tag: TAG_OPTIONS.find((option) => option === value.tag) ?? defaults.tag,
   };
 }
 

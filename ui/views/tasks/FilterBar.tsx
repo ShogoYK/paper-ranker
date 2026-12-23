@@ -1,17 +1,29 @@
 import type { ReactNode } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { IMPORTANCE_LEVELS, URGENCY_LEVELS, type Status } from "@/api/types";
-import { EXTRA_LABELS, EXTRA_OPTIONS, STATUS_LABELS, STATUS_OPTIONS, type TaskFilters } from "./filters";
+import { IMPORTANCE_LEVELS, URGENCY_LEVELS } from "@/api/types";
+import { TAG_LABELS, TAG_OPTIONS, type TaskFilters } from "./filters";
+
+const chosenText = (count: number) => (count === 1 ? "1 marcado" : `${count} marcados`);
 
 function FilterPopover({ label, active, children }: { label: string; active: number; children: ReactNode }) {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="outline" size="sm">
-          {active > 0 ? `${label} (${active})` : label}
-        </Button>
+        <button
+          type="button"
+          aria-label={active > 0 ? `${label}, ${chosenText(active)}` : label}
+          className={cn(
+            "inline-flex h-8 items-center gap-1.5 rounded-lg border bg-card px-3 text-[13px] font-medium focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none",
+            active > 0 && "border-foreground font-semibold",
+          )}
+        >
+          {label}
+          {active > 0 && <span className="rounded-full bg-foreground px-1.5 text-[11px] font-bold text-card">{active}</span>}
+          <span aria-hidden="true" className="text-[10px] text-muted-foreground">
+            ▾
+          </span>
+        </button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-56" aria-label={label}>
         <fieldset className="flex flex-col gap-2">
@@ -64,31 +76,25 @@ export function FilterBar({ filters, search, onFilters, onSearch }: FilterBarPro
       <FilterPopover label="Importância" active={filters.importance.length}>
         <Choices options={IMPORTANCE_LEVELS} chosen={filters.importance} labelOf={String} onChange={set("importance")} />
       </FilterPopover>
-      <FilterPopover label="Extra" active={filters.extra === "all" ? 0 : 1}>
-        {EXTRA_OPTIONS.map((option) => (
+      <FilterPopover label="Tag" active={filters.tag === "all" ? 0 : 1}>
+        {TAG_OPTIONS.map((option) => (
           <label key={option} className="flex items-center gap-2 text-sm">
-            <input
-              type="radio"
-              name="extra-filter"
-              className="size-4 accent-primary"
-              checked={filters.extra === option}
-              onChange={() => set("extra")(option)}
-            />
-            {EXTRA_LABELS[option]}
+            <input type="radio" name="tag-filter" className="size-4 accent-primary" checked={filters.tag === option} onChange={() => set("tag")(option)} />
+            {TAG_LABELS[option]}
           </label>
         ))}
       </FilterPopover>
-      <FilterPopover label="Status" active={filters.status.length}>
-        <Choices<Status> options={STATUS_OPTIONS} chosen={filters.status} labelOf={(s) => STATUS_LABELS[s]} onChange={set("status")} />
-      </FilterPopover>
-      <Input
-        type="search"
-        aria-label="Buscar"
-        placeholder="Buscar pelo título"
-        className="ml-auto h-8 w-64"
-        value={search}
-        onChange={(event) => onSearch(event.target.value)}
-      />
+      <label className="ml-auto flex h-[34px] w-[260px] items-center gap-2 rounded-lg border bg-card px-2.5 text-[13px] text-muted-foreground focus-within:border-ring focus-within:ring-1 focus-within:ring-ring">
+        <span aria-hidden="true">⌕</span>
+        <input
+          type="search"
+          aria-label="Buscar"
+          placeholder="Buscar pelo título"
+          className="min-w-0 flex-1 bg-transparent text-foreground outline-none placeholder:text-muted-foreground"
+          value={search}
+          onChange={(event) => onSearch(event.target.value)}
+        />
+      </label>
     </div>
   );
 }

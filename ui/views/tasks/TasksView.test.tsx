@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import { renderApp } from "@/test/renderApp";
 import { chooseFromTaskMenu } from "@/test/menu";
@@ -21,6 +21,12 @@ const cell = (title: string, header: string) => rowOf(title).children[headerInde
 
 const filters = () => within(screen.getByRole("group", { name: "Filtros" }));
 
+async function chooseTag(user: UserEvent, option: string) {
+  await user.click(filters().getByRole("button", { name: /^Tag/ }));
+  await user.click(within(screen.getByRole("dialog")).getByRole("radio", { name: option }));
+  await user.keyboard("{Escape}");
+}
+
 async function toggle(user: UserEvent, filter: RegExp, option: string) {
   await user.click(filters().getByRole("button", { name: filter }));
   await user.click(within(screen.getByRole("dialog")).getByRole("checkbox", { name: option }));
@@ -30,39 +36,46 @@ async function toggle(user: UserEvent, filter: RegExp, option: string) {
 test("all attributes of every task appear without opening any", async () => {
   await openTasks();
   const headers = table().getAllByRole("columnheader").map((th) => th.textContent);
-  expect(headers).toEqual(["Título", "Urg", "Imp", "Extra", "Pág", "Dif.", "Tempo", "Prazo", "Pré-requisitos", "Fila", "Status", "Ações"]);
-  const expected = { Urg: "5", Imp: "4", Pág: "30", "Dif.": "3", Tempo: "~4h", Prazo: "sex 25/12", "Pré-requisitos": "Artigo paralelo 1", Fila: "2º", Status: "pendente" };
+  expect(headers).toEqual(["Título", "Urg", "Imp", "Tag", "Pág", "Dif.", "Tempo", "Prazo", "Pré-requisitos", "Ações"]);
+  expect(within(table().getAllByRole("columnheader")[9]).getByText("Ações")).toHaveClass("sr-only");
+  const expected = { Urg: "5", Imp: "4", Pág: "30", "Dif.": "3", Tempo: "~4h", Prazo: "sex 25/12", "Pré-requisitos": "Artigo paralelo 1" };
   for (const [header, text] of Object.entries(expected)) expect(cell("Artigo 1", header)).toHaveTextContent(new RegExp(`^${text}$`));
   expect(cell("Artigo paralelo 1", "Urg")).toHaveTextContent(/^5\*$/);
-  expect(within(cell("Artigo paralelo 1", "Urg")).getByTitle("Urgência 5, herdada de Artigo 1")).toBeInTheDocument();
-  expect(within(cell("Artigo paralelo 1", "Imp")).getByTitle("Importância 4, herdada de Artigo 1")).toBeInTheDocument();
-  expect(cell("Artigo paralelo 1", "Fila")).toHaveTextContent("1º");
-  expect(cell("Curiosidade Foucault", "Extra")).toHaveTextContent("extra");
-  expect(cell("Curiosidade Foucault", "Fila")).toHaveTextContent("—");
+  expect(within(cell("Artigo paralelo 1", "Urg")).getByRole("img", { name: "Urgência 5, herdada de Artigo 1" })).toBeInTheDocument();
+  expect(within(cell("Artigo paralelo 1", "Imp")).getByRole("img", { name: "Importância 4, herdada de Artigo 1" })).toBeInTheDocument();
+  expect(cell("Curiosidade Foucault", "Tag")).toHaveTextContent("extra");
+});
+
+test("done tasks never appear in the table", async () => {
+  await openTasks(mondayNextDone);
+  expect(rowTitles()).not.toContain("Artigo paralelo 1");
   expect(rowTitles()).not.toContain("Fichamento antigo");
+  expect(filters().queryByRole("button", { name: /^Status/ })).not.toBeInTheDocument();
 });
 
-test("the Fila column matches the recommendation", async () => {
-  await openTasks();
-  for (const ranked of monday.queue) expect(cell(ranked.task.title, "Fila")).toHaveTextContent(`${ranked.queuePosition}º`);
-});
-
-test("an in-progress task reads as such in the Fila column", async () => {
+test("an in-progress task appears with no status mark", async () => {
   await openTasks(mondayRelatorioStarted);
-  expect(cell("Relatório mensal", "Fila")).toHaveTextContent("em andamento");
-  expect(cell("Relatório mensal", "Status")).toHaveTextContent("em andamento");
+  expect(rowTitles()).toContain("Relatório mensal");
+  expect(rowOf("Relatório mensal")).not.toHaveTextContent(/em andamento|pendente/);
+});
+
+test("a long title is cut on one line instead of widening the table", async () => {
+  await openTasks();
+  const title = within(rowOf("Artigo 1")).getByRole("button", { name: "Artigo 1" });
+  expect(title).toHaveClass("truncate");
+  expect(title).not.toHaveClass("font-title");
+  expect(title).toHaveAttribute("title", "Artigo 1");
 });
 
 test.each([
   ["Título", "Artigo 1", "Relatório mensal"],
   ["Urg", "Assunto X", "Artigo paralelo 1"],
   ["Imp", "Curiosidade Foucault", "Relatório mensal"],
-  ["Extra", "Artigo paralelo 1", "Curiosidade Foucault"],
+  ["Tag", "Artigo paralelo 1", "Curiosidade Foucault"],
   ["Pág", "Artigo paralelo 1", "Artigo 1"],
   ["Dif.", "Artigo 1", "Artigo 1"],
   ["Tempo", "Artigo paralelo 1", "Artigo 1"],
   ["Prazo", "Artigo 1", "Relatório mensal"],
-  ["Fila", "Artigo paralelo 1", "Assunto Y"],
 ])("sorting by %s orders the rows both ways", async (header, ascendingFirst, descendingFirst) => {
   const { user } = await openTasks();
   const sortButton = () => within(table().getAllByRole("columnheader")[headerIndex(header)]).getByRole("button");
@@ -72,6 +85,7 @@ test.each([
   await user.click(sortButton());
   expect(table().getAllByRole("columnheader")[headerIndex(header)]).toHaveAttribute("aria-sort", "descending");
   expect(rowTitles()[0]).toBe(descendingFirst);
+  expect(within(table().getAllByRole("columnheader")[headerIndex(header)]).getByRole("button").querySelector("svg")).toHaveClass("text-brand");
 });
 
 test("missing values stay last in both directions", async () => {
@@ -81,12 +95,6 @@ test("missing values stay last in both directions", async () => {
   expect(rowTitles()).toEqual(["Artigo paralelo 1", "Curiosidade Foucault", "Artigo 1", "Relatório mensal", "Assunto X", "Assunto Y"]);
   await user.click(sortButton());
   expect(rowTitles()).toEqual(["Artigo 1", "Curiosidade Foucault", "Artigo paralelo 1", "Relatório mensal", "Assunto X", "Assunto Y"]);
-});
-
-test("sorting by status puts in-progress first", async () => {
-  const { user } = await openTasks(mondayRelatorioStarted);
-  await user.click(within(table().getAllByRole("columnheader")[headerIndex("Status")]).getByRole("button"));
-  expect(rowTitles()[0]).toBe("Relatório mensal");
 });
 
 test("filters combine with each other and with search", async () => {
@@ -100,12 +108,22 @@ test("filters combine with each other and with search", async () => {
   await user.type(screen.getByRole("searchbox", { name: "Buscar" }), "relatorio");
   expect(rowTitles()).toEqual(["Relatório mensal"]);
   await user.clear(screen.getByRole("searchbox", { name: "Buscar" }));
-  await toggle(user, /^Status/, "concluída");
-  expect(rowTitles()).toContain("Fichamento antigo");
-  await user.click(filters().getByRole("button", { name: /^Extra/ }));
-  await user.click(within(screen.getByRole("dialog")).getByRole("radio", { name: "Só extras" }));
-  await user.keyboard("{Escape}");
+  await chooseTag(user, "Só extras");
   expect(rowTitles()).toEqual(["Curiosidade Foucault"]);
+  await chooseTag(user, "Sem extras");
+  expect(rowTitles()).not.toContain("Curiosidade Foucault");
+});
+
+test("an active filter shows how many options are chosen", async () => {
+  const { user } = await openTasks();
+  expect(filters().getByRole("button", { name: "Urgência" })).toBeInTheDocument();
+  await toggle(user, /^Urgência/, "1");
+  await toggle(user, /^Urgência/, "5");
+  const urgency = filters().getByRole("button", { name: "Urgência, 2 marcados" });
+  expect(within(urgency).getByText("2")).toBeInTheDocument();
+  await chooseTag(user, "Só extras");
+  expect(filters().getByRole("button", { name: "Tag, 1 marcado" })).toBeInTheDocument();
+  expect(filters().getAllByRole("button").map((b) => b.textContent?.replace(/[▾\d]/g, "").trim())).toEqual(["Urgência", "Importância", "Tag"]);
 });
 
 test("inherited values are what the filters see", async () => {
@@ -149,8 +167,7 @@ test("sorting and filters survive reopening", async () => {
 });
 
 test("a done prerequisite is marked in the table", async () => {
-  const { user } = await openTasks(mondayNextDone);
-  await toggle(user, /^Status/, "concluída");
+  await openTasks(mondayNextDone);
   expect(cell("Artigo 1", "Pré-requisitos")).toHaveTextContent(/^Artigo paralelo 1 \(concluída\)$/);
 });
 
@@ -167,4 +184,24 @@ test("Editar no menu da linha abre um único editor com a tarefa da linha", asyn
   const editors = await screen.findAllByRole("dialog", { name: "Editar tarefa" });
   expect(editors).toHaveLength(1);
   expect(within(editors[0]).getByLabelText("Título")).toHaveValue("Assunto X");
+});
+
+test("a touch on the hidden buttons of a row only reveals them", async () => {
+  const { calls } = await openTasks(monday, { complete_task: () => monday });
+  const button = within(rowOf("Assunto Y")).getByRole("button", { name: "Concluir “Assunto Y”" });
+  fireEvent.pointerDown(button, { pointerType: "touch" });
+  fireEvent.click(button);
+  expect(calls.some((c) => c.cmd === "complete_task")).toBe(false);
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  expect(rowOf("Assunto Y")).toHaveAttribute("data-revealed", "true");
+  fireEvent.pointerDown(button, { pointerType: "touch" });
+  fireEvent.click(button);
+  await vi.waitFor(() => expect(calls).toContainEqual({ cmd: "complete_task", args: { id: idOf(monday, "Assunto Y") } }));
+});
+
+test("the mouse over a row reveals its buttons", async () => {
+  const { user } = await openTasks();
+  expect(rowOf("Assunto Y")).toHaveAttribute("data-revealed", "false");
+  await user.hover(rowOf("Assunto Y"));
+  expect(rowOf("Assunto Y")).toHaveAttribute("data-revealed", "true");
 });

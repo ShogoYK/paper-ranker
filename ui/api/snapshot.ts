@@ -1,7 +1,11 @@
 import { EXTRA_TAG_ID, type RankedTask, type Snapshot, type Task, type TaskId } from "./types";
 
+export function openTasks(snapshot: Snapshot): RankedTask[] {
+  return [...snapshot.inProgress, ...snapshot.queue, ...snapshot.extras];
+}
+
 export function allTasks(snapshot: Snapshot): RankedTask[] {
-  return [...snapshot.inProgress, ...snapshot.queue, ...snapshot.extras, ...snapshot.done];
+  return [...openTasks(snapshot), ...snapshot.done];
 }
 
 export function titleOf(snapshot: Snapshot): (id: TaskId) => string {

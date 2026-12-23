@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState, type MouseEvent } from "react";
 import { ArrowDown, ArrowUp } from "lucide-react";
-import { flexRender, getCoreRowModel, getSortedRowModel, useReactTable } from "@tanstack/react-table";
-import { allTasks, prerequisiteLabelOf, titleOf } from "@/api/snapshot";
+import { flexRender, getCoreRowModel, getSortedRowModel, useReactTable, type Row } from "@tanstack/react-table";
+import { openTasks, prerequisiteLabelOf, titleOf } from "@/api/snapshot";
+import type { RankedTask, TaskId } from "@/api/types";
+import { useRowReveal } from "@/components/useRowReveal";
 import { useDialogs } from "@/dialogs/DialogsProvider";
 import { useLibrary } from "@/library/LibraryProvider";
 import { cn } from "@/lib/utils";
@@ -21,17 +23,13 @@ export function TasksView() {
   useEffect(() => saveViewState(localStorage, view), [view]);
 
   const rows = useMemo(
-    () => allTasks(snapshot).filter((ranked) => matchesFilters(ranked, view.filters, search)),
+    () => openTasks(snapshot).filter((ranked) => matchesFilters(ranked, view.filters, search)),
     [snapshot, view.filters, search],
   );
   const columns = useMemo(
     () => taskColumns({ titleOf: titleOf(snapshot), prerequisiteLabel: prerequisiteLabelOf(snapshot), onEdit: dialogs.edit }),
     [snapshot, dialogs],
   );
-  const editUnlessInteractive = (event: MouseEvent<HTMLTableRowElement>, id: string) => {
-    const target = event.target as Element;
-    if (event.currentTarget.contains(target) && !target.closest("button")) dialogs.edit(id);
-  };
 
   const table = useReactTable({
     data: rows,
@@ -57,11 +55,11 @@ export function TasksView() {
         onFilters={(filters) => setView((current) => ({ ...current, filters }))}
         onSearch={setSearch}
       />
-      <div className="overflow-x-auto rounded-xl border bg-card">
-        <table className="w-full border-collapse text-sm">
+      <div className="overflow-x-auto rounded-xl border bg-card px-2.5 py-1.5">
+        <table className="w-full border-separate border-spacing-0 text-[13.5px]">
           <thead>
             {table.getHeaderGroups().map((group) => (
-              <tr key={group.id} className="border-b bg-muted text-left text-muted-foreground">
+              <tr key={group.id}>
                 {group.headers.map((header) => {
                   const sorted = header.column.getIsSorted();
                   return (
@@ -69,13 +67,18 @@ export function TasksView() {
                       key={header.id}
                       scope="col"
                       aria-sort={sorted ? ARIA_SORT[sorted] : undefined}
-                      className="px-2 py-2 font-semibold whitespace-nowrap"
+                      className={cn(
+                        "border-b px-2 py-2.5 text-left text-[11px] font-bold tracking-[0.1em] whitespace-nowrap text-muted-foreground uppercase",
+                        header.column.id === "actions" && "w-[230px]",
+                      )}
                     >
-                      {header.column.getCanSort() ? (
-                        <button className="inline-flex items-center gap-1 hover:underline" onClick={header.column.getToggleSortingHandler()}>
+                      {header.column.id === "actions" ? (
+                        <span className="sr-only">{flexRender(header.column.columnDef.header, header.getContext())}</span>
+                      ) : header.column.getCanSort() ? (
+                        <button className="inline-flex items-center gap-1 uppercase hover:text-foreground" onClick={header.column.getToggleSortingHandler()}>
                           {flexRender(header.column.columnDef.header, header.getContext())}
-                          {sorted === "asc" && <ArrowUp aria-hidden="true" className="size-3.5 text-muted-foreground" />}
-                          {sorted === "desc" && <ArrowDown aria-hidden="true" className="size-3.5 text-muted-foreground" />}
+                          {sorted === "asc" && <ArrowUp aria-hidden="true" className="size-3 text-brand" />}
+                          {sorted === "desc" && <ArrowDown aria-hidden="true" className="size-3 text-brand" />}
                         </button>
                       ) : (
                         flexRender(header.column.columnDef.header, header.getContext())
@@ -88,28 +91,61 @@ export function TasksView() {
           </thead>
           <tbody>
             {table.getRowModel().rows.map((row) => (
-              <tr
-                key={row.id}
-                className={cn("cursor-pointer border-b last:border-b-0 hover:bg-muted", row.original.task.status === "done" && "text-muted-foreground")}
-                onClick={(event) => editUnlessInteractive(event, row.original.task.id)}
-              >
-                {row.getVisibleCells().map((cell) =>
-                  cell.column.id === "title" ? (
-                    <th key={cell.id} scope="row" className="min-w-40 px-2 py-2 text-left font-normal">
-                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                    </th>
-                  ) : (
-                    <td key={cell.id} className="px-2 py-2 whitespace-nowrap">
-                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                    </td>
-                  ),
-                )}
-              </tr>
+              <TaskTableRow key={row.id} row={row} onEdit={dialogs.edit} />
             ))}
           </tbody>
         </table>
         {rows.length === 0 && <p className="px-3 py-6 text-center text-muted-foreground">Nenhuma tarefa com esses filtros.</p>}
       </div>
     </div>
+  );
+}
+
+const CELL = "h-11 border-t border-muted px-2 whitespace-nowrap group-first:border-t-0 first:rounded-l-lg last:rounded-r-lg group-data-[revealed=true]:bg-muted";
+
+function TaskTableRow({ row, onEdit }: { row: Row<RankedTask>; onEdit: (id: TaskId) => void }) {
+  const { rowProps, actionsProps } = useRowReveal<HTMLTableRowElement>();
+  const id = row.original.task.id;
+  const editUnlessInteractive = (event: MouseEvent<HTMLTableRowElement>) => {
+    const target = event.target as Element;
+    if (event.currentTarget.contains(target) && !target.closest("button")) onEdit(id);
+  };
+  return (
+    <tr
+      {...rowProps}
+      className="group cursor-pointer"
+      onClick={(event) => {
+        rowProps.onClick();
+        editUnlessInteractive(event);
+      }}
+    >
+      {row.getVisibleCells().map((cell) => {
+        const content = flexRender(cell.column.columnDef.cell, cell.getContext());
+        if (cell.column.id === "title") {
+          return (
+            <th key={cell.id} scope="row" className={cn(CELL, "max-w-[220px] text-left font-normal")}>
+              {content}
+            </th>
+          );
+        }
+        if (cell.column.id === "actions") {
+          return (
+            <td key={cell.id} className={cn(CELL, "text-right")}>
+              <div
+                {...actionsProps}
+                className="inline-flex opacity-0 group-has-[[data-state=open]]:opacity-100 group-data-[layout=touch]:opacity-100 group-data-[revealed=true]:opacity-100"
+              >
+                {content}
+              </div>
+            </td>
+          );
+        }
+        return (
+          <td key={cell.id} className={CELL}>
+            {content}
+          </td>
+        );
+      })}
+    </tr>
   );
 }

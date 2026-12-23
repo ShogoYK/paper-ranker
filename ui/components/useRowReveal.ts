@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type FocusEvent, type MouseEvent, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
 
+export const ROW_ACTIONS_HIDDEN_UNTIL_REVEALED =
+  "opacity-0 group-data-[revealed=true]:opacity-100 group-has-[[data-state=open]]:opacity-100 group-data-[layout=touch]:opacity-100";
+
 export const COARSE_POINTER_QUERY = "(pointer: coarse)";
 
 function subscribeToPointer(onChange: () => void) {

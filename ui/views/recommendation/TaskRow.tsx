@@ -4,13 +4,12 @@ import { ExtraBadge, ImportanceBadge, UrgencyBadge } from "@/components/Badges";
 import { TaskActions } from "@/components/TaskActions";
 import { prerequisitesText, taskMeta } from "@/components/taskMeta";
 import { useLibrary } from "@/library/LibraryProvider";
-import { useRowReveal } from "@/components/useRowReveal";
+import { ROW_ACTIONS_HIDDEN_UNTIL_REVEALED, useRowReveal } from "@/components/useRowReveal";
 
 export function rowNote(ranked: RankedTask, labelOf: (id: TaskId) => string): string {
   return [prerequisitesText(ranked.task, labelOf), ranked.task.notes.trim()].filter(Boolean).join(" · ");
 }
 
-const REVEALED = "group-data-[revealed=true]:opacity-100 group-has-[[data-state=open]]:opacity-100";
 const CONCEALED = "group-data-[layout=overlay]:group-data-[revealed=true]:invisible group-data-[layout=overlay]:group-has-[[data-state=open]]:invisible";
 
 export function TaskRow({ ranked, position, showExtraBadge = true }: { ranked: RankedTask; position?: number; showExtraBadge?: boolean }) {
@@ -46,7 +45,7 @@ export function TaskRow({ ranked, position, showExtraBadge = true }: { ranked: R
       </div>
       <div
         {...actionsProps}
-        className={`absolute inset-y-0 right-1 flex items-center rounded-r-lg bg-muted pl-2 opacity-0 group-data-[layout=touch]:static group-data-[layout=touch]:bg-transparent group-data-[layout=touch]:pl-0 group-data-[layout=touch]:opacity-100 ${REVEALED}`}
+        className={`absolute inset-y-0 right-1 flex items-center rounded-r-lg bg-muted pl-2 group-data-[layout=touch]:static group-data-[layout=touch]:bg-transparent group-data-[layout=touch]:pl-0 ${ROW_ACTIONS_HIDDEN_UNTIL_REVEALED}`}
       >
         <TaskActions ranked={ranked} layout="row" />
       </div>

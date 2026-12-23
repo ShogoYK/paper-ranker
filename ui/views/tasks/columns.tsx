@@ -70,9 +70,14 @@ export function taskColumns({ titleOf, prerequisiteLabel, onEdit }: ColumnContex
       id: "prerequisites",
       header: "Pré-requisitos",
       enableSorting: false,
-      cell: ({ row }) => (
-        <span className="text-muted-foreground">{row.original.task.prerequisites.map(prerequisiteLabel).join(", ")}</span>
-      ),
+      cell: ({ row }) => {
+        const labels = row.original.task.prerequisites.map(prerequisiteLabel).join(", ");
+        return (
+          <span title={labels || undefined} className="block max-w-[240px] truncate text-muted-foreground">
+            {labels}
+          </span>
+        );
+      },
     },
     {
       id: "actions",

@@ -6,13 +6,13 @@ import { TAG_LABELS, TAG_OPTIONS, type TaskFilters } from "./filters";
 
 const chosenText = (count: number) => (count === 1 ? "1 marcado" : `${count} marcados`);
 
-function FilterPopover({ label, active, children }: { label: string; active: number; children: ReactNode }) {
+function FilterPopover({ label, active, chosenName, children }: { label: string; active: number; chosenName?: string; children: ReactNode }) {
   return (
     <Popover>
       <PopoverTrigger asChild>
         <button
           type="button"
-          aria-label={active > 0 ? `${label}, ${chosenText(active)}` : label}
+          aria-label={active > 0 ? `${label}, ${chosenName ?? chosenText(active)}` : label}
           className={cn(
             "inline-flex h-8 items-center gap-1.5 rounded-lg border bg-card px-3 text-[13px] font-medium focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none",
             active > 0 && "border-foreground font-semibold",
@@ -76,7 +76,7 @@ export function FilterBar({ filters, search, onFilters, onSearch }: FilterBarPro
       <FilterPopover label="Importância" active={filters.importance.length}>
         <Choices options={IMPORTANCE_LEVELS} chosen={filters.importance} labelOf={String} onChange={set("importance")} />
       </FilterPopover>
-      <FilterPopover label="Tag" active={filters.tag === "all" ? 0 : 1}>
+      <FilterPopover label="Tag" active={filters.tag === "all" ? 0 : 1} chosenName={TAG_LABELS[filters.tag]}>
         {TAG_OPTIONS.map((option) => (
           <label key={option} className="flex items-center gap-2 text-sm">
             <input type="radio" name="tag-filter" className="size-4 accent-primary" checked={filters.tag === option} onChange={() => set("tag")(option)} />

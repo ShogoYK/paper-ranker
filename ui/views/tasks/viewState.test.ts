@@ -13,7 +13,10 @@ test("missing or unreadable saved state falls back to the default", () => {
 });
 
 test("a state saved before the Tag column and without Fila and Status falls back to the default", () => {
-  localStorage.setItem(KEY, JSON.stringify({ version: 1, sorting: [{ id: "queue", desc: false }], filters: { status: ["done"], extra: "only" } }));
+  localStorage.setItem(
+    KEY,
+    JSON.stringify({ version: 1, sorting: [{ id: "deadline", desc: true }, { id: "queue", desc: false }], filters: { urgency: [5], status: ["done"], extra: "only" } }),
+  );
   expect(loadViewState(localStorage)).toEqual(DEFAULT_VIEW_STATE);
 });
 

@@ -3,7 +3,7 @@ import { ArrowDown, ArrowUp } from "lucide-react";
 import { flexRender, getCoreRowModel, getSortedRowModel, useReactTable, type Row } from "@tanstack/react-table";
 import { openTasks, prerequisiteLabelOf, titleOf } from "@/api/snapshot";
 import type { RankedTask, TaskId } from "@/api/types";
-import { useRowReveal } from "@/components/useRowReveal";
+import { ROW_ACTIONS_HIDDEN_UNTIL_REVEALED, useRowReveal } from "@/components/useRowReveal";
 import { useDialogs } from "@/dialogs/DialogsProvider";
 import { useLibrary } from "@/library/LibraryProvider";
 import { cn } from "@/lib/utils";
@@ -101,7 +101,7 @@ export function TasksView() {
   );
 }
 
-const CELL = "h-11 border-t border-muted px-2 whitespace-nowrap group-first:border-t-0 first:rounded-l-lg last:rounded-r-lg group-data-[revealed=true]:bg-muted";
+const CELL = "h-11 border-t border-muted px-2 whitespace-nowrap group-first:border-t-0 group-data-[revealed=true]:bg-muted group-data-[revealed=true]:first:rounded-l-lg group-data-[revealed=true]:last:rounded-r-lg";
 
 function TaskTableRow({ row, onEdit }: { row: Row<RankedTask>; onEdit: (id: TaskId) => void }) {
   const { rowProps, actionsProps } = useRowReveal<HTMLTableRowElement>();
@@ -133,7 +133,7 @@ function TaskTableRow({ row, onEdit }: { row: Row<RankedTask>; onEdit: (id: Task
             <td key={cell.id} className={cn(CELL, "text-right")}>
               <div
                 {...actionsProps}
-                className="inline-flex opacity-0 group-has-[[data-state=open]]:opacity-100 group-data-[layout=touch]:opacity-100 group-data-[revealed=true]:opacity-100"
+                className={cn("inline-flex", ROW_ACTIONS_HIDDEN_UNTIL_REVEALED)}
               >
                 {content}
               </div>

@@ -59,6 +59,14 @@ test("an in-progress task appears with no status mark", async () => {
   expect(rowOf("Relatório mensal")).not.toHaveTextContent(/em andamento|pendente/);
 });
 
+test("a long prerequisite list is cut on one line instead of widening the table", async () => {
+  await openTasks(mondayNextDone);
+  const prerequisites = cell("Artigo 1", "Pré-requisitos").firstElementChild!;
+  expect(prerequisites).toHaveClass("truncate");
+  expect(prerequisites.className).toMatch(/(^|\s)max-w-\[/);
+  expect(prerequisites).toHaveAttribute("title", "Artigo paralelo 1 (concluída)");
+});
+
 test("a long title is cut on one line instead of widening the table", async () => {
   await openTasks();
   const title = within(rowOf("Artigo 1")).getByRole("button", { name: "Artigo 1" });
@@ -122,7 +130,7 @@ test("an active filter shows how many options are chosen", async () => {
   const urgency = filters().getByRole("button", { name: "Urgência, 2 marcados" });
   expect(within(urgency).getByText("2")).toBeInTheDocument();
   await chooseTag(user, "Só extras");
-  expect(filters().getByRole("button", { name: "Tag, 1 marcado" })).toBeInTheDocument();
+  expect(filters().getByRole("button", { name: "Tag, Só extras" })).toBeInTheDocument();
   expect(filters().getAllByRole("button").map((b) => b.textContent?.replace(/[▾\d]/g, "").trim())).toEqual(["Urgência", "Importância", "Tag"]);
 });
 
@@ -204,4 +212,25 @@ test("the mouse over a row reveals its buttons", async () => {
   expect(rowOf("Assunto Y")).toHaveAttribute("data-revealed", "false");
   await user.hover(rowOf("Assunto Y"));
   expect(rowOf("Assunto Y")).toHaveAttribute("data-revealed", "true");
+});
+
+test("a row's buttons start hidden and show only when the row is revealed", async () => {
+  await openTasks();
+  const actions = rowOf("Assunto Y").querySelector("[data-row-actions]")!;
+  expect(actions).toHaveClass("opacity-0", "group-data-[revealed=true]:opacity-100");
+});
+
+test("tabbing to a row's button reveals that row", async () => {
+  const { user } = await openTasks();
+  const complete = within(rowOf("Assunto Y")).getByRole("button", { name: "Concluir “Assunto Y”" });
+  while (document.activeElement !== complete) await user.tab();
+  expect(rowOf("Assunto Y")).toHaveAttribute("data-revealed", "true");
+});
+
+test("completing a task takes it out of the table", async () => {
+  const { user } = await openTasks(monday, { complete_task: () => mondayNextDone });
+  await user.hover(rowOf("Artigo paralelo 1"));
+  await user.click(within(rowOf("Artigo paralelo 1")).getByRole("button", { name: "Concluir “Artigo paralelo 1”" }));
+  await vi.waitFor(() => expect(rowTitles()).not.toContain("Artigo paralelo 1"));
+  expect(rowTitles()).toContain("Artigo 1");
 });

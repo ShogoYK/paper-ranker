@@ -10,7 +10,7 @@ A UI só exibe o `Snapshot` que os comandos devolvem. Fila, posição (`queuePos
 
 | Pasta | O que tem |
 |---|---|
-| `api/` | Tipos do contrato e níveis (`types.ts`), um wrapper de `invoke` por comando (`commands.ts`), diálogos de arquivo (`files.ts`), leituras do retrato (`snapshot.ts`: `isExtra`, títulos, rótulo de pré-requisito concluído) |
+| `api/` | Tipos do contrato e níveis (`types.ts`), um wrapper de `invoke` por comando (`commands.ts`), diálogos de arquivo (`files.ts`), leituras do retrato (`snapshot.ts`: `openTasks` e `allTasks`, `isExtra`, títulos, rótulo de pré-requisito concluído) |
 | `library/` | `LibraryProvider` e `useLibrary`: o retrato atual, carregamento, erro e ações. Uma ação por vez; as outras são ignoradas enquanto `busy`, e `save` devolve `done`, `ignored` ou `failed`, para o formulário só fechar quando gravou |
 | `backup/` | Menu Mais opções (⋯) com exportar e importar, e a confirmação de importação |
 | `dialogs/` | `DialogsProvider` e `useDialogs`: qual diálogo está aberto (criar, editar, confirmar exclusão). Excluir só pelo menu ⋯ da tarefa; o editor não tem Excluir, como no mock |
@@ -33,7 +33,7 @@ UPDATE_UI_FIXTURES=1 cargo test -p pr-core --test ui_contract
 
 ## Estado salvo
 
-A visão Tarefas guarda a ordenação e os filtros em `localStorage`, na chave `paper-ranker:tasks-view`, no formato `{ version: 1, sorting, filters }`. A busca não é guardada. Ao ler, entradas inválidas são descartadas uma a uma, e uma versão diferente volta ao padrão. Ao mudar o formato, suba a versão em `viewState.ts`.
+A visão Tarefas guarda a ordenação e os filtros em `localStorage`, na chave `paper-ranker:tasks-view`, no formato `{ version: 2, sorting, filters }` (a versão 1 tinha as colunas Fila e Status e o filtro "extra"). A busca não é guardada. Ao ler, entradas inválidas são descartadas uma a uma, e uma versão diferente volta ao padrão. Ao mudar o formato, suba a versão em `viewState.ts`.
 
 ## Detalhes que já morderam
 
@@ -70,9 +70,9 @@ A visão Tarefas guarda a ordenação e os filtros em `localStorage`, na chave `
 
 ## Tarefas
 
-- A tabela mostra só tarefas abertas (`openTasks`: em andamento, fila e extras); concluídas ficam em "Concluídas" na Recomendação. As colunas são as de `columns.tsx`, sem Fila nem Status. O título fica numa linha, cortado com reticências (`truncate`, a célula com `max-w-[220px]`, a dica com o título inteiro), então um DOI não alarga a tabela e tudo cabe a 1280 px sem rolagem lateral.
-- Os botões de cada linha ficam numa coluna reservada no fim (`w-[230px]`, cabeçalho "Ações" só para leitores de tela), com `opacity-0` até a linha ter `data-revealed="true"` (o mesmo `useRowReveal` das linhas da Recomendação, com a mesma regra para o toque) ou o menu ⋯ aberto. Por serem uma coluna própria, não cobrem nenhum dado.
-- Os filtros são pílulas (`FilterBar`): ativas, ganham contorno na cor do texto e um contador; o nome acessível diz quantos estão marcados ("Urgência, 2 marcados"). O estado salvo (`viewState.ts`) está na versão 2; um estado da versão 1 (com Fila, Status e "extra") volta ao padrão.
+- A tabela mostra só tarefas abertas (`openTasks`: em andamento, fila e extras); concluídas ficam em "Concluídas" na Recomendação. As colunas são as de `columns.tsx`, sem Fila nem Status. O título e a lista de pré-requisitos ficam numa linha, cortados com reticências (`truncate`, com `max-w-[220px]` e `max-w-[240px]`, e a dica com o texto inteiro), então um DOI ou pré-requisitos longos não alargam a tabela e tudo cabe a 1280 px sem rolagem lateral.
+- Os botões de cada linha ficam numa coluna reservada no fim (`w-[230px]`, cabeçalho "Ações" só para leitores de tela), com `ROW_ACTIONS_HIDDEN_UNTIL_REVEALED` (as mesmas classes das linhas da Recomendação): `opacity-0` até a linha ter `data-revealed="true"` (o mesmo `useRowReveal` das linhas da Recomendação, com a mesma regra para o toque) ou o menu ⋯ aberto. Por serem uma coluna própria, não cobrem nenhum dado.
+- Os filtros são pílulas (`FilterBar`): ativas, ganham contorno na cor do texto e um contador; o nome acessível diz quantos estão marcados ("Urgência, 2 marcados") ou, na Tag, a opção escolhida ("Tag, Só extras"). O formato salvo está em "Estado salvo".
 - A linha revelada usa fundo opaco (`bg-muted`, nunca `bg-muted/40`), porque o teste de contraste mede pares de cores opacas. Os hovers translúcidos dos botões principal e destrutivo (`button.tsx`) são medidos pela mistura em `contrast.test.ts`; a variante `secondary` não é usada fora de `components/ui/`. O fundo escurecido dos diálogos é o token `scrim`.
 - A linha abre o editor só com clique dentro do próprio DOM da linha: um clique no menu ⋯, que está num portal, borbulha pela árvore do React até a linha.
 

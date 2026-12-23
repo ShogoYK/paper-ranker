@@ -275,7 +275,7 @@ O trabalho vai se estender por várias sessões. **Cada sessão começa lendo es
 - [x] Abas Recomendação e Tarefas
 - [x] Recomendação: seção Em andamento, cartão "Próxima", fila, seção de extras
 - [x] Etiquetas de atributos com marcação de herança e origem
-- [x] Tarefas: tabela com todos os atributos e coluna Fila
+- [x] Tarefas: tabela com todos os atributos
 - [x] Tarefas: ordenação por coluna, filtros combinados, busca
 - [x] Ordenação e filtros lembrados entre aberturas
 - [x] Formulário de criar e editar, com seletor de pré-requisitos
@@ -307,7 +307,7 @@ Lista única do que falta e não é item de entrega. Ao resolver um item, tire-o
 - **E5, computador novo:** instalar e usar num Windows 11 sem ferramentas de desenvolvimento, de preferência o computador da amiga, seguindo o roteiro de `docs/instalacao.md`. Só na teoria por enquanto: o usuário não tem acesso a esse computador. A falta do VC++ Redistributable foi descartada pelas importações do `.exe`. Instalar e abrir sem rede não foi testado: aqui o WebView2 já existia e a rede estava ligada. Isso foi inferido pela configuração `offlineInstaller` e pelas origens que a tela carrega, e só esse teste prova.
 - **Migração 2:** antes de criá-la, implementar a cópia de segurança do banco (regra em `.agents/persistence.md`).
 - **Menores adiados da E4:** `Backup` tem campos públicos e `Library::import` confia que ele veio de `parse`; o arquivo pode mudar entre a confirmação e a importação; não há teto de tamanho para o arquivo importado; exportar trunca um `<destino>.tmp` que já exista; o aviso de sucesso fica no cabeçalho até a próxima ação de backup; "Começar do zero" não tem trava contra duplo clique.
-- **Conferir no app real:** títulos longos sem espaço na Recomendação (bloco "Próxima tarefa", baralho e linhas) quebram a linha; o jsdom não mede layout. Na tabela de Tarefas isso foi conferido na V4 do redesenho, com um DOI.
+- **Conferir no app real:** títulos longos sem espaço no bloco "Próxima tarefa" e no baralho quebram a linha; o jsdom não mede layout. Nas linhas da Recomendação e na tabela de Tarefas, título e pré-requisitos cortam com reticências numa linha (conferido no app real na V5, com um DOI).
 
 ### Onde paramos
 - 2026-12-19: design escrito e revisado com o usuário (duas visões, status em andamento, sem campo Tipo). Próximo passo: aprovação do design e depois o plano de implementação.

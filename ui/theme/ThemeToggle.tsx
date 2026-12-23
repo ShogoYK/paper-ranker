@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { Contrast } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { appliedTheme, applyTheme, DARK_QUERY, storedTheme, systemTheme, THEME_KEY, type Theme } from "@/theme/theme";
 
@@ -30,7 +29,10 @@ export function ThemeToggle() {
   const label = theme === "dark" ? "Usar tema claro" : "Usar tema escuro";
   return (
     <Button variant="ghost" size="icon" className="size-[34px] text-muted-foreground" aria-label={label} title={label} onClick={toggle}>
-      <Contrast aria-hidden />
+      <svg aria-hidden="true" viewBox="0 0 16 16" className="size-3">
+        <circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" strokeWidth="1.5" />
+        <path d="M8 1a7 7 0 0 0 0 14z" fill="currentColor" />
+      </svg>
     </Button>
   );
 }

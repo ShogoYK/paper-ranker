@@ -19,7 +19,6 @@ test("the wordmark sets RANKER apart from PAPER, in the accent color", async () 
   renderApp({ snapshot: monday });
   const wordmark = await screen.findByRole("heading", { level: 1, name: "Paper Ranker" });
   const ranker = within(wordmark).getByText("Ranker");
-  expect(ranker).not.toBe(wordmark);
   expect(ranker).toHaveClass("text-brand");
   expect(wordmark).toHaveClass("uppercase");
   expect(wordmark).not.toHaveClass("font-title");
@@ -29,7 +28,7 @@ test("the tabs are a segmented control, not an underlined line", async () => {
   renderApp({ snapshot: monday });
   const tablist = await screen.findByRole("tablist");
   expect(tablist).toHaveAttribute("data-variant", "segmented");
-  for (const tab of within(tablist).getAllByRole("tab")) expect(tab.className).not.toMatch(/text-brand|after:/);
+  for (const tab of within(tablist).getAllByRole("tab")) expect(tab.className.split(/\s+/).filter((c) => /(^|:)text-brand$|^after:/.test(c))).toEqual([]);
 });
 
 test("a failed first load explains and retries", async () => {

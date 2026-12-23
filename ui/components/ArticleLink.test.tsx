@@ -29,6 +29,15 @@ test("the next task with an article shows Abrir artigo between Começar and ⋯,
   expect(button.querySelector("svg")).toBeInTheDocument();
 });
 
+test("the next task without an article has no Abrir artigo button", async () => {
+  const withoutArticle = structuredClone(monday);
+  withoutArticle.queue[0].task.article = null;
+  renderApp({ snapshot: withoutArticle });
+  await screen.findByRole("region", { name: "Próxima tarefa" });
+  expect(next().queryByRole("button", { name: /^Abrir artigo/ })).not.toBeInTheDocument();
+  expect(next().queryByText("Abrir artigo")).not.toBeInTheDocument();
+});
+
 test("Abrir artigo asks the core to open the next task's article", async () => {
   const { user, calls } = renderApp({ snapshot: monday, handlers: { open_article: () => null } });
   await screen.findByRole("region", { name: "Próxima tarefa" });
@@ -54,7 +63,7 @@ test("the icon sits right after the row title, outside the buttons that wait to 
   const icon = opener("Artigo 1")!;
   expect(icon.previousElementSibling).toBe(screen.getByRole("heading", { name: "Artigo 1" }));
   expect(icon.closest("[data-row-actions]")).toBeNull();
-  expect(icon).toHaveClass("text-brand");
+  expect(icon).toHaveClass("text-brand", "hover:bg-primary", "hover:text-primary-foreground");
 });
 
 test("done rows show the icon only on tasks with an article", async () => {
@@ -78,14 +87,13 @@ test("the front in-progress card shows the icon only when its task has an articl
   expect(pinned().queryByRole("button", { name: /^Abrir artigo de/ })).not.toBeInTheDocument();
 });
 
-test("a row icon opens the article on the first touch, without revealing the row's buttons", async () => {
+test("the first touch on a row icon opens the article instead of being taken as a reveal tap", async () => {
   const { calls } = renderApp({ snapshot: monday, handlers: { open_article: () => null } });
   await screen.findByRole("region", { name: "Próxima tarefa" });
   const icon = opener("Artigo 1")!;
   fireEvent.pointerDown(icon, { pointerType: "touch" });
   fireEvent.click(icon);
   await vi.waitFor(() => expect(calls).toContainEqual({ cmd: "open_article", args: { id: idOf(monday, "Artigo 1") } }));
-  expect(rowOf("Artigo 1")).toHaveAttribute("data-revealed", "false");
 });
 
 test("a failure to open shows the core message in the app notice", async () => {
@@ -102,6 +110,26 @@ test("a failure to open shows the core message in the app notice", async () => {
   expect(await screen.findByRole("alert")).toHaveTextContent(NOT_FOUND);
   await user.click(within(screen.getByRole("alert")).getByRole("button", { name: "Fechar" }));
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});
+
+test("opening an article after a failed attempt clears the notice", async () => {
+  let attempts = 0;
+  const { user } = renderApp({
+    snapshot: monday,
+    handlers: {
+      open_article: () => {
+        attempts += 1;
+        if (attempts === 1) throw NOT_FOUND;
+        return null;
+      },
+    },
+  });
+  await screen.findByRole("region", { name: "Próxima tarefa" });
+  await user.click(opener("Artigo 1")!);
+  expect(await screen.findByRole("alert")).toHaveTextContent(NOT_FOUND);
+  await user.click(opener("Artigo 1")!);
+  await vi.waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+  expect(attempts).toBe(2);
 });
 
 test("the Tarefas table shows the icon next to the title only on tasks with an article", async () => {

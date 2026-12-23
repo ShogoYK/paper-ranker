@@ -44,7 +44,7 @@ export function ArticleIconButton({ ranked }: { ranked: RankedTask }) {
       aria-label={label}
       title={article}
       onClick={open}
-      className="inline-grid size-6 shrink-0 place-items-center rounded-[5px] text-brand outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring"
+      className="inline-grid size-6 shrink-0 place-items-center rounded-[5px] text-brand outline-none hover:bg-primary hover:text-primary-foreground focus-visible:ring-[3px] focus-visible:ring-ring"
     >
       <ArticleGlyph />
     </button>

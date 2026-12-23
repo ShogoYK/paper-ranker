@@ -74,6 +74,13 @@ test.each(["light", "dark"] as const)("tema %s: o hover dentro do bloco escuro s
   expect.soft(contrastRatio(t["graphite-soft"], t["graphite-raised"]), "hover sobre os cartões").toBeGreaterThanOrEqual(1.1);
 });
 
+test.each(["light", "dark"] as const)("tema %s: o hover do ícone do artigo se distingue da linha revelada e dos cartões", (theme) => {
+  const t = vars[theme];
+  for (const surface of ["rule-soft", "sheet", "paper", "graphite-raised", "graphite-soft"]) {
+    expect.soft(contrastRatio(t["lavender"], t[surface]), `lavanda sobre ${surface}`).toBeGreaterThanOrEqual(1.1);
+  }
+});
+
 test("o bloco escuro troca as cores de que os componentes dependem", () => {
   const block = /(?:^|\n)\.hero-surface\s*\{([^}]*)\}/.exec(css);
   expect(block, "bloco .hero-surface não encontrado em styles.css").not.toBeNull();

@@ -73,7 +73,7 @@ function createActions({ setLoad, setBusy, setError }: Setters): Actions {
     complete: (id) => act(() => commands.completeTask(id)),
     reopen: (id) => act(() => commands.reopenTask(id)),
     remove: (id) => act(() => commands.deleteTask(id)),
-    openArticle: (id) => commands.openArticle(id).then(() => undefined, (reason) => setError(messageOf(reason))),
+    openArticle: (id) => commands.openArticle(id).then(() => setError(null), (reason) => setError(messageOf(reason))),
     save: (id, draft) => exclusive(() => (id === null ? commands.createTask(draft) : commands.updateTask(id, draft))),
     importBackup: (path) => exclusive(() => commands.importBackup(path)),
     reportError: (message) => setError(message),

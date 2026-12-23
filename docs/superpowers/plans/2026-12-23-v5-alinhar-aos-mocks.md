@@ -61,16 +61,16 @@
 - Produces `taskMeta(ranked, prerequisiteLabel): string[]` em `ui/components/TaskAttributes.tsx` (exportada): `[tempo, "N pág.", "dif. N", prazo]` nessa ordem, só os preenchidos; prazo como `formatDeadline` sem "prazo:". Usada pelas tarefas 2 e 3.
 - Produces `inheritanceNote` novo texto: mesma origem para tudo o que é herdado → `herdado de X`; origens diferentes → `U5 herdado de X · I5 herdado de Y`.
 
-- [ ] **Step 1: Testes vermelhos.**
+- [x] **Step 1: Testes vermelhos.**
   - `inheritance.test.ts`: `inheritanceNote(Artigo paralelo 1)` → `"herdado de Artigo 1"`; só urgência → `"herdado de Artigo 1"`; origens diferentes → `"U5 herdado de Artigo 1 · I5 herdado de Relatório mensal"`.
   - `RecommendationView.test.tsx`: na região "Próxima tarefa", os botões aparecem na ordem `Concluir “Artigo paralelo 1”`, `Começar “Artigo paralelo 1”`, `Mais ações para “Artigo paralelo 1”`; o texto de metadados é exatamente `~40min · 8 pág. · * herdado de Artigo 1`; o rótulo da seção é o heading "Próxima tarefa" (caixa-alta só por CSS). No cartão em andamento da frente (fixture `monday-two-started`): ordem `Pausar`, `Concluir`, ⋯; título é heading de nível 3.
   - `components.test.tsx`: o teste de herança passa a esperar `"herdado de Artigo 1"`.
-- [ ] **Step 2:** `npx vitest run ui/views ui/components` → FAIL nos novos.
-- [ ] **Step 3: Implementar.** Rótulos de seção ("Próxima tarefa", "Em andamento", "Depois", "Conhecimento extra"): componente `SectionLabel` em `ui/views/recommendation/SectionLabel.tsx` (`h2`, `text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground`), usado por `NextBlock`, `InProgressDeck` e `Panel`. Hero: título Fraunces 30 px semibold; linha com etiquetas + `meta` (`text-[12.5px] text-muted-foreground`, itens de `taskMeta` e, se houver herança, `* ${inheritanceNote}` como último item, unidos por " · "); notas inteiras `text-[13.5px]`; ações `order="primaryFirst"`. Bloco `rounded-xl px-[22px] py-[18px]`, grade `1fr 300px`, gap 22 px. Cartão em andamento: borda `graphite-rule`, fundo `graphite-raised` (`bg-card` dentro do `hero-surface`), título Fraunces 17 px, etiquetas pequenas (variante `size="sm"` de `Mark`: `h-5 text-[11.5px]`) + tempo numa linha, botões `size="xs"`-ish 28 px. Borda de trás como no mock (aba acima, recuada 8 px). "Concluídas (n)" com `▸`/`▾` e cor apagada.
-- [ ] **Step 4:** `npm run check` → exit 0.
-- [ ] **Step 5: App real** contra a metade de cima de `recomendacao.png`, nos dois temas.
-- [ ] **Step 6:** Revisor frio. Corrigir.
-- [ ] **Step 7:** Commit `feat(ui): bloco Próxima tarefa e cartão em andamento como no mock (V5)`.
+- [x] **Step 2:** `npx vitest run ui/views ui/components` → FAIL nos novos.
+- [x] **Step 3: Implementar.** Rótulos de seção ("Próxima tarefa", "Em andamento", "Depois", "Conhecimento extra"): componente `SectionLabel` em `ui/views/recommendation/SectionLabel.tsx` (`h2`, `text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground`), usado por `NextBlock`, `InProgressDeck` e `Panel`. Hero: título Fraunces 30 px semibold; linha com etiquetas + `meta` (`text-[12.5px] text-muted-foreground`, itens de `taskMeta` e, se houver herança, `* ${inheritanceNote}` como último item, unidos por " · "); notas inteiras `text-[13.5px]`; ações `order="primaryFirst"`. Bloco `rounded-xl px-[22px] py-[18px]`, grade `1fr 300px`, gap 22 px. Cartão em andamento: borda `graphite-rule`, fundo `graphite-raised` (`bg-card` dentro do `hero-surface`), título Fraunces 17 px, etiquetas pequenas (variante `size="sm"` de `Mark`: `h-5 text-[11.5px]`) + tempo numa linha, botões `size="xs"`-ish 28 px. Borda de trás como no mock (aba acima, recuada 8 px). "Concluídas (n)" com `▸`/`▾` e cor apagada.
+- [x] **Step 4:** `npm run check` → exit 0.
+- [x] **Step 5: App real** contra a metade de cima de `recomendacao.png`, nos dois temas.
+- [x] **Step 6:** Revisor frio. Corrigir.
+- [x] **Step 7:** Commit `feat(ui): bloco Próxima tarefa e cartão em andamento como no mock (V5)`.
 
 ### Task 3: Recomendação — linhas de uma altura
 
@@ -80,17 +80,17 @@
 
 **Interfaces:** Consumes `taskMeta`, `SectionLabel` (Tarefa 2). Produces `rowNote(ranked, prerequisiteLabel): string` em `TaskRow.tsx`: `"depois de A, B"` (rótulos de `prerequisiteLabelOf`) e as notas, unidos por " · ", vazio se nada.
 
-- [ ] **Step 1: Testes vermelhos.**
+- [x] **Step 1: Testes vermelhos.**
   - Linha "Artigo 1" (fixture `monday`, fila; ela tem pré-requisito e notas): número `2` (sem ponto), título, etiquetas U5 e I4, meta `~4h · 30 pág. · dif. 3 · sex 25/12`.
   - Review Focus 2: na mesma linha, o texto cinza é exatamente `depois de Artigo paralelo 1 · Ler com o caderno ao lado`, num só elemento com `title` igual ao texto inteiro e classe `truncate`; "Assunto X" (sem os dois) não tem esse elemento.
   - Review Focus 5: título da linha tem `truncate` e a linha tem `min-w-0` no texto; os atributos à direita `shrink-0`.
-  - Ações: os botões de status e ⋯ continuam na linha, num contêiner que fica no lugar dos atributos (mesma célula à direita: `data-row-trailing`), atributos com `group-hover:hidden group-focus-within:hidden` e botões com o inverso; em `hover:none` os dois aparecem.
-- [ ] **Step 2:** rodar → FAIL.
-- [ ] **Step 3: Implementar** a linha como `.row` do mock: `flex items-center gap-2.5 px-1 py-2 min-h-10 border-t border-(--rule-soft)` (primeira sem borda), número `w-[18px] text-right text-[12.5px] text-muted-foreground`, título Inter 500 `truncate`, nota `truncate flex-1 min-w-0 text-[12.5px] text-muted-foreground`, à direita etiquetas pequenas + meta. Hover: fundo `muted` arredondado 8 px. Herança na linha: só o `*` na etiqueta (nome acessível e `title` trazem a origem). Painéis: `rounded-xl border bg-card px-4 py-3.5`, grade `1.7fr 1fr` gap 16 px; sem extras, a fila ocupa tudo.
-- [ ] **Step 4:** `npm run check` → exit 0.
-- [ ] **Step 5: App real** contra a metade de baixo de `recomendacao.png` (com mouse sobre "Relatório mensal" por `Input.dispatchMouseEvent`), dois temas; DOI longo numa linha não cria rolagem lateral.
-- [ ] **Step 6:** Revisor frio. Corrigir.
-- [ ] **Step 7:** Commit `feat(ui): linhas de uma altura em Depois e Conhecimento extra (V5)`.
+  - Ações: os botões de status e ⋯ ficam por cima da direita da linha (`data-row-actions`), escondidos com `opacity-0` (alcançáveis pelo Tab), e aparecem com `data-revealed="true"` (`useRowReveal`: mouse, foco ou toque); um toque em botões escondidos só os mostra. Em ponteiro principal grosso, botões e atributos ficam lado a lado.
+- [x] **Step 2:** rodar → FAIL.
+- [x] **Step 3: Implementar** a linha como `.row` do mock: `flex items-center gap-2.5 px-1 py-2 min-h-10 border-t border-(--rule-soft)` (primeira sem borda), número `w-[18px] text-right text-[12.5px] text-muted-foreground`, título Inter 500 `truncate`, nota `truncate flex-1 min-w-0 text-[12.5px] text-muted-foreground`, à direita etiquetas pequenas + meta. Hover: fundo `muted` arredondado 8 px. Herança na linha: só o `*` na etiqueta (nome acessível e `title` trazem a origem). Painéis: `rounded-xl border bg-card px-4 py-3.5`, grade `1.7fr 1fr` gap 16 px; sem extras, a fila ocupa tudo.
+- [x] **Step 4:** `npm run check` → exit 0.
+- [x] **Step 5: App real** contra a metade de baixo de `recomendacao.png` (com mouse sobre "Relatório mensal" por `Input.dispatchMouseEvent`), dois temas; DOI longo numa linha não cria rolagem lateral.
+- [x] **Step 6:** Revisor frio. Corrigir.
+- [x] **Step 7:** Commit `feat(ui): linhas de uma altura em Depois e Conhecimento extra (V5)`.
 
 ### Task 4: Formulário — campos, segmentos e estimativa
 

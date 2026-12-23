@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { LibraryProvider, useLibrary } from "@/library/LibraryProvider";
 import { DialogsProvider } from "@/dialogs/DialogsProvider";
@@ -46,6 +46,13 @@ test("badges show effective values and mark inherited ones with their source", a
   expect(card("Artigo 1").getByLabelText("Urgência 5")).toHaveTextContent(/^U5$/);
   expect(card("Curiosidade Foucault").getByLabelText("Conhecimento extra")).toHaveTextContent("extra");
   expect(card("Artigo 1").queryByLabelText("Conhecimento extra")).not.toBeInTheDocument();
+});
+
+test("a badge is an image named with its value and origin, so screen readers announce the origin", async () => {
+  await renderBoard(monday);
+  expect(card("Artigo paralelo 1").getByRole("img", { name: "Urgência 5, herdada de Artigo 1" })).toHaveTextContent("U5*");
+  expect(card("Artigo paralelo 1").getByRole("img", { name: "Importância 4, herdada de Artigo 1" })).toBeInTheDocument();
+  expect(card("Curiosidade Foucault").getByRole("img", { name: "Conhecimento extra" })).toHaveTextContent("extra");
 });
 
 test("every filled attribute is visible", async () => {
@@ -128,4 +135,62 @@ test("Notice anuncia o aviso e mostra a ação ao lado do texto", async () => {
   expect(alert).toHaveTextContent("Não deu para salvar.");
   await user.click(within(alert).getByRole("button", { name: "Tentar de novo" }));
   expect(onRetry).toHaveBeenCalledOnce();
+});
+
+const row = (title: string) => screen.getByRole("heading", { name: title }).closest("[data-task]") as HTMLElement;
+
+test("the mouse over a row reveals its buttons, and leaving hides them", async () => {
+  const { user } = await renderBoard(monday);
+  expect(row("Assunto Y")).toHaveAttribute("data-revealed", "false");
+  await user.hover(row("Assunto Y"));
+  expect(row("Assunto Y")).toHaveAttribute("data-revealed", "true");
+  await user.unhover(row("Assunto Y"));
+  expect(row("Assunto Y")).toHaveAttribute("data-revealed", "false");
+});
+
+test("the keyboard reaches the hidden buttons, and focus reveals them", async () => {
+  const { user, calls } = await renderBoard(monday, { complete_task: () => monday });
+  const button = screen.getByRole("button", { name: "Concluir “Assunto Y”" });
+  act(() => button.focus());
+  expect(row("Assunto Y")).toHaveAttribute("data-revealed", "true");
+  await user.keyboard("{Enter}");
+  expect(calls).toContainEqual({ cmd: "complete_task", args: { id: idOf(monday, "Assunto Y") } });
+});
+
+test("a touch on hidden buttons only reveals them; the next touch acts", async () => {
+  const { calls } = await renderBoard(monday, { complete_task: () => monday });
+  const button = screen.getByRole("button", { name: "Concluir “Assunto Y”" });
+  fireEvent.pointerDown(button, { pointerType: "touch" });
+  fireEvent.click(button);
+  expect(calls.some((c) => c.cmd === "complete_task")).toBe(false);
+  expect(row("Assunto Y")).toHaveAttribute("data-revealed", "true");
+  fireEvent.pointerDown(button, { pointerType: "touch" });
+  fireEvent.click(button);
+  await vi.waitFor(() => expect(calls).toContainEqual({ cmd: "complete_task", args: { id: idOf(monday, "Assunto Y") } }));
+});
+
+test("a touch on a hidden ⋯ does not open the menu", async () => {
+  await renderBoard(monday);
+  const more = screen.getByRole("button", { name: "Mais ações para “Assunto Y”" });
+  fireEvent.pointerDown(more, { pointerType: "touch", button: 0 });
+  fireEvent.click(more);
+  expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+  expect(row("Assunto Y")).toHaveAttribute("data-revealed", "true");
+});
+
+test("a touch anywhere on a row reveals its buttons", async () => {
+  await renderBoard(monday);
+  const title = screen.getByRole("heading", { name: "Assunto Y" });
+  fireEvent.pointerDown(title, { pointerType: "touch" });
+  fireEvent.click(title);
+  expect(row("Assunto Y")).toHaveAttribute("data-revealed", "true");
+});
+
+test("touching elsewhere hides a row revealed by touch", async () => {
+  await renderBoard(monday);
+  const button = screen.getByRole("button", { name: "Concluir “Assunto Y”" });
+  fireEvent.pointerDown(button, { pointerType: "touch" });
+  fireEvent.click(button);
+  fireEvent.pointerDown(document.body, { pointerType: "touch" });
+  expect(row("Assunto Y")).toHaveAttribute("data-revealed", "false");
 });

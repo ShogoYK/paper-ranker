@@ -1,0 +1,73 @@
+import { useEffect, useRef, useState, type FocusEvent, type MouseEvent, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
+
+export interface RowReveal<T extends HTMLElement> {
+  revealed: boolean;
+  rowProps: {
+    ref: RefObject<T | null>;
+    "data-revealed": boolean;
+    onPointerEnter(event: ReactPointerEvent): void;
+    onPointerLeave(event: ReactPointerEvent): void;
+    onFocus(): void;
+    onBlur(event: FocusEvent<T>): void;
+    onPointerDown(event: ReactPointerEvent): void;
+    onClick(): void;
+  };
+  actionsProps: {
+    "data-row-actions": true;
+    onPointerDownCapture(event: ReactPointerEvent): void;
+    onClickCapture(event: MouseEvent): void;
+  };
+}
+
+export function useRowReveal<T extends HTMLElement>(): RowReveal<T> {
+  const row = useRef<T | null>(null);
+  const [pointerInside, setPointerInside] = useState(false);
+  const [focusInside, setFocusInside] = useState(false);
+  const [tapped, setTapped] = useState(false);
+  const swallowNextClick = useRef(false);
+  const lastPointer = useRef<string | null>(null);
+  const revealed = pointerInside || focusInside || tapped;
+
+  useEffect(() => {
+    if (!tapped) return;
+    const tapAway = (event: PointerEvent) => {
+      if (!row.current?.contains(event.target as Node)) setTapped(false);
+    };
+    document.addEventListener("pointerdown", tapAway);
+    return () => document.removeEventListener("pointerdown", tapAway);
+  }, [tapped]);
+
+  return {
+    revealed,
+    rowProps: {
+      ref: row,
+      "data-revealed": revealed,
+      onPointerEnter: (event) => event.pointerType !== "touch" && setPointerInside(true),
+      onPointerLeave: (event) => event.pointerType !== "touch" && setPointerInside(false),
+      onFocus: () => setFocusInside(true),
+      onBlur: (event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setFocusInside(false);
+      },
+      onPointerDown: (event) => {
+        lastPointer.current = event.pointerType;
+      },
+      onClick: () => {
+        if (lastPointer.current === "touch") setTapped(true);
+      },
+    },
+    actionsProps: {
+      "data-row-actions": true,
+      onPointerDownCapture: (event) => {
+        swallowNextClick.current = event.pointerType === "touch" && !revealed;
+        if (swallowNextClick.current) event.stopPropagation();
+      },
+      onClickCapture: (event) => {
+        if (!swallowNextClick.current) return;
+        swallowNextClick.current = false;
+        event.preventDefault();
+        event.stopPropagation();
+        setTapped(true);
+      },
+    },
+  };
+}

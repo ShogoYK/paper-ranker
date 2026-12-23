@@ -200,7 +200,7 @@ fn import_keeps_an_article_outside_the_rule_and_opening_still_refuses_it() {
     library.import(Backup::parse(&json).unwrap()).unwrap();
     let tasks = library.export(at(61)).unwrap().tasks;
     assert_eq!(tasks[0].article.as_deref(), Some(r"C:\virus.exe"));
-    assert_eq!(classify_article(r"C:\virus.exe"), Err(ArticleError::UnsupportedType));
+    assert_eq!(classify_article(tasks[0].article.as_deref().unwrap()), Err(ArticleError::UnsupportedType));
 }
 
 #[test]

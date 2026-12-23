@@ -283,7 +283,7 @@ impl Task {
             article: None,
         };
         task.update(draft)?;
-        task.article = stored_article.filter(|article| !article.trim().is_empty());
+        task.article = stored_article.filter(|article| !matches!(normalize_article(article), Ok(None)));
         Ok(task)
     }
 

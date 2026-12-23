@@ -166,7 +166,7 @@ fn creating_and_editing_refuse_an_invalid_article() {
 
 #[test]
 fn validating_stored_data_keeps_the_article_as_it_came() {
-    for stored in [r"C:\a.exe", "  \"C:\\a.pdf\"  ", "\"\"", "qualquer coisa"] {
+    for stored in [r"C:\virus.exe", "  \"C:\\a.pdf\"  ", "qualquer coisa"] {
         let mut task = make(draft("t", 1, 1), 0);
         task.article = Some(stored.to_string());
         assert_eq!(task.validated().unwrap().article.as_deref(), Some(stored));
@@ -175,7 +175,7 @@ fn validating_stored_data_keeps_the_article_as_it_came() {
 
 #[test]
 fn validating_stored_data_drops_a_blank_article() {
-    for stored in ["", "   ", "\t\n"] {
+    for stored in ["", "   ", "\t\n", "\"\"", " \"  \" "] {
         let mut task = make(draft("t", 1, 1), 0);
         task.article = Some(stored.to_string());
         assert_eq!(task.validated().unwrap().article, None, "{stored:?}");

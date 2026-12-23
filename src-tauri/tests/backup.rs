@@ -1,8 +1,11 @@
 mod support;
+#[path = "support/recording.rs"]
+mod recording;
 
 use std::path::{Path, PathBuf};
 
-use pr_core::{classify_article, ArticleError, Backup};
+use pr_core::{ArticleError, Backup};
+use recording::recorded;
 use serde_json::{json, Value};
 use support::{app, app_in, invoke, titles, App};
 
@@ -35,20 +38,24 @@ fn articles(path: &Path) -> Vec<(String, String)> {
 
 fn populated() -> App {
     let app = app();
-    let base = create(&app, json!({ "title": "Base", "urgency": 1, "importance": 3, "pages": 8 }));
+    populate(&app);
+    app
+}
+
+fn populate(app: &App) {
+    let base = create(app, json!({ "title": "Base", "urgency": 1, "importance": 3, "pages": 8 }));
     create(
-        &app,
+        app,
         json!({ "title": "Artigo 1", "urgency": 5, "importance": 4, "pages": 30, "difficulty": 3, "deadline": "2026-12-25", "prerequisites": [base], "article": "https://exemplo.org/artigo" }),
     );
     create(
-        &app,
+        app,
         json!({ "title": "Curiosidade", "urgency": 1, "importance": 3, "minutes": 90, "notes": "Ler com calma", "tags": ["00000000-0000-0000-0000-000000000001"] }),
     );
-    let livro = create(&app, json!({ "title": "Livro Y", "urgency": 1, "importance": 5, "article": LIVRO }));
-    invoke(&app, "start_task", json!({ "id": livro })).unwrap();
-    let antiga = create(&app, json!({ "title": "Leitura antiga", "urgency": 1, "importance": 2 }));
-    invoke(&app, "complete_task", json!({ "id": antiga })).unwrap();
-    app
+    let livro = create(app, json!({ "title": "Livro Y", "urgency": 1, "importance": 5, "article": LIVRO }));
+    invoke(app, "start_task", json!({ "id": livro })).unwrap();
+    let antiga = create(app, json!({ "title": "Leitura antiga", "urgency": 1, "importance": 2 }));
+    invoke(app, "complete_task", json!({ "id": antiga })).unwrap();
 }
 
 fn snapshot(app: &App) -> Value {
@@ -100,7 +107,8 @@ fn export_wipe_import_round_trip_through_ipc() {
 
 #[test]
 fn import_keeps_an_article_outside_the_rule() {
-    let app = populated();
+    let (app, desktop) = recorded();
+    populate(&app);
     let path = backup_path(&app);
     export_to(&app, &path);
     let text = std::fs::read_to_string(&path).unwrap().replace("https://exemplo.org/artigo", "C:\\\\virus.exe");
@@ -110,7 +118,11 @@ fn import_keeps_an_article_outside_the_rule() {
     export_to(&app, &again);
     let kept = ("Artigo 1".to_string(), r"C:\virus.exe".to_string());
     assert_eq!(articles(&again)[0], kept);
-    assert_eq!(classify_article(&kept.1), Err(ArticleError::UnsupportedType));
+    let imported = snapshot(&app);
+    let task = imported["queue"].as_array().unwrap().iter().find(|r| r["task"]["title"] == kept.0.as_str()).unwrap();
+    let refused = invoke(&app, "open_article", json!({ "id": task["task"]["id"] })).unwrap_err();
+    assert_eq!(refused, json!(ArticleError::UnsupportedType.to_string()));
+    assert_eq!(desktop.calls(), []);
 }
 
 #[test]

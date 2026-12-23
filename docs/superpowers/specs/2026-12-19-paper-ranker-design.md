@@ -98,33 +98,33 @@ Ordem esperada: **Artigo paralelo 1 → Artigo 1 → Relatório mensal → Assun
 
 Uma janela, em português (pt-BR), com **duas visões de mesmo peso**, alternadas por abas no topo: **Recomendação** e **Tarefas**.
 
-Aparência (temas Papel e Escuro, cores, fontes, barra do topo e layout novo das telas): `docs/superpowers/specs/2026-12-22-ui-redesign-design.md`.
+Aparência: os mocks aprovados em `docs/superpowers/mocks/` são a fonte da verdade de cada tela; o que eles não mostram (temas, comportamento, acessibilidade) está em `docs/superpowers/specs/2026-12-22-ui-redesign-design.md`.
 
 ### Visão "Recomendação"
 
+Referência: `docs/superpowers/mocks/recomendacao.html`, que é a fonte da verdade para o que a tela mostra e como.
+
 ```
-┌ Próxima tarefa ─────────────────────────┬ Em andamento ──── 1 de 2 ┐
-│ Artigo paralelo 1                       │ [ Relatório mensal     ] │
-│ U5* I4*  ~40min  8 pág.                 │ Livro Y                  │
-│ * U5 e I4 herdados de Artigo 1          │ U1  I5                   │
-│ [Começar] [Concluir] [⋯]                │ [Pausar] [Concluir] [⋯]  │
-└─────────────────────────────────────────┴──────────────────────────┘
-┌ Depois ────────────────────────────┐ ┌ Conhecimento extra ───────┐
-│ 2. Artigo 1   U5 I4 ~4h prazo: sex │ │ Curiosidade Foucault      │
-│ 3. Relatório mensal  U3 I5         │ │ U1 I3 extra ~1h30         │
-│ 4. Assunto X  U1 I5                │ └───────────────────────────┘
-│ 5. Assunto Y  U1 I4                │
-└────────────────────────────────────┘
- Concluídas (n)
+ PRÓXIMA TAREFA                                       │ EM ANDAMENTO              1 de 2
+ Artigo paralelo 1                                    │  ┌ Assunto X ────────────┐
+ U5* I4*  ~40min · 8 pág. · * herdado de Artigo 1     │ ┌────────────────────────┐
+ Ler seções 2 e 3 antes da reunião.                   │ │ Livro Y                │
+ [Concluir] [Começar] [⋯]                             │ │ U1 I5 ~6h              │
+                                                      │ │ [Pausar] [Concluir] [⋯]│
+ DEPOIS                                               CONHECIMENTO EXTRA
+ 2  Artigo 1  depois de Artigo paralelo 1   U5 I4 ~4h · 30 pág. · dif. 3 · sex 25/12
+ 3  Relatório mensal  Mandar para a orientadora…        Curiosidade Foucault  Ler com calma  U1 I3 ~1h30
+ 4  Assunto Y                               U1 I4       Teoria do caos                       U1 I2
+ ▸ Concluídas (1)
 ```
 
-- **"Próxima tarefa"** em destaque, com a tarefa nº 1 e os botões Começar e Concluir. Ao lado, **Em andamento**, com as tarefas começadas; com duas ou mais, elas formam um baralho, e Pausar e Concluir agem sobre a da frente.
-- **Depois** (a fila, a partir do nº 2) e **Conhecimento extra** ficam lado a lado; sem extras, a fila ocupa a largura toda.
+- **"Próxima tarefa"** em destaque, com a tarefa nº 1, as notas inteiras e os botões Concluir e Começar. Ao lado, **Em andamento**, com as tarefas começadas; com duas ou mais, elas formam um baralho, e Pausar e Concluir agem sobre a da frente.
+- **Depois** (a fila, a partir do nº 2) e **Conhecimento extra** ficam lado a lado; sem extras, a fila ocupa a largura toda. Cada tarefa ocupa uma linha: título, pré-requisitos e notas cortados, e à direita as etiquetas e os atributos.
 - **Etiquetas** de urgência, importância e extra sempre visíveis, com cor por nível. Valores herdados aparecem marcados, com a origem.
-- **Notas** aparecem no cartão de cada tarefa, quando preenchidas (decidido pelo usuário em 2026-12-19). Na tabela da visão Tarefas, ficam no editor.
+- **Notas** aparecem no cartão de cada tarefa, quando preenchidas (decidido pelo usuário em 2026-12-19): inteiras na Próxima tarefa e no cartão em andamento, cortadas numa linha nas listas. Na tabela da visão Tarefas, ficam no editor.
 - **Editar e Excluir** ficam no menu ⋯ de cada tarefa.
-- **Formulário** de criar e editar, numa janela no centro: título, urgência e importância em destaque, pré-requisitos escolhidos numa lista com busca, notas, Conhecimento extra, e os campos opcionais restantes em "Mais detalhes".
-- Como cada parte se parece e se comporta (baralho, botões que aparecem ao passar o mouse, ordem exata do formulário): seção 4 do design novo.
+- **Formulário** de criar e editar, numa janela no centro (`docs/superpowers/mocks/formulario.html`): título, urgência e importância em destaque, pré-requisitos num campo de busca com as escolhidas em etiquetas, notas, Conhecimento extra, e os campos opcionais restantes em "Mais detalhes".
+- Como cada parte se parece: os mocks. Como se comporta (baralho, botões que aparecem ao passar o mouse, "Mais detalhes"): seção 4 do design novo.
 
 ### Visão "Tarefas"
 

@@ -68,29 +68,12 @@ Referência: `docs/superpowers/mocks/recomendacao.html` (aprovado em 2026-12-23)
 
 ### 4.4 Visão Recomendação (layout "AB1")
 
-Referência: `docs/superpowers/mocks/recomendacao.html` (aprovado em 2026-12-23). O desenho em texto abaixo é do brainstorm de 2026-12-22 e fica só como mapa; onde ele e o mock divergirem, vale o mock. O que o mock fixa e o app de 2026-12-22 não seguia:
+Referência: `docs/superpowers/mocks/recomendacao.html` (aprovado em 2026-12-23). O mock é a fonte da verdade para layout, textos e hierarquia; o texto abaixo só registra o que ele não mostra. O que o mock fixa e o app de 2026-12-22 não seguia:
 
 - **Rótulos de seção** ("PRÓXIMA TAREFA", "EM ANDAMENTO", "DEPOIS", "CONHECIMENTO EXTRA") pequenos, em caixa-alta, com espaçamento entre letras.
 - **Linhas de Depois e Conhecimento extra com uma linha só de altura:** número (só em Depois), título, notas cortadas em cinza logo depois do título e, encostados à direita, etiquetas e os atributos em texto (`~4h · 30 pág. · dif. 3 · sex 25/12`). Pré-requisitos entram nesse mesmo texto cinza como "depois de …", antes das notas e separados delas por " · " (escolha do construtor: o mock só mostra uma tarefa com pré-requisito e sem notas). Com o mouse sobre a linha ou com foco, os botões de status e o ⋯ ocupam o lugar dos atributos da direita.
 - **Bloco "Próxima tarefa":** ações na ordem Concluir (lavanda), Começar, ⋯.
 - **Cartão em andamento compacto:** título em Fraunces, etiquetas pequenas e tempo numa linha, botões pequenos.
-
-```
-┌─────────────────────────────────────────────┬────────────────────┐
-│ PRÓXIMA TAREFA                              │ EM ANDAMENTO 1 de 2│
-│ Artigo paralelo 1                           │  ┌ Resenha Z ────┐ │
-│ U5* I4* ~40min · * herdado de Artigo 1      │ ┌───────────────┐  │
-│ notas…             [Concluir] Começar  ⋯    │ │ Livro Y       │  │
-│                                             │ │ U1 · I5 · ~6h │  │
-│                                             │ │ Pausar Concl. │  │
-└─────────────────────────────────────────────┴─┴───────────────┴──┘
-┌ DEPOIS ────────────────────────────┐ ┌ CONHECIMENTO EXTRA ──┐
-│ 2  Artigo 1          U5 I4 ~4h sex │ │ Curiosidade Foucault │
-│ 3  Relatório mensal  U3 I5     qua │ │                      │
-└────────────────────────────────────┘ └──────────────────────┘
-  Concluídas (n)
-```
-
 - **Bloco escuro arredondado no topo**, com margem. À esquerda fica a **"Próxima tarefa"**: título grande em Fraunces, etiquetas, tempo, origem da herança, notas e ações. "Próxima tarefa" substitui o rótulo "Próxima".
 - **Em andamento**, à direita do bloco, separada por uma linha. Só aparece se houver tarefa em andamento. Sem ela, a Próxima tarefa ocupa o bloco inteiro.
 - **Ações de cada tarefa (decidido pelo usuário):**
@@ -238,6 +221,7 @@ Cada V é uma entrega no sentido do `CLAUDE.md`: no fim de cada uma há revisor 
   - Decididos pelo usuário: urgência no formulário com os níveis 1, 3 e 5 do core, só com o número (sem mudar a regra de ranqueamento); largura do conteúdo mantida em ~1150 px.
   - Formulário aprovado em 2026-12-23 (`docs/superpowers/mocks/formulario.html`): base `formulario-v4` do brainstorm com seta ▸/▾, "Mais detalhes" em 2×2 com Páginas estreito e centralizado, urgência 1, 3 e 5 só com o número, busca de pré-requisitos com etiquetas, exemplos dentro dos campos e a dica "fora da fila principal". Confirmadas pelo usuário três escolhas minhas: botão escolhido na cor do texto, "Mais detalhes" listando os campos quando vazio e resumindo quando preenchido, e "Criar tarefa"/"Salvar". Escolha minha ainda não mostrada: desmarcar a Dificuldade clicando de novo no nível escolhido.
   - Visão Tarefas e diálogos aprovados em 2026-12-23 (`docs/superpowers/mocks/tarefas.html`). Decididos pelo usuário: sem as colunas Fila e Status, com mais espaço para as outras; coluna e filtro "Extra" renomeados para "Tag"; sem filtro de status e sem marca de "em andamento" (só o título); concluídas nunca aparecem na tabela (continuam no banco e em "Concluídas (n)"); seção 5 do spec principal e critério da E3 exatamente como o mock. Confirmadas pelo usuário: botões das linhas só com o mouse ou foco, títulos em Inter, filtros como pílulas com contador, confirmação em vermelho.
+  - Os mocks passaram a ser a fonte da verdade também no spec principal: a seção 5 traz o desenho de cada visão copiado do mock, e os desenhos antigos em texto saíram daqui (seção 4.4). No mock da Recomendação, "Relatório mensal" aparecia ao mesmo tempo atrás no baralho e em Depois, o que o core não produz (tarefa começada sai da fila); a de trás passou a ser "Assunto X", que saiu de Depois.
   - **Próximo passo:** escrever o plano da V5 a partir dos três mocks.
 - 2026-12-22: **V4 concluída; redesenho fechado** (commits `38101cd`..`a2e332b` na `main`; o redesenho inteiro vai de `d02bcae` até aqui, e a tag `pre-redesign-ui` marca o commit anterior a ele).
   - Evidência:

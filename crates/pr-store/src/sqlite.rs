@@ -1,12 +1,14 @@
 use std::path::Path;
 use std::time::Duration;
 
+use chrono::{DateTime, Utc};
 use pr_core::{Changes, Store, Task};
 use rusqlite::Connection;
 
 use crate::error::StoreError;
-use crate::migrate::{migrate, schema_version};
+use crate::migrate::{migrate, schema_version, MIGRATIONS};
 use crate::rows::{delete_task, read_tasks, write_task};
+use crate::safety_copy;
 
 pub struct SqliteStore {
     conn: Connection,
@@ -14,10 +16,18 @@ pub struct SqliteStore {
 
 impl SqliteStore {
     pub fn open(path: &Path) -> Result<SqliteStore, StoreError> {
+        Self::open_migrating(path, MIGRATIONS, Utc::now())
+    }
+
+    pub fn open_migrating(path: &Path, migrations: &[&str], now: DateTime<Utc>) -> Result<SqliteStore, StoreError> {
         let mut conn = Connection::open(path)?;
         conn.busy_timeout(Duration::from_secs(5))?;
         conn.pragma_update(None, "foreign_keys", true)?;
-        migrate(&mut conn)?;
+        let found = schema_version(&conn)?;
+        if (1..migrations.len() as u32).contains(&found) {
+            safety_copy::save(&conn, path, found, now)?;
+        }
+        migrate(&mut conn, migrations)?;
         Ok(SqliteStore { conn })
     }
 

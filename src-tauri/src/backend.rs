@@ -1,8 +1,9 @@
 use std::path::{Path, PathBuf};
 
-use chrono::{DateTime, Local, Utc};
+use chrono::{DateTime, Utc};
 use pr_core::{Backup, Library, LibraryError, Snapshot};
-use pr_store::{SqliteStore, StoreError};
+pub use pr_store::file_stamp;
+use pr_store::{sibling_with_suffix, SqliteStore, StoreError};
 
 use crate::backup_file;
 
@@ -83,17 +84,13 @@ impl Backend {
     }
 }
 
-pub fn file_stamp(now: DateTime<Utc>) -> String {
-    now.with_timezone(&Local).format("%Y%m%d-%H%M%S-%3f").to_string()
-}
-
 const SQLITE_COMPANIONS: [&str; 3] = ["-journal", "-wal", "-shm"];
 
 fn set_aside(database: &Path, now: DateTime<Utc>) -> Result<(), String> {
-    let target = backup_file::sibling_with_suffix(database, &format!(".danificado-{}", file_stamp(now)));
+    let target = sibling_with_suffix(database, &format!(".danificado-{}", file_stamp(now)));
     let moves: Vec<(PathBuf, PathBuf)> = SQLITE_COMPANIONS
         .iter()
-        .map(|suffix| (backup_file::sibling_with_suffix(database, suffix), backup_file::sibling_with_suffix(&target, suffix)))
+        .map(|suffix| (sibling_with_suffix(database, suffix), sibling_with_suffix(&target, suffix)))
         .chain(std::iter::once((database.to_path_buf(), target.clone())))
         .filter(|(from, _)| from.exists())
         .collect();

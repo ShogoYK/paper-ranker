@@ -7,7 +7,7 @@ edition = "2021"
 pr-core = { path = "../pr-core" }
 rusqlite = { version = "0.44", features = ["bundled"] }
 uuid = "1"
-chrono = { version = "0.4", default-features = false, features = ["std"] }
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 
 [dev-dependencies]
 pr-core = { path = "../pr-core", features = ["testing"] }

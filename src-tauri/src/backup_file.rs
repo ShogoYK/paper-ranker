@@ -1,9 +1,9 @@
-use std::ffi::OsString;
 use std::fs::OpenOptions;
 use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
 
 use pr_core::{Backup, BackupError};
+use pr_store::sibling_with_suffix;
 
 const UNCHANGED: &str = "Os dados atuais não foram alterados.";
 
@@ -49,10 +49,4 @@ fn write_synced(path: &Path, text: &str, options: &OpenOptions) -> std::io::Resu
     let mut file = options.open(path)?;
     file.write_all(text.as_bytes())?;
     file.sync_all()
-}
-
-pub fn sibling_with_suffix(path: &Path, suffix: &str) -> PathBuf {
-    let mut name = OsString::from(path.as_os_str());
-    name.push(suffix);
-    PathBuf::from(name)
 }

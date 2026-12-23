@@ -1,4 +1,5 @@
 use std::fmt;
+use std::path::PathBuf;
 
 use rusqlite::ErrorCode;
 
@@ -11,6 +12,7 @@ pub enum StoreError {
     ReadOnly,
     DiskFull,
     InvalidData(String),
+    SafetyCopy { target: PathBuf, reason: String },
 }
 
 impl From<rusqlite::Error> for StoreError {
@@ -41,6 +43,11 @@ impl fmt::Display for StoreError {
             Self::ReadOnly => write!(f, "O Paper Ranker não tem permissão para gravar o arquivo de dados."),
             Self::DiskFull => write!(f, "O disco está cheio. Libere espaço e tente de novo."),
             Self::InvalidData(detail) => write!(f, "Dado inválido no banco: {detail}"),
+            Self::SafetyCopy { target, reason } => write!(
+                f,
+                "Não foi possível guardar uma cópia dos dados antes de atualizá-los. Nada foi alterado. Cópia: {}. Motivo: {reason}",
+                target.display()
+            ),
         }
     }
 }

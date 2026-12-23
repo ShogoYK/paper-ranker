@@ -5,7 +5,6 @@ pub const ARTICLE_EXTENSIONS: [&str; 10] = ["pdf", "epub", "doc", "docx", "odt",
 const EXTENSION_ALIASES: [&str; 1] = ["htm"];
 const LINK_SCHEMES: [&str; 2] = ["http://", "https://"];
 const SEPARATORS: [char; 2] = ['/', '\\'];
-const UNC_PREFIX: &str = r"\\";
 const QUOTE: char = '"';
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -20,6 +19,7 @@ pub enum ArticleError {
     RelativePath,
     Unrecognized,
     InvalidLink,
+    NetworkPath,
 }
 
 impl fmt::Display for ArticleError {
@@ -39,6 +39,7 @@ impl fmt::Display for ArticleError {
                 "Isso não é um caminho de arquivo nem um link. Use o caminho completo do arquivo ou um link que comece com http:// ou https://."
             ),
             Self::InvalidLink => write!(f, "Link inválido: ele não pode ter espaços nem barras invertidas. Copie o endereço inteiro do navegador."),
+            Self::NetworkPath => write!(f, "Caminho de rede não é aceito. Copie o arquivo para o computador e use o caminho local."),
         }
     }
 }
@@ -66,6 +67,8 @@ pub fn classify_article(text: &str) -> Result<Article<'_>, ArticleError> {
         } else {
             Ok(Article::Link(text))
         }
+    } else if is_network_path(text) {
+        Err(ArticleError::NetworkPath)
     } else if is_absolute_path(text) {
         if has_stray_colon(text) {
             Err(ArticleError::Unrecognized)
@@ -97,20 +100,18 @@ fn is_forbidden_in_link(character: char) -> bool {
 }
 
 fn has_stray_colon(path: &str) -> bool {
-    path.strip_prefix(UNC_PREFIX).or_else(|| after_drive(path)).is_some_and(|rest| rest.contains(':'))
+    after_drive(path).is_some_and(|rest| rest.contains(':'))
+}
+
+fn is_network_path(text: &str) -> bool {
+    text.strip_prefix(SEPARATORS).is_some_and(|rest| rest.starts_with(SEPARATORS))
 }
 
 fn is_absolute_path(text: &str) -> bool {
-    if let Some(share) = text.strip_prefix(UNC_PREFIX) {
-        return share.split_once('\\').is_some_and(|(server, path)| !server.is_empty() && !path.is_empty());
-    }
     text.starts_with('/') || after_drive(text).is_some_and(|path| path.starts_with(SEPARATORS))
 }
 
 fn is_relative_path(text: &str) -> bool {
-    if text.starts_with(UNC_PREFIX) {
-        return false;
-    }
     after_drive(text).is_some() || (!text.contains(':') && (text.contains(SEPARATORS) || has_reading_extension(text)))
 }
 

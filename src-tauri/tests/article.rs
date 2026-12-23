@@ -115,6 +115,15 @@ fn open_article_refuses_a_stored_executable_without_asking_the_system() {
 }
 
 #[test]
+fn open_article_refuses_a_stored_network_path_without_asking_the_system() {
+    let (app, desktop) = recorded();
+    let id = store_article_outside_the_rule(&app, r"\\servidor\pasta\a.pdf");
+    let err = invoke(&app, "open_article", json!({ "id": id })).unwrap_err();
+    assert_eq!(err, json!(ArticleError::NetworkPath.to_string()));
+    assert_eq!(desktop.calls(), []);
+}
+
+#[test]
 fn open_article_refuses_a_stored_link_with_another_scheme() {
     let (app, desktop) = recorded();
     let id = store_article_outside_the_rule(&app, "file:///C:/Artigos/a.pdf");

@@ -19,7 +19,7 @@ fn links_with_http_or_https_in_any_case_are_links() {
 
 #[test]
 fn absolute_paths_of_every_form_are_files_on_any_system() {
-    for path in [r"C:\Artigos\Meu artigo.pdf", "d:/artigos/a.pdf", r"\\servidor\pasta\a.pdf", "/home/ana/a.pdf"] {
+    for path in [r"C:\Artigos\Meu artigo.pdf", "d:/artigos/a.pdf", "/home/ana/a.pdf"] {
         assert_eq!(classify_article(path), Ok(Article::File(path)), "{path}");
         assert_eq!(normalize_article(path), Ok(Some(path.to_string())), "{path}");
     }
@@ -47,7 +47,6 @@ fn programs_scripts_shortcuts_and_unlisted_files_are_refused() {
         r"C:\a",
         r"C:\artigo.pdf\instalar",
         r"C:\pdf",
-        r"\\servidor\pasta\a.EXE",
         "/usr/bin/sh",
     ] {
         assert_eq!(classify_article(path), Err(ArticleError::UnsupportedType), "{path}");
@@ -71,7 +70,7 @@ fn links_with_whitespace_or_backslashes_are_refused() {
 
 #[test]
 fn windows_paths_with_a_colon_past_the_prefix_are_refused() {
-    for path in [r"C:\a.exe:x.pdf", "C:/a.exe:x.pdf", r"C:\pasta:x\a.pdf", r"\\servidor\pasta\a.exe:x.pdf"] {
+    for path in [r"C:\a.exe:x.pdf", "C:/a.exe:x.pdf", r"C:\pasta:x\a.pdf"] {
         assert_eq!(classify_article(path), Err(ArticleError::Unrecognized), "{path}");
     }
     let posix = "/home/ana/Aula 10:30.pdf";
@@ -98,9 +97,32 @@ fn other_schemes_and_loose_text_are_refused() {
         "http:// example.org",
         "http:example.org",
         "o artigo do Foucault",
-        r"\\",
     ] {
         assert_eq!(classify_article(text), Err(ArticleError::Unrecognized), "{text}");
+    }
+}
+
+#[test]
+fn network_paths_are_refused_on_every_way_in() {
+    let refused = ArticleError::NetworkPath;
+    for path in [
+        r"\\servidor\pasta\a.pdf",
+        "//servidor/pasta/a.pdf",
+        r"\/servidor\a.pdf",
+        r"/\servidor\a.pdf",
+        r"\\?\C:\a.pdf",
+        r"\\?\UNC\servidor\pasta\a.pdf",
+        r"\\.\C:\a.pdf",
+        "//./C:/a.pdf",
+        r"\\servidor\pasta\a.exe",
+        r"\\servidor\pasta\a.exe:x.pdf",
+        r"\\servidor",
+        r"\\",
+    ] {
+        assert_eq!(classify_article(path), Err(refused), "{path}");
+        assert_eq!(normalize_article(path), Err(refused), "{path}");
+        assert_eq!(normalize_article(&format!(" \"{path}\" ")), Err(refused), "{path}");
+        assert_eq!(create(path), Err(ValidationError::InvalidArticle(refused)), "{path}");
     }
 }
 
@@ -136,6 +158,10 @@ fn errors_explain_in_portuguese() {
     assert_eq!(
         ArticleError::Unrecognized.to_string(),
         "Isso não é um caminho de arquivo nem um link. Use o caminho completo do arquivo ou um link que comece com http:// ou https://."
+    );
+    assert_eq!(
+        ArticleError::NetworkPath.to_string(),
+        "Caminho de rede não é aceito. Copie o arquivo para o computador e use o caminho local."
     );
     assert_eq!(
         ArticleError::InvalidLink.to_string(),

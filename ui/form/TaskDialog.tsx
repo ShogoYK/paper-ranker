@@ -68,6 +68,11 @@ export function TaskDialog({ task, onClose }: { task: Task | null; onClose: () =
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
   const [checkingArticle, setCheckingArticle] = useState(false);
+  const closed = useRef(false);
+  const close = () => {
+    closed.current = true;
+    onClose();
+  };
   const extraHintId = useId();
   const pageEstimate = usePageEstimate(values.pages, values.difficulty);
   const deadlineField = useRef<HTMLInputElement>(null);
@@ -84,6 +89,7 @@ export function TaskDialog({ task, onClose }: { task: Task | null; onClose: () =
     setCheckingArticle(true);
     const checked = await checkArticle(values.article);
     setCheckingArticle(false);
+    if (closed.current) return;
     if ("message" in checked) {
       setFieldErrors({ article: checked.message });
       return;
@@ -124,7 +130,7 @@ export function TaskDialog({ task, onClose }: { task: Task | null; onClose: () =
   );
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
+    <Dialog open onOpenChange={(open) => !open && close()}>
       <DialogContent aria-describedby={undefined} showCloseButton={false} className="max-h-[90vh] gap-0 overflow-y-auto rounded-[14px] bg-card px-6 pt-[22px] pb-5 sm:max-w-[560px]">
         <DialogHeader>
           <DialogTitle className="font-title text-[22px] font-semibold">{task ? "Editar tarefa" : "Nova tarefa"}</DialogTitle>
@@ -232,7 +238,7 @@ export function TaskDialog({ task, onClose }: { task: Task | null; onClose: () =
           </MoreDetails>
           {refusal && <Notice>{refusal}</Notice>}
           <DialogFooter className="mt-1.5 gap-2">
-            <Button type="button" variant="outline" onClick={onClose}>
+            <Button type="button" variant="outline" onClick={close}>
               Cancelar
             </Button>
             <Button type="submit" disabled={library.busy || checkingArticle}>

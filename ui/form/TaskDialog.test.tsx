@@ -648,3 +648,23 @@ test("while the core checks the article, saving is disabled", async () => {
   expect(calls.filter((c) => c.cmd === "create_task")).toHaveLength(1);
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });
+
+test("closing the form while the core checks the article saves nothing", async () => {
+  for (const close of ["Cancelar", "Escape"]) {
+    let release = () => {};
+    const { user, calls, unmount } = await openApp({
+      check_article: ({ text }) => new Promise((resolve) => (release = () => resolve(text))),
+      create_task: () => monday,
+      update_task: () => monday,
+    });
+    await chooseFromTaskMenu(user, "Artigo 1", "Editar");
+    await user.click(dialog().getByRole("button", { name: "Salvar" }));
+    await vi.waitFor(() => expect(calls.some((c) => c.cmd === "check_article")).toBe(true));
+    if (close === "Escape") await user.keyboard("{Escape}");
+    else await user.click(dialog().getByRole("button", { name: "Cancelar" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await act(async () => release());
+    expect(calls.some((c) => c.cmd === "update_task" || c.cmd === "create_task")).toBe(false);
+    unmount();
+  }
+});

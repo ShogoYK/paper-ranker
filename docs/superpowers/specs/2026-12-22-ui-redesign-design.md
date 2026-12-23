@@ -1,6 +1,6 @@
 # Redesenho da interface — design
 
-Data: 2026-12-22. Decidido com o usuário numa sessão de brainstorming com mockups no navegador. Este documento é a fonte das decisões visuais. A seção 5 do spec principal (`2026-12-19-paper-ranker-design.md`) continua dizendo **o que** cada visão mostra e passa a apontar para cá sobre **como** ela se parece.
+Data: 2026-12-22. Decidido com o usuário numa sessão de brainstorming com mockups no navegador. Este documento é a fonte das decisões visuais. **A referência de aparência são os mocks aprovados em `docs/superpowers/mocks/`** (HTML que abre offline, com um PNG ao lado). Onde um mock existe, ele vale para layout, textos e hierarquia; este documento guarda só o que um mock não mostra: comportamento, estados, acessibilidade e contraste. Telas ainda sem mock seguem o texto daqui até o mock delas ser aprovado. A seção 5 do spec principal (`2026-12-19-paper-ranker-design.md`) continua dizendo **o que** cada visão mostra e passa a apontar para cá sobre **como** ela se parece.
 
 ## 1. Por que
 
@@ -36,7 +36,7 @@ O usuário achou a interface atual "horrível". Ele reclamou da cara geral (tema
 
 - **Dois temas:** "Papel" (claro, creme quente) e "Escuro" (escuro quente), ambos no nível de contraste "Suave", sem branco nem preto puros.
 - **Escolha do tema:** um botão de ícone na barra alterna entre os dois, e a escolha fica salva. Antes do primeiro clique, o app segue o modo do Windows (`prefers-color-scheme`).
-- **Cores:** a base é grafite. A **lavanda** é a única cor de destaque e aparece no botão Concluir (ação principal), no "+ Nova tarefa", na aba ativa e no nome do app.
+- **Cores:** a base é grafite. A **lavanda** é a única cor de destaque e aparece no botão Concluir (ação principal), no "+ Nova tarefa" e na palavra "RANKER" do nome do app. A aba ativa não usa lavanda (seção 4.3).
 - **Bloco "Próxima tarefa":** grafite no Papel. No Escuro ele inverte e fica claro.
 - **Etiquetas de importância:** tons de grafite, do mais claro (1) ao mais escuro (5).
 - **Etiquetas de urgência:** continuam vermelha (5) e amarela (3), em todos os temas, porque são alerta e não marca. A de nível 1 fica neutra.
@@ -54,19 +54,26 @@ O usuário achou a interface atual "horrível". Ele reclamou da cara geral (tema
 
 ### 4.2 Tipografia
 
-**Fraunces** nos títulos (nome do app, título da Próxima tarefa e do formulário) e **Inter** no resto. As duas entram como arquivos dentro do bundle, pelos pacotes `@fontsource-variable/*` (licença OFL), e nada vem da rede. Escolha do construtor confirmada sem objeção.
+**Fraunces** nos títulos (título da Próxima tarefa, das tarefas em andamento e do formulário) e **Inter** no resto, incluindo o nome do app (seção 4.3) e os rótulos de seção em caixa-alta. As duas entram como arquivos dentro do bundle, pelos pacotes `@fontsource-variable/*` (licença OFL), e nada vem da rede. Escolha do construtor confirmada sem objeção.
 
 ### 4.3 Barra do topo
 
-```
- Paper Ranker      Recomendação  Tarefas            ◐  ⋯  [+ Nova tarefa]
-```
+Referência: `docs/superpowers/mocks/recomendacao.html` (aprovado em 2026-12-23).
 
-- A barra é clara, do tom do fundo, com uma linha embaixo. As abas ficam sublinhadas, e a ativa aparece em lavanda.
+- A barra é clara, do tom do fundo, com uma linha suave embaixo.
+- **Nome do app:** "PAPER RANKER" em Inter negrito, caixa-alta, com espaçamento entre letras e um espaço visível maior entre as duas palavras; "PAPER" na cor do texto e "RANKER" em lavanda (escolha G1 de 2026-12-23).
+- **Abas:** controle segmentado. Recomendação e Tarefas ficam juntas numa cápsula; a ativa parece um botão levantado, no tom do painel, com texto forte, e a outra fica apagada. Sem lavanda e sem sublinhado (escolha A de 2026-12-23).
 - **◐** alterna o tema.
 - **⋯** é um botão discreto de ícone que abre o menu com "Exportar dados…" e "Importar dados…". O botão "Backup" sai da barra, porque é um recurso quase sem uso. Os avisos de sucesso e erro do backup continuam como hoje.
 
 ### 4.4 Visão Recomendação (layout "AB1")
+
+Referência: `docs/superpowers/mocks/recomendacao.html` (aprovado em 2026-12-23). O desenho em texto abaixo é do brainstorm de 2026-12-22 e fica só como mapa; onde ele e o mock divergirem, vale o mock. O que o mock fixa e o app de 2026-12-22 não seguia:
+
+- **Rótulos de seção** ("PRÓXIMA TAREFA", "EM ANDAMENTO", "DEPOIS", "CONHECIMENTO EXTRA") pequenos, em caixa-alta, com espaçamento entre letras.
+- **Linhas de Depois e Conhecimento extra com uma linha só de altura:** número (só em Depois), título, notas cortadas em cinza logo depois do título e, encostados à direita, etiquetas e os atributos em texto (`~4h · 30 pág. · dif. 3 · sex 25/12`). Pré-requisitos entram nesse mesmo texto cinza como "depois de …", antes das notas e separados delas por " · " (escolha do construtor: o mock só mostra uma tarefa com pré-requisito e sem notas). Com o mouse sobre a linha ou com foco, os botões de status e o ⋯ ocupam o lugar dos atributos da direita.
+- **Bloco "Próxima tarefa":** ações na ordem Concluir (lavanda), Começar, ⋯.
+- **Cartão em andamento compacto:** título em Fraunces, etiquetas pequenas e tempo numa linha, botões pequenos.
 
 ```
 ┌─────────────────────────────────────────────┬────────────────────┐
@@ -155,6 +162,8 @@ Cada V é uma entrega no sentido do `CLAUDE.md`: no fim de cada uma há revisor 
 
 **V4 — Tarefas, diálogos e fechamento.** Visão Tarefas e diálogos no estilo novo, seção 5 do spec principal apontando para este documento, `.agents/ui.md` atualizado e conferência no app real nos dois temas.
 
+**V5 — Alinhar aos mocks.** Aberta em 2026-12-23, porque V1–V4 foram construídas e conferidas contra o texto deste documento, que divergia dos mockups aprovados no brainstorm. Os mocks são refeitos com cores e fontes reais, aprovados tela por tela e guardados em `docs/superpowers/mocks/`; depois o app é ajustado a eles. Telas: barra e Recomendação (mock aprovado), formulário, Tarefas e diálogos.
+
 ## 8. Definição de pronto
 
 **Toda entrega**
@@ -183,6 +192,12 @@ Cada V é uma entrega no sentido do `CLAUDE.md`: no fim de cada uma há revisor 
   - criar uma tarefa só com título, urgência e importância funciona;
   - Conhecimento extra fica visível sem abrir nada.
 - **V4:** todos os critérios da E3 no spec principal continuam valendo no app real. A seção 5 do spec principal e o `.agents/ui.md` estão atualizados.
+- **V5:**
+  - cada tela tem mock aprovado em `docs/superpowers/mocks/`, com PNG;
+  - screenshot do app real, no mesmo exemplo e na mesma largura, lado a lado com o PNG do mock, nos dois temas, sem diferença de layout, texto ou hierarquia;
+  - o revisor frio recebe os PNGs dos mocks, não só este documento;
+  - todos os critérios da E3 continuam valendo no app real;
+  - o instalador é gerado de novo depois da V5.
 
 ## 9. Progresso
 
@@ -214,7 +229,19 @@ Cada V é uma entrega no sentido do `CLAUDE.md`: no fim de cada uma há revisor 
 - [x] Seção 5 do spec principal e `.agents/ui.md` atualizados
 - [x] Critérios da E3 conferidos no app real nos dois temas
 
+### V5 — Alinhar aos mocks
+- [x] Mock da barra e da Recomendação aprovado (`docs/superpowers/mocks/recomendacao.html`)
+- [ ] Mock do formulário aprovado
+- [ ] Mock da visão Tarefas e dos diálogos aprovado
+- [ ] App ajustado aos mocks e conferido lado a lado nos dois temas
+- [ ] Instalador gerado de novo
+
 ### Onde paramos
+- 2026-12-23: **V5 aberta.** O usuário viu o app instalado e apontou que layout e formulário não seguiam os mockups aprovados. Causa: ao escrever este documento, troquei decisões dos mockups por versões minhas (por exemplo, urgência com o significado de cada nível, "Adicionar pré-requisito" no lugar da busca, linhas de duas ou três alturas), e V1–V4 foram conferidas contra este texto, não contra os mockups. Os mockups do brainstorm também misturavam rodadas: algumas decisões finais ("Próxima tarefa", baralho, linhas da opção B) vieram depois do último mockup, só por texto.
+  - Mocks refeitos com cores e fontes reais e guardados em `docs/superpowers/mocks/` (fontes e licenças OFL junto, para abrir offline).
+  - Aprovados em 2026-12-23: Recomendação no layout AB1 com rótulos em caixa-alta e linhas de uma altura; abas como controle segmentado (A); nome "PAPER RANKER" em Inter caixa-alta, "RANKER" em lavanda, com espaço maior entre as palavras (G1).
+  - Decididos pelo usuário: urgência no formulário com os níveis 1, 3 e 5 do core, só com o número (sem mudar a regra de ranqueamento); largura do conteúdo mantida em ~1150 px.
+  - **Próximo passo:** mock do formulário a partir de `formulario-v4` do brainstorm, com seta ▸, "Mais detalhes" em 2×2 (Dificuldade e Páginas; Tempo estimado e Prazo) e urgência 1, 3 e 5; depois Tarefas e diálogos; depois o plano da V5.
 - 2026-12-22: **V4 concluída; redesenho fechado** (commits `38101cd`..`a2e332b` na `main`; o redesenho inteiro vai de `d02bcae` até aqui, e a tag `pre-redesign-ui` marca o commit anterior a ele).
   - Evidência:
     - `npm run check` com exit 0: 148 testes Rust e 169 de UI;

@@ -76,6 +76,10 @@ A visão Tarefas guarda a ordenação e os filtros em `localStorage`, na chave `
 - `setupTests.ts` traz os polyfills que o Radix e o cmdk exigem no jsdom (`ResizeObserver`, `scrollIntoView`, pointer capture). Ele também fixa a data em 21/12/2026 (só `Date` é falso; os timers são reais), instala um `matchMedia` controlável (`setSystemDark` em `test/media.ts` muda o tema do Windows e avisa os ouvintes) e, depois de cada teste, limpa os mocks, o `localStorage`, o tema do Windows e a classe `dark`.
 - Um diálogo modal deixa o resto da página `aria-hidden`. Para consultar a página por trás dele, use `{ hidden: true }`.
 
+## Mocks de referência
+
+A aparência de cada tela vem do mock aprovado em `docs/superpowers/mocks/` (HTML que abre offline no navegador, com o PNG ao lado). O design (`docs/superpowers/specs/2026-12-22-ui-redesign-design.md`, seção 4) guarda só o que o mock não mostra. Uma tela está pronta quando o screenshot do app real, com o mesmo exemplo e na mesma largura, bate com o PNG do mock nos dois temas: layout, textos e hierarquia. Os mocks usam os valores de `ui/styles.css` copiados em `mock.css`; ao mudar um token, atualize os dois.
+
 ## Conferir no app real
 
 O WebView2 aceita depuração remota: rode `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9333 npm run tauri dev` e conecte-se a `http://127.0.0.1:9333/json/list` (CDP) para clicar, digitar e tirar screenshots da janela de verdade. Antes de começar, guarde o `paper-ranker.db` da pasta de dados ao lado, com outro nome.

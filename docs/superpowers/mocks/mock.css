@@ -122,3 +122,11 @@ body { margin: 0; padding: 24px; background: #1f1e1c; color: #e8e4dc; font-famil
 .dialogs { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
 .foot { display:flex; justify-content:flex-end; gap:8px; margin-top:16px; }
 .xb { border:1px solid var(--rule); color:var(--ink-faded); background:transparent; font-weight:600; }
+.lnk { display:inline-grid; place-items:center; width:24px; height:24px; border-radius:5px; color:var(--lavender-text); vertical-align:middle; flex-shrink:0; }
+.pick { display:grid; grid-template-columns:1fr auto; gap:8px; align-items:center; }
+.pick .btn { height:36px; }
+.pick .inp { flex-wrap:nowrap; min-width:0; }
+.path { font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+.inp.bad { border-color:var(--u5); box-shadow:0 0 0 1px var(--u5); }
+.err { color:var(--u5); font-size:13px; margin-top:6px; }
+.notice { border:1px solid var(--u5); background:var(--sheet); border-radius:12px; padding:12px 16px; }

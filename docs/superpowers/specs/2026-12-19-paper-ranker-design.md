@@ -55,6 +55,7 @@ Pesquisadores acumulam leituras, entregas e assuntos novos ao mesmo tempo; artig
 | Prazo | data | não | informativo na v1 |
 | Pré-requisitos | lista de outras tarefas | não | |
 | Notas | texto livre | não | minha decisão |
+| Artigo | um caminho de arquivo no computador ou um link `http(s)` | não | decisão do usuário (2026-12-23); regras em `docs/superpowers/specs/2026-12-23-artigo-da-tarefa-design.md` |
 | Status | `pendente`, `em andamento` ou `concluída` | nada a preencher | muda só pelas ações: criar → pendente · **Começar** → em andamento · **Pausar** → pendente · **Concluir** → concluída · **Reabrir** → pendente |
 | Criada em / concluída em | data e hora | nada a preencher | registrado em silêncio pelo app; não aparece no formulário nem na tabela por padrão; usado só como último desempate |
 
@@ -109,7 +110,7 @@ Referência: `docs/superpowers/mocks/recomendacao.html`, que é a fonte da verda
  Artigo paralelo 1                                    │  ┌ Assunto X ────────────┐
  U5* I4*  ~40min · 8 pág. · * herdado de Artigo 1     │ ┌────────────────────────┐
  Ler seções 2 e 3 antes da reunião.                   │ │ Livro Y                │
- [Concluir] [Começar] [⋯]                             │ │ U1 I5 ~6h              │
+ [Concluir] [Começar] [↗ Abrir artigo] [⋯]            │ │ U1 I5 ~6h              │
                                                       │ │ [Pausar] [Concluir] [⋯]│
  DEPOIS                                               CONHECIMENTO EXTRA
  2  Artigo 1  depois de Artigo paralelo 1   U5 I4 ~4h · 30 pág. · dif. 3 · sex 25/12
@@ -123,7 +124,8 @@ Referência: `docs/superpowers/mocks/recomendacao.html`, que é a fonte da verda
 - **Etiquetas** de urgência, importância e extra sempre visíveis, com cor por nível (no painel Conhecimento extra, o próprio painel diz que a tarefa é extra, e a etiqueta não se repete). Valores herdados aparecem marcados, com a origem.
 - **Notas** aparecem no cartão de cada tarefa, quando preenchidas (decidido pelo usuário em 2026-12-19): inteiras na Próxima tarefa e no cartão em andamento, cortadas numa linha nas listas. Na tabela da visão Tarefas, ficam no editor.
 - **Editar e Excluir** ficam no menu ⋯ de cada tarefa.
-- **Formulário** de criar e editar, numa janela no centro (`docs/superpowers/mocks/formulario.html`): título, urgência e importância em destaque, pré-requisitos num campo de busca com as escolhidas em etiquetas, notas, Conhecimento extra, e os campos opcionais restantes em "Mais detalhes".
+- **Artigo:** tarefa com artigo mostra "Abrir artigo" na Próxima tarefa e um ícone ao lado do título nas outras; um clique abre o link no navegador ou o arquivo no programa padrão. Avisos: `docs/superpowers/mocks/artigo.html`. Regras: `docs/superpowers/specs/2026-12-23-artigo-da-tarefa-design.md`.
+- **Formulário** de criar e editar, numa janela no centro (`docs/superpowers/mocks/formulario.html`): título, urgência e importância em destaque, pré-requisitos num campo de busca com as escolhidas em etiquetas, notas, artigo (caminho ou link, com "Escolher arquivo…"), Conhecimento extra, e os campos opcionais restantes em "Mais detalhes".
 - Como cada parte se parece: os mocks. Como se comporta (baralho, botões que aparecem ao passar o mouse, "Mais detalhes"): seção 4 do design novo.
 
 ### Visão "Tarefas"

@@ -23,11 +23,15 @@ export function ConfirmDelete({ ranked, dependents, onCancel, onConfirm }: Confi
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Excluir “{ranked.task.title}”?</AlertDialogTitle>
-          <AlertDialogDescription>Isso não pode ser desfeito.</AlertDialogDescription>
+          <AlertDialogDescription asChild>
+            <div className="flex flex-col gap-1.5">
+              <p>Isso não pode ser desfeito.</p>
+              {dependents.length > 0 && (
+                <p className="text-foreground">Ela deixa de ser pré-requisito de: {dependents.map((d) => d.task.title).join(", ")}.</p>
+              )}
+            </div>
+          </AlertDialogDescription>
         </AlertDialogHeader>
-        {dependents.length > 0 && (
-          <p>Ela deixa de ser pré-requisito de: {dependents.map((d) => d.task.title).join(", ")}.</p>
-        )}
         <AlertDialogFooter>
           <AlertDialogCancel>Cancelar</AlertDialogCancel>
           <AlertDialogAction

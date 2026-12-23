@@ -175,8 +175,8 @@
 - [x] **Step 3: Implementar** `.adlg`: largura 440 px, `rounded-[14px] border bg-card`, título Fraunces 20 px semibold, parágrafo apagado, a frase "Antes, o app guarda…" na cor do texto, rodapé à direita.
 - [x] **Step 4:** `npm run check` → exit 0.
 - [x] **Step 5: App real** contra os diálogos de `tarefas.png`, dois temas. (Excluir conferido no app real; Importar só abre depois do diálogo nativo de arquivo, que o CDP não alcança: conferido pelos testes.)
-- [ ] **Step 6:** Revisor frio. Corrigir.
-- [ ] **Step 7:** Commit `feat(ui): diálogos de confirmação como no mock (V5)`.
+- [x] **Step 6:** Revisor frio. Corrigir.
+- [x] **Step 7:** Commit `feat(ui): diálogos de confirmação como no mock (V5)`.
 
 ### Task 8: Fechamento da V5
 

@@ -26,12 +26,16 @@ export function ConfirmImport({ summary, currentCount, importing, locked, onCanc
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Importar backup?</AlertDialogTitle>
-          <AlertDialogDescription>
-            Backup de {formatDateTime(summary.exportedAt)}, com {countTasks(summary.taskCount)}.{" "}
-            {currentCount === 0 ? "Agora não há nenhuma tarefa cadastrada." : `Ele substitui todos os dados atuais (${countTasks(currentCount)}).`}
+          <AlertDialogDescription asChild>
+            <div className="flex flex-col gap-1.5">
+              <p>
+                Backup de {formatDateTime(summary.exportedAt)}, com {countTasks(summary.taskCount)}.{" "}
+                {currentCount === 0 ? "Agora não há nenhuma tarefa cadastrada." : `Ele substitui todos os dados atuais (${countTasks(currentCount)}).`}
+              </p>
+              <p className="text-foreground">Antes, o app guarda uma cópia dos dados atuais na pasta de dados.</p>
+            </div>
           </AlertDialogDescription>
         </AlertDialogHeader>
-        <p>Antes, o app guarda uma cópia dos dados atuais na pasta de dados.</p>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={locked}>Cancelar</AlertDialogCancel>
           <AlertDialogAction

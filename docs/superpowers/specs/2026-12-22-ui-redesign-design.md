@@ -114,24 +114,14 @@ Referência: `docs/superpowers/mocks/recomendacao.html` (aprovado em 2026-12-23)
 
 ### 4.5 Formulário de criar e editar (janela no centro)
 
-```
-Nova tarefa
-Título *
-Urgência *                 Importância *
-Pré-requisitos   (opcional)
-Notas            (opcional)
-☐ Conhecimento extra
-▸ Mais detalhes · 8 páginas, prazo sex
-    Dificuldade        Páginas
-    Tempo estimado     Prazo
-                                  [Cancelar] [Criar tarefa]
-```
+Referência: `docs/superpowers/mocks/formulario.html` (aprovado em 2026-12-23): ao abrir, preenchido com "Mais detalhes" aberto, e editando com a seção fechada. Ele fixa os textos, os exemplos dentro dos campos e o layout; o que segue é o que o mock não mostra ou o que mudou em relação ao app de 2026-12-22.
 
-- Abre como janela modal no centro, por cima da tela escurecida.
-- **Ordem fixa dos campos:** Título, Urgência e Importância (lado a lado), Pré-requisitos, Notas, Conhecimento extra (sempre visível) e "Mais detalhes".
+- Abre como janela modal no centro, por cima da tela escurecida. Título da janela: "Nova tarefa" ao criar e "Editar tarefa" ao editar, sem subtítulo. Botão final: "Criar tarefa" ao criar e "Salvar" ao editar.
+- **Ordem fixa dos campos:** Título, Urgência e Importância (lado a lado), Pré-requisitos, Notas, Conhecimento extra (sempre visível, com a dica "fora da fila principal") e "Mais detalhes".
 - **Obrigatórios** (título, urgência, importância) levam `*`. Pré-requisitos e notas levam "opcional".
-- **Urgência, importância e dificuldade** viram uma fileira de botões segmentados. Os níveis vêm de `api/types.ts`: urgência 1, 3 e 5 (com o significado de cada nível), importância de 1 a 5, dificuldade de 1 a 3.
-- **"Mais detalhes"** usa uma seta (▸ fechado, ▾ aberto) e começa sempre fechado, também ao editar. Quando há campos preenchidos lá dentro, o título resume o que tem (por exemplo "· 8 páginas, prazo sex"). Aberto, ele mostra os quatro campos em 2×2 sobre um fundo levemente diferente.
+- **Urgência, importância e dificuldade** são fileiras de botões segmentados que mostram **só o número**. Os níveis vêm de `api/types.ts`: urgência 1, 3 e 5, importância de 1 a 5, dificuldade de 1 a 3, sem segmento "—". O significado de cada nível continua no nome acessível do botão. O botão escolhido fica preenchido na cor do texto (escuro no Papel, claro no Escuro); a lavanda fica só no botão final. Dificuldade é opcional: clicar de novo no nível escolhido o desmarca (escolha do construtor, já que o "—" saiu).
+- **Pré-requisitos** são um campo de busca ("Buscar tarefa…"): as tarefas escolhidas viram etiquetas com ✕ dentro do próprio campo, e digitar mostra as tarefas que combinam logo abaixo. Sai o botão "Adicionar pré-requisito".
+- **"Mais detalhes"** usa uma seta (▸ fechado, ▾ aberto) e começa sempre fechado, também ao editar. Fechado e vazio, o título lista o que tem dentro ("· dificuldade, páginas, tempo, prazo"); com algo preenchido, resume o que foi preenchido ("· dificuldade 3, 30 páginas, prazo sex 25/12"). Aberto, mostra duas linhas sobre um fundo levemente diferente: Dificuldade e Páginas (estreito, para até 4 dígitos, com o número centralizado), depois Tempo estimado e Prazo, meio a meio.
 - **Erro de validação num campo escondido:** a seção abre sozinha para mostrar a mensagem. Escolha do construtor, para nunca esconder um erro.
 
 ### 4.6 Visão Tarefas e diálogos
@@ -231,7 +221,7 @@ Cada V é uma entrega no sentido do `CLAUDE.md`: no fim de cada uma há revisor 
 
 ### V5 — Alinhar aos mocks
 - [x] Mock da barra e da Recomendação aprovado (`docs/superpowers/mocks/recomendacao.html`)
-- [ ] Mock do formulário aprovado
+- [x] Mock do formulário aprovado (`docs/superpowers/mocks/formulario.html`)
 - [ ] Mock da visão Tarefas e dos diálogos aprovado
 - [ ] App ajustado aos mocks e conferido lado a lado nos dois temas
 - [ ] Instalador gerado de novo
@@ -241,7 +231,8 @@ Cada V é uma entrega no sentido do `CLAUDE.md`: no fim de cada uma há revisor 
   - Mocks refeitos com cores e fontes reais e guardados em `docs/superpowers/mocks/` (fontes e licenças OFL junto, para abrir offline).
   - Aprovados em 2026-12-23: Recomendação no layout AB1 com rótulos em caixa-alta e linhas de uma altura; abas como controle segmentado (A); nome "PAPER RANKER" em Inter caixa-alta, "RANKER" em lavanda, com espaço maior entre as palavras (G1).
   - Decididos pelo usuário: urgência no formulário com os níveis 1, 3 e 5 do core, só com o número (sem mudar a regra de ranqueamento); largura do conteúdo mantida em ~1150 px.
-  - **Próximo passo:** mock do formulário a partir de `formulario-v4` do brainstorm, com seta ▸, "Mais detalhes" em 2×2 (Dificuldade e Páginas; Tempo estimado e Prazo) e urgência 1, 3 e 5; depois Tarefas e diálogos; depois o plano da V5.
+  - Formulário aprovado em 2026-12-23 (`docs/superpowers/mocks/formulario.html`): base `formulario-v4` do brainstorm com seta ▸/▾, "Mais detalhes" em 2×2 com Páginas estreito e centralizado, urgência 1, 3 e 5 só com o número, busca de pré-requisitos com etiquetas, exemplos dentro dos campos e a dica "fora da fila principal". Confirmadas pelo usuário três escolhas minhas: botão escolhido na cor do texto, "Mais detalhes" listando os campos quando vazio e resumindo quando preenchido, e "Criar tarefa"/"Salvar". Escolha minha ainda não mostrada: desmarcar a Dificuldade clicando de novo no nível escolhido.
+  - **Próximo passo:** mock da visão Tarefas e dos diálogos; depois o plano da V5.
 - 2026-12-22: **V4 concluída; redesenho fechado** (commits `38101cd`..`a2e332b` na `main`; o redesenho inteiro vai de `d02bcae` até aqui, e a tag `pre-redesign-ui` marca o commit anterior a ele).
   - Evidência:
     - `npm run check` com exit 0: 148 testes Rust e 169 de UI;

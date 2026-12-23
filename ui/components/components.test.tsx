@@ -5,6 +5,7 @@ import { DialogsProvider } from "@/dialogs/DialogsProvider";
 import { allTasks } from "@/api/snapshot";
 import type { Snapshot } from "@/api/types";
 import { mockCommands, type Handlers } from "@/test/ipc";
+import { setPrimaryPointerCoarse } from "@/test/media";
 import { idOf, monday, mondayNextDone, mondayRelatorioStarted } from "@/test/fixtures";
 import { TaskRow } from "@/views/recommendation/TaskRow";
 import { chooseFromTaskMenu, openTaskMenu } from "@/test/menu";
@@ -193,4 +194,14 @@ test("touching elsewhere hides a row revealed by touch", async () => {
   fireEvent.click(button);
   fireEvent.pointerDown(document.body, { pointerType: "touch" });
   expect(row("Assunto Y")).toHaveAttribute("data-revealed", "false");
+});
+
+test("with touch as the main pointer the buttons are always shown and one touch acts", async () => {
+  setPrimaryPointerCoarse(true);
+  const { calls } = await renderBoard(monday, { complete_task: () => monday });
+  expect(row("Assunto Y")).toHaveAttribute("data-layout", "touch");
+  const button = screen.getByRole("button", { name: "Concluir “Assunto Y”" });
+  fireEvent.pointerDown(button, { pointerType: "touch" });
+  fireEvent.click(button);
+  await vi.waitFor(() => expect(calls).toContainEqual({ cmd: "complete_task", args: { id: idOf(monday, "Assunto Y") } }));
 });

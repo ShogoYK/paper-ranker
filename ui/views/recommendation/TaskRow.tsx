@@ -11,7 +11,7 @@ export function rowNote(ranked: RankedTask, labelOf: (id: TaskId) => string): st
 }
 
 const REVEALED = "group-data-[revealed=true]:opacity-100 group-has-[[data-state=open]]:opacity-100";
-const CONCEALED = "fine-only:group-data-[revealed=true]:invisible fine-only:group-has-[[data-state=open]]:invisible";
+const CONCEALED = "group-data-[layout=overlay]:group-data-[revealed=true]:invisible group-data-[layout=overlay]:group-has-[[data-state=open]]:invisible";
 
 export function TaskRow({ ranked, position, showExtraBadge = true }: { ranked: RankedTask; position?: number; showExtraBadge?: boolean }) {
   const { snapshot } = useLibrary();
@@ -46,7 +46,7 @@ export function TaskRow({ ranked, position, showExtraBadge = true }: { ranked: R
       </div>
       <div
         {...actionsProps}
-        className={`absolute inset-y-0 right-1 flex items-center rounded-r-lg bg-muted pl-2 opacity-0 coarse:static coarse:bg-transparent coarse:pl-0 coarse:opacity-100 ${REVEALED}`}
+        className={`absolute inset-y-0 right-1 flex items-center rounded-r-lg bg-muted pl-2 opacity-0 group-data-[layout=touch]:static group-data-[layout=touch]:bg-transparent group-data-[layout=touch]:pl-0 group-data-[layout=touch]:opacity-100 ${REVEALED}`}
       >
         <TaskActions ranked={ranked} layout="row" />
       </div>

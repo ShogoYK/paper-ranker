@@ -1,10 +1,21 @@
-import { useEffect, useRef, useState, type FocusEvent, type MouseEvent, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type FocusEvent, type MouseEvent, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
+
+export const COARSE_POINTER_QUERY = "(pointer: coarse)";
+
+function subscribeToPointer(onChange: () => void) {
+  const media = window.matchMedia(COARSE_POINTER_QUERY);
+  media.addEventListener("change", onChange);
+  return () => media.removeEventListener("change", onChange);
+}
+
+const primaryPointerIsCoarse = () => window.matchMedia(COARSE_POINTER_QUERY).matches;
 
 export interface RowReveal<T extends HTMLElement> {
   revealed: boolean;
   rowProps: {
     ref: RefObject<T | null>;
     "data-revealed": boolean;
+    "data-layout": "overlay" | "touch";
     onPointerEnter(event: ReactPointerEvent): void;
     onPointerLeave(event: ReactPointerEvent): void;
     onFocus(): void;
@@ -26,6 +37,7 @@ export function useRowReveal<T extends HTMLElement>(): RowReveal<T> {
   const [tapped, setTapped] = useState(false);
   const swallowNextClick = useRef(false);
   const lastPointer = useRef<string | null>(null);
+  const coarse = useSyncExternalStore(subscribeToPointer, primaryPointerIsCoarse);
   const revealed = pointerInside || focusInside || tapped;
 
   useEffect(() => {
@@ -42,6 +54,7 @@ export function useRowReveal<T extends HTMLElement>(): RowReveal<T> {
     rowProps: {
       ref: row,
       "data-revealed": revealed,
+      "data-layout": coarse ? "touch" : "overlay",
       onPointerEnter: (event) => event.pointerType !== "touch" && setPointerInside(true),
       onPointerLeave: (event) => event.pointerType !== "touch" && setPointerInside(false),
       onFocus: () => setFocusInside(true),
@@ -58,7 +71,7 @@ export function useRowReveal<T extends HTMLElement>(): RowReveal<T> {
     actionsProps: {
       "data-row-actions": true,
       onPointerDownCapture: (event) => {
-        swallowNextClick.current = event.pointerType === "touch" && !revealed;
+        swallowNextClick.current = event.pointerType === "touch" && !coarse && !revealed;
         if (swallowNextClick.current) event.stopPropagation();
       },
       onClickCapture: (event) => {

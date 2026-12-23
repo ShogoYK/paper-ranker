@@ -1,3 +1,4 @@
+mod article;
 mod backup;
 mod estimate;
 mod graph;
@@ -11,6 +12,7 @@ mod task;
 #[cfg(feature = "testing")]
 pub mod testing;
 
+pub use article::{classify_article, normalize_article, Article, ArticleError, ARTICLE_EXTENSIONS};
 pub use backup::{Backup, BackupError, BackupSummary, BACKUP_VERSION};
 pub use estimate::{estimated_minutes, page_estimate};
 pub use graph::{validate_prerequisites, GraphError};

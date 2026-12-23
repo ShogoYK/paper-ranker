@@ -5,6 +5,8 @@ use chrono::{DateTime, NaiveDate, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use crate::article::{normalize_article, ArticleError};
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct TaskId(pub Uuid);
@@ -147,6 +149,7 @@ pub struct TaskDraft {
     pub deadline: Option<NaiveDate>,
     pub prerequisites: BTreeSet<TaskId>,
     pub notes: String,
+    pub article: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -163,6 +166,7 @@ pub struct Task {
     pub deadline: Option<NaiveDate>,
     pub prerequisites: BTreeSet<TaskId>,
     pub notes: String,
+    pub article: Option<String>,
     pub status: Status,
     pub created_at: DateTime<Utc>,
     pub completed_at: Option<DateTime<Utc>>,
@@ -179,6 +183,7 @@ struct ValidFields {
     deadline: Option<NaiveDate>,
     prerequisites: BTreeSet<TaskId>,
     notes: String,
+    article: Option<String>,
 }
 
 impl TryFrom<TaskDraft> for ValidFields {
@@ -203,6 +208,7 @@ impl TryFrom<TaskDraft> for ValidFields {
             deadline: draft.deadline,
             prerequisites: draft.prerequisites,
             notes: draft.notes,
+            article: normalized_article(draft.article)?,
         })
     }
 }
@@ -212,6 +218,11 @@ fn positive(value: Option<u32>, zero: ValidationError) -> Result<Option<u32>, Va
         Some(0) => Err(zero),
         other => Ok(other),
     }
+}
+
+fn normalized_article(raw: Option<String>) -> Result<Option<String>, ValidationError> {
+    let article = raw.as_deref().map(normalize_article).transpose().map_err(ValidationError::InvalidArticle)?;
+    Ok(article.flatten())
 }
 
 impl Task {
@@ -229,6 +240,7 @@ impl Task {
             deadline: fields.deadline,
             prerequisites: fields.prerequisites,
             notes: fields.notes,
+            article: fields.article,
             status: Status::Pending,
             created_at: now,
             completed_at: None,
@@ -247,6 +259,7 @@ impl Task {
         self.deadline = fields.deadline;
         self.prerequisites = fields.prerequisites;
         self.notes = fields.notes;
+        self.article = fields.article;
         Ok(())
     }
 
@@ -254,20 +267,23 @@ impl Task {
         if (self.status == Status::Done) != self.completed_at.is_some() {
             return Err(ValidationError::CompletionMismatch);
         }
-        let draft = TaskDraft {
-            title: self.title.clone(),
-            urgency: self.urgency.value(),
-            importance: self.importance.value(),
-            tags: self.tags.clone(),
-            pages: self.pages,
-            difficulty: self.difficulty.map(Difficulty::value),
-            minutes: self.minutes,
-            deadline: self.deadline,
-            prerequisites: self.prerequisites.clone(),
-            notes: self.notes.clone(),
-        };
         let mut task = self;
+        let stored_article = task.article.take();
+        let draft = TaskDraft {
+            title: task.title.clone(),
+            urgency: task.urgency.value(),
+            importance: task.importance.value(),
+            tags: task.tags.clone(),
+            pages: task.pages,
+            difficulty: task.difficulty.map(Difficulty::value),
+            minutes: task.minutes,
+            deadline: task.deadline,
+            prerequisites: task.prerequisites.clone(),
+            notes: task.notes.clone(),
+            article: None,
+        };
         task.update(draft)?;
+        task.article = stored_article;
         Ok(task)
     }
 
@@ -290,6 +306,7 @@ pub enum ValidationError {
     ZeroMinutes,
     UnknownTag(TagId),
     CompletionMismatch,
+    InvalidArticle(ArticleError),
 }
 
 impl fmt::Display for ValidationError {
@@ -303,6 +320,7 @@ impl fmt::Display for ValidationError {
             Self::ZeroMinutes => write!(f, "O tempo estimado deve ser maior que zero."),
             Self::UnknownTag(_) => write!(f, "Uma das etiquetas escolhidas não existe."),
             Self::CompletionMismatch => write!(f, "A data de conclusão não combina com o status da tarefa."),
+            Self::InvalidArticle(error) => error.fmt(f),
         }
     }
 }

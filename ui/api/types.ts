@@ -21,6 +21,7 @@ export interface Task {
   deadline: string | null;
   prerequisites: TaskId[];
   notes: string;
+  article: string | null;
   status: Status;
   createdAt: string;
   completedAt: string | null;

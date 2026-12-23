@@ -123,6 +123,7 @@ impl RawTask {
             deadline: self.deadline.as_deref().map(date).transpose()?,
             prerequisites: Default::default(),
             notes: self.notes,
+            article: None,
             status: status(&self.status)?,
             created_at: timestamp(&self.created_at)?,
             completed_at: self.completed_at.as_deref().map(timestamp).transpose()?,

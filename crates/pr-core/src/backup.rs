@@ -8,7 +8,7 @@ use serde_json::Value;
 use crate::graph::{validate_prerequisites, GraphError};
 use crate::task::{Task, ValidationError};
 
-pub const BACKUP_VERSION: u32 = 1;
+pub const BACKUP_VERSION: u32 = 2;
 const BACKUP_APP: &str = "paper-ranker";
 const BYTE_ORDER_MARK: char = '\u{feff}';
 

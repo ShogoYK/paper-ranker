@@ -8,6 +8,14 @@ fn sample() -> Backup {
     Backup { exported_at: at(60), tasks: every_field() }
 }
 
+fn sample_with_articles() -> Backup {
+    let mut backup = sample();
+    for (title, article) in [("Artigo 1", r"C:\Artigos\Artigo 1.pdf"), ("Curiosidade Foucault", "https://example.org/foucault")] {
+        backup.tasks.iter_mut().find(|t| t.title == title).unwrap().article = Some(article.to_string());
+    }
+    backup
+}
+
 fn sample_json() -> Value {
     serde_json::from_str(&sample().to_json()).unwrap()
 }
@@ -22,8 +30,8 @@ fn with_task_field(position: usize, field: &str, value: Value) -> Value {
     backup
 }
 
-fn fixture_path() -> PathBuf {
-    PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/backup-v1.json"))
+fn fixture_path(version: u32) -> PathBuf {
+    PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures")).join(format!("backup-v{version}.json"))
 }
 
 #[test]
@@ -41,29 +49,35 @@ fn every_field_covers_each_status_and_optional_field() {
 
 #[test]
 fn round_trip_keeps_every_field() {
-    let backup = sample();
+    let backup = sample_with_articles();
     assert_eq!(Backup::parse(&backup.to_json()).unwrap(), backup);
 }
 
 #[test]
-fn format_1_fixture_matches_export() {
-    let path = fixture_path();
-    let actual = sample().to_json() + "\n";
+fn format_2_fixture_matches_export() {
+    let path = fixture_path(2);
+    let actual = sample_with_articles().to_json() + "\n";
     let stored = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{} não pôde ser lido ({e})", path.display()));
     assert_eq!(actual.replace("\r\n", "\n"), stored.replace("\r\n", "\n"));
 }
 
 #[test]
 fn format_1_fixture_still_parses() {
-    let parsed = Backup::parse(&std::fs::read_to_string(fixture_path()).unwrap()).unwrap();
+    let parsed = Backup::parse(&std::fs::read_to_string(fixture_path(1)).unwrap()).unwrap();
     assert_eq!(parsed, sample());
+}
+
+#[test]
+fn format_2_fixture_parses_with_articles() {
+    let parsed = Backup::parse(&std::fs::read_to_string(fixture_path(2)).unwrap()).unwrap();
+    assert_eq!(parsed, sample_with_articles());
 }
 
 #[test]
 fn envelope_names_app_and_version() {
     let value = sample_json();
     assert_eq!(value["app"], json!("paper-ranker"));
-    assert_eq!(value["version"], json!(1));
+    assert_eq!(value["version"], json!(2));
     assert!(value["exportedAt"].is_string());
     assert_eq!(value["tasks"].as_array().unwrap().len(), 8);
     assert_eq!(value["tasks"][0]["urgency"], json!(1));
@@ -90,8 +104,8 @@ fn refuses_what_is_not_a_backup() {
 
 #[test]
 fn refuses_newer_version_even_with_unknown_shape() {
-    let newer = json!({ "app": "paper-ranker", "version": 2, "coisas": [] });
-    assert_eq!(parse_value(&newer), Err(BackupError::NewerVersion { found: 2 }));
+    let newer = json!({ "app": "paper-ranker", "version": 3, "coisas": [] });
+    assert_eq!(parse_value(&newer), Err(BackupError::NewerVersion { found: 3 }));
 }
 
 #[test]
@@ -149,8 +163,8 @@ fn messages_are_portuguese() {
     let cases = [
         (BackupError::NotABackup, "Este arquivo não é um backup do Paper Ranker, ou está danificado."),
         (
-            BackupError::NewerVersion { found: 2 },
-            "Este backup foi criado por uma versão mais nova do Paper Ranker (formato 2; esta aceita até 1). Instale a versão mais recente.",
+            BackupError::NewerVersion { found: 3 },
+            "Este backup foi criado por uma versão mais nova do Paper Ranker (formato 3; esta aceita até 2). Instale a versão mais recente.",
         ),
         (BackupError::InvalidTask { number: 3, reason: None }, "A tarefa nº 3 do backup tem dados inválidos."),
         (

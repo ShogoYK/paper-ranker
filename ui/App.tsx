@@ -28,21 +28,21 @@ function ErrorBanner() {
 function Shell() {
   const dialogs = useDialogs();
   return (
-    <div className="mx-auto flex min-h-screen max-w-6xl flex-col gap-4 px-6 py-5">
+    <div className="mx-auto flex min-h-screen max-w-[1150px] flex-col gap-4 px-6 pt-5 pb-7">
       <Tabs defaultValue="recommendation" className="gap-4">
-        <header className="flex items-center justify-between gap-6 border-b pb-3">
-          <div className="flex items-center gap-8">
-            <h1 className="font-title text-2xl font-semibold tracking-tight text-brand">Paper Ranker</h1>
-            <TabsList variant="line">
+        <header className="flex items-center gap-7 border-b border-muted pb-3">
+          <h1 className="text-[13.5px] font-bold tracking-[0.22em] whitespace-nowrap uppercase [word-spacing:0.45em]">
+            Paper <span className="text-brand">Ranker</span>
+          </h1>
+          <div className="flex-1">
+            <TabsList variant="segmented">
               <TabsTrigger value="recommendation">Recomendação</TabsTrigger>
               <TabsTrigger value="tasks">Tarefas</TabsTrigger>
             </TabsList>
           </div>
-          <div className="flex items-center gap-2">
-            <ThemeToggle />
-            <BackupMenu />
-            <Button onClick={dialogs.create}>+ Nova tarefa</Button>
-          </div>
+          <ThemeToggle />
+          <BackupMenu />
+          <Button onClick={dialogs.create}>+ Nova tarefa</Button>
         </header>
         <ErrorBanner />
         <TabsContent value="recommendation">

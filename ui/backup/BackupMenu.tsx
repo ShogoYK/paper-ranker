@@ -67,7 +67,7 @@ export function BackupMenu() {
       )}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" aria-label="Mais opções" title="Mais opções">
+          <Button variant="ghost" size="icon" className="size-[34px] text-muted-foreground" aria-label="Mais opções" title="Mais opções">
             <Ellipsis aria-hidden />
           </Button>
         </DropdownMenuTrigger>

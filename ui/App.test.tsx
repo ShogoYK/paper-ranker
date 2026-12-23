@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { renderApp } from "@/test/renderApp";
 import { monday } from "@/test/fixtures";
 import { EMPTY_SNAPSHOT } from "@/api/types";
@@ -13,6 +13,23 @@ test("shows Recomendação and Tarefas tabs once the snapshot loads", async () =
   expect(await screen.findByRole("tab", { name: "Recomendação" })).toHaveAttribute("aria-selected", "true");
   expect(screen.getByRole("tab", { name: "Tarefas" })).toHaveAttribute("aria-selected", "false");
   expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Paper Ranker");
+});
+
+test("the wordmark sets RANKER apart from PAPER, in the accent color", async () => {
+  renderApp({ snapshot: monday });
+  const wordmark = await screen.findByRole("heading", { level: 1, name: "Paper Ranker" });
+  const ranker = within(wordmark).getByText("Ranker");
+  expect(ranker).not.toBe(wordmark);
+  expect(ranker).toHaveClass("text-brand");
+  expect(wordmark).toHaveClass("uppercase");
+  expect(wordmark).not.toHaveClass("font-title");
+});
+
+test("the tabs are a segmented control, not an underlined line", async () => {
+  renderApp({ snapshot: monday });
+  const tablist = await screen.findByRole("tablist");
+  expect(tablist).toHaveAttribute("data-variant", "segmented");
+  for (const tab of within(tablist).getAllByRole("tab")) expect(tab.className).not.toMatch(/text-brand|after:/);
 });
 
 test("a failed first load explains and retries", async () => {

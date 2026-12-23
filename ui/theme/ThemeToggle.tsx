@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Moon, Sun } from "lucide-react";
+import { Contrast } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { appliedTheme, applyTheme, DARK_QUERY, storedTheme, systemTheme, THEME_KEY, type Theme } from "@/theme/theme";
 
@@ -29,8 +29,8 @@ export function ThemeToggle() {
 
   const label = theme === "dark" ? "Usar tema claro" : "Usar tema escuro";
   return (
-    <Button variant="ghost" size="icon" aria-label={label} title={label} onClick={toggle}>
-      {theme === "dark" ? <Sun aria-hidden /> : <Moon aria-hidden />}
+    <Button variant="ghost" size="icon" className="size-[34px] text-muted-foreground" aria-label={label} title={label} onClick={toggle}>
+      <Contrast aria-hidden />
     </Button>
   );
 }

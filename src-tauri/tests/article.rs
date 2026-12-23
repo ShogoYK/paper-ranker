@@ -121,8 +121,10 @@ fn open_article_sends_an_existing_file_to_the_system() {
     let (app, desktop) = recorded();
     let file = article_file(&app, "artigo 1.PDF");
     let id = create_with_article(&app, "Artigo 1", json!(file));
-    invoke(&app, "open_article", json!({ "id": id })).unwrap();
+    let before = snapshot(&app);
+    assert_eq!(invoke(&app, "open_article", json!({ "id": id })).unwrap(), Value::Null);
     assert_eq!(desktop.calls(), [DesktopCall::OpenPath(file)]);
+    assert_eq!(snapshot(&app), before);
 }
 
 #[test]

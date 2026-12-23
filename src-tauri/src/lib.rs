@@ -42,7 +42,7 @@ pub fn run() {
     let builder = Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| focus_running_window(app)))
         .plugin(tauri_plugin_dialog::init())
-        .plugin(tauri_plugin_opener::init());
+        .plugin(tauri_plugin_opener::Builder::new().open_js_links_on_click(false).build());
     with_commands(builder)
         .setup(|app| {
             let backend = match app.path().app_local_data_dir() {

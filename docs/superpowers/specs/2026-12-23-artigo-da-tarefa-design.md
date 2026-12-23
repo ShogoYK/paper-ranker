@@ -57,7 +57,7 @@ Tudo isto mora em `crates/pr-core`, num lugar só.
 
 ## 7. Dados
 
-- **Banco:** migração 2 adiciona a coluna do artigo (texto, nula = sem artigo). A leitura revalida pelo core, como as outras faixas.
+- **Banco:** migração 2 adiciona a coluna do artigo (texto, nula = sem artigo). A leitura não aplica a regra do artigo (seção 5, "Onde a regra é aplicada"); as outras faixas continuam revalidadas.
 - **Antes da migração 2,** a cópia `paper-ranker.db.v{n}.bak` antes de migrar, com teste (regra em `.agents/persistence.md`; tira a pendência da seção 13 do spec). Ela nunca sobrescreve uma cópia que já existe: se o nome já estiver ocupado (uma tentativa anterior interrompida), a nova leva data e hora no nome, no padrão de `danificado-AAAAMMDD-HHMMSS-mmm`. Se a cópia falhar, o banco não é migrado e a mensagem em pt-BR diz o motivo. Banco novo (versão 0, sem dados) não ganha cópia.
 - **Fixture:** `crates/pr-store/tests/fixtures/v2.db` e o teste dela; `v1.db` continua abrindo, com as tarefas sem artigo.
 - **Backup JSON:** `BACKUP_VERSION` sobe para 2, com `backup-v2.json` e o teste dele. Arquivos v1 continuam importando (sem artigo). Subir a versão faz um app antigo recusar o arquivo novo com a mensagem de "versão mais nova", em vez de importar e perder o campo em silêncio.

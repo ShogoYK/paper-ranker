@@ -30,6 +30,7 @@ fn every_field_round_trips() {
             deadline: NaiveDate::from_ymd_opt(2026, 12, 25),
             prerequisites: [done.id].into(),
             notes: "Ler cap. 2 — com acentuação".to_string(),
+            article: Some(r"C:\Usuários\Ana\Artigos\vigiar e punir.pdf".to_string()),
             ..draft("Foucault", 5, 4)
         },
         1,
@@ -37,6 +38,29 @@ fn every_field_round_trips() {
     full.start().unwrap();
     upsert(&mut store, vec![full.clone(), done.clone()]);
     assert_eq!(store.load().unwrap(), vec![done, full]);
+}
+
+#[test]
+fn updating_a_task_replaces_and_clears_its_article() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut store = SqliteStore::open(&db_path(&dir)).unwrap();
+    let mut task = make(TaskDraft { article: Some("https://exemplo.org/a".to_string()), ..draft("T", 1, 1) }, 0);
+    upsert(&mut store, vec![task.clone()]);
+    for article in [Some("/home/ana/b.pdf".to_string()), None] {
+        task.article = article;
+        upsert(&mut store, vec![task.clone()]);
+        assert_eq!(store.load().unwrap(), vec![task.clone()]);
+    }
+}
+
+#[test]
+fn a_stored_article_outside_the_rule_is_read_as_it_is() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut store = SqliteStore::open(&db_path(&dir)).unwrap();
+    let task = make(draft("T", 1, 1), 0);
+    upsert(&mut store, vec![task]);
+    Connection::open(db_path(&dir)).unwrap().execute(r"UPDATE tasks SET article = 'C:\virus.exe'", []).unwrap();
+    assert_eq!(store.load().unwrap()[0].article.as_deref(), Some(r"C:\virus.exe"));
 }
 
 #[test]
@@ -157,7 +181,12 @@ fn v1_database_from_a_real_install_loads_exactly() {
     let dir = tempfile::tempdir().unwrap();
     std::fs::copy("tests/fixtures/v1.db", db_path(&dir)).unwrap();
     let store = SqliteStore::open(&db_path(&dir)).unwrap();
-    assert_eq!(store.schema_version().unwrap(), pr_store::SCHEMA_VERSION);
+    assert_eq!(store.schema_version().unwrap(), 2);
+    let copy = Connection::open(dir.path().join("paper-ranker.db.v1.bak")).unwrap();
+    let copied: (u32, i64) = copy
+        .query_row("SELECT user_version, (SELECT COUNT(*) FROM tasks) FROM pragma_user_version", [], |r| Ok((r.get(0)?, r.get(1)?)))
+        .unwrap();
+    assert_eq!(copied, (1, 3));
     let id = |n| TaskId(uuid::Uuid::from_u128(n));
     let fixed = |title: &str, draft: TaskDraft, n, minute| Task::create(TaskDraft { title: title.into(), ..draft }, id(n), at(minute)).unwrap();
     let mut base = fixed("Base", TaskDraft { tags: [TagId::EXTRA].into(), pages: Some(10), difficulty: Some(1), ..draft("", 1, 2) }, 101, 0);
@@ -171,6 +200,38 @@ fn v1_database_from_a_real_install_loads_exactly() {
     artigo.start().unwrap();
     let assunto = fixed("Assunto", TaskDraft { minutes: Some(45), ..draft("", 3, 5) }, 103, 2);
     assert_eq!(store.load().unwrap(), vec![base, artigo, assunto]);
+}
+
+#[test]
+fn v2_database_loads_exactly() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::copy("tests/fixtures/v2.db", db_path(&dir)).unwrap();
+    let store = SqliteStore::open(&db_path(&dir)).unwrap();
+    assert_eq!(store.schema_version().unwrap(), pr_store::SCHEMA_VERSION);
+    let id = |n| TaskId(uuid::Uuid::from_u128(n));
+    let fixed = |title: &str, draft: TaskDraft, n, minute| Task::create(TaskDraft { title: title.into(), ..draft }, id(n), at(minute)).unwrap();
+    let mut base = fixed(
+        "Com link",
+        TaskDraft { tags: [TagId::EXTRA].into(), pages: Some(10), difficulty: Some(1), article: Some("https://exemplo.org/artigo?id=1".into()), ..draft("", 1, 2) },
+        201,
+        0,
+    );
+    base.complete(at(10)).unwrap();
+    let mut file = fixed(
+        "Com arquivo",
+        TaskDraft {
+            prerequisites: [id(201)].into(),
+            deadline: NaiveDate::from_ymd_opt(2026, 12, 25),
+            notes: "Notas do artigo".into(),
+            article: Some(r"C:\Usuários\Ana\Artigos\leitura crítica.pdf".into()),
+            ..draft("", 5, 4)
+        },
+        202,
+        1,
+    );
+    file.start().unwrap();
+    let none = fixed("Sem artigo", TaskDraft { minutes: Some(45), ..draft("", 3, 5) }, 203, 2);
+    assert_eq!(store.load().unwrap(), vec![base, file, none]);
 }
 
 #[test]

@@ -24,18 +24,27 @@ fn create(app: &App, draft: Value) -> Value {
         .clone()
 }
 
+const LIVRO: &str = r"C:\Usuários\Ana\Livros\livro y.epub";
+
+fn articles(path: &Path) -> Vec<(String, String)> {
+    let backup = Backup::parse(&std::fs::read_to_string(path).unwrap()).unwrap();
+    let mut articles: Vec<_> = backup.tasks.into_iter().filter_map(|t| t.article.map(|article| (t.title, article))).collect();
+    articles.sort();
+    articles
+}
+
 fn populated() -> App {
     let app = app();
     let base = create(&app, json!({ "title": "Base", "urgency": 1, "importance": 3, "pages": 8 }));
     create(
         &app,
-        json!({ "title": "Artigo 1", "urgency": 5, "importance": 4, "pages": 30, "difficulty": 3, "deadline": "2026-12-25", "prerequisites": [base] }),
+        json!({ "title": "Artigo 1", "urgency": 5, "importance": 4, "pages": 30, "difficulty": 3, "deadline": "2026-12-25", "prerequisites": [base], "article": "https://exemplo.org/artigo" }),
     );
     create(
         &app,
         json!({ "title": "Curiosidade", "urgency": 1, "importance": 3, "minutes": 90, "notes": "Ler com calma", "tags": ["00000000-0000-0000-0000-000000000001"] }),
     );
-    let livro = create(&app, json!({ "title": "Livro Y", "urgency": 1, "importance": 5 }));
+    let livro = create(&app, json!({ "title": "Livro Y", "urgency": 1, "importance": 5, "article": LIVRO }));
     invoke(&app, "start_task", json!({ "id": livro })).unwrap();
     let antiga = create(&app, json!({ "title": "Leitura antiga", "urgency": 1, "importance": 2 }));
     invoke(&app, "complete_task", json!({ "id": antiga })).unwrap();
@@ -74,6 +83,8 @@ fn export_wipe_import_round_trip_through_ipc() {
     let before = snapshot(&app);
     let path = backup_path(&app);
     export_to(&app, &path);
+    let exported = [("Artigo 1".to_string(), "https://exemplo.org/artigo".to_string()), ("Livro Y".to_string(), LIVRO.to_string())];
+    assert_eq!(articles(&path), exported);
     for id in every_id(&before) {
         invoke(&app, "delete_task", json!({ "id": id })).unwrap();
     }
@@ -82,6 +93,9 @@ fn export_wipe_import_round_trip_through_ipc() {
     assert_eq!(restored, before);
     assert_eq!(titles(&restored["queue"]), ["Base", "Artigo 1"]);
     assert_eq!(snapshot(&app), before);
+    let again = app.data_dir().join("escolhido").join("de-novo.json");
+    export_to(&app, &again);
+    assert_eq!(articles(&again), exported);
 }
 
 #[test]

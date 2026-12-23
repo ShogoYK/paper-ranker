@@ -9,13 +9,13 @@ use crate::error::StoreError;
 
 pub(crate) fn write_task(conn: &Connection, task: &Task) -> Result<(), StoreError> {
     conn.execute(
-        "INSERT INTO tasks (id, title, urgency, importance, pages, difficulty, minutes, deadline, notes, status, created_at, completed_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)
+        "INSERT INTO tasks (id, title, urgency, importance, pages, difficulty, minutes, deadline, notes, status, created_at, completed_at, article)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)
          ON CONFLICT (id) DO UPDATE SET
             title = excluded.title, urgency = excluded.urgency, importance = excluded.importance,
             pages = excluded.pages, difficulty = excluded.difficulty, minutes = excluded.minutes,
             deadline = excluded.deadline, notes = excluded.notes, status = excluded.status,
-            created_at = excluded.created_at, completed_at = excluded.completed_at",
+            created_at = excluded.created_at, completed_at = excluded.completed_at, article = excluded.article",
         params![
             task.id.0.to_string(),
             task.title,
@@ -29,6 +29,7 @@ pub(crate) fn write_task(conn: &Connection, task: &Task) -> Result<(), StoreErro
             status_text(task.status),
             timestamp_text(task.created_at),
             task.completed_at.map(timestamp_text),
+            task.article,
         ],
     )?;
     let id = task.id.0.to_string();
@@ -53,7 +54,7 @@ pub(crate) fn delete_task(conn: &Connection, id: TaskId) -> Result<(), StoreErro
 
 pub(crate) fn read_tasks(conn: &Connection) -> Result<Vec<Task>, StoreError> {
     let mut statement = conn.prepare(
-        "SELECT id, title, urgency, importance, pages, difficulty, minutes, deadline, notes, status, created_at, completed_at
+        "SELECT id, title, urgency, importance, pages, difficulty, minutes, deadline, notes, status, created_at, completed_at, article
          FROM tasks ORDER BY created_at, id",
     )?;
     let raw: Vec<RawTask> = statement.query_map([], RawTask::from_row)?.collect::<Result<_, _>>()?;
@@ -90,6 +91,7 @@ struct RawTask {
     status: String,
     created_at: String,
     completed_at: Option<String>,
+    article: Option<String>,
 }
 
 impl RawTask {
@@ -107,6 +109,7 @@ impl RawTask {
             status: row.get(9)?,
             created_at: row.get(10)?,
             completed_at: row.get(11)?,
+            article: row.get(12)?,
         })
     }
 
@@ -123,7 +126,7 @@ impl RawTask {
             deadline: self.deadline.as_deref().map(date).transpose()?,
             prerequisites: Default::default(),
             notes: self.notes,
-            article: None,
+            article: self.article,
             status: status(&self.status)?,
             created_at: timestamp(&self.created_at)?,
             completed_at: self.completed_at.as_deref().map(timestamp).transpose()?,

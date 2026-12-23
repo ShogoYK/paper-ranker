@@ -65,6 +65,7 @@ fn format_2_fixture_matches_export() {
 fn format_1_fixture_still_parses() {
     let parsed = Backup::parse(&std::fs::read_to_string(fixture_path(1)).unwrap()).unwrap();
     assert_eq!(parsed, sample());
+    assert!(parsed.tasks.iter().all(|t| t.article.is_none()));
 }
 
 #[test]

@@ -182,6 +182,18 @@ fn import_replaces_tasks_that_are_not_in_the_backup() {
 }
 
 #[test]
+fn import_keeps_an_article_outside_the_rule_and_opening_still_refuses_it() {
+    let mut foucault = every_field().into_iter().find(|t| t.title == "Curiosidade Foucault").unwrap();
+    foucault.article = Some(r"C:\virus.exe".to_string());
+    let json = Backup { exported_at: at(60), tasks: vec![foucault] }.to_json();
+    let (mut library, _) = library_with(vec![]);
+    library.import(Backup::parse(&json).unwrap()).unwrap();
+    let tasks = library.export(at(61)).unwrap().tasks;
+    assert_eq!(tasks[0].article.as_deref(), Some(r"C:\virus.exe"));
+    assert_eq!(classify_article(r"C:\virus.exe"), Err(ArticleError::UnsupportedType));
+}
+
+#[test]
 fn import_is_a_single_commit() {
     let (mut lib, store) = library_with(monday());
     lib.import(Backup { exported_at: at(60), tasks: every_field() }).unwrap();

@@ -2,7 +2,7 @@ mod support;
 
 use std::path::{Path, PathBuf};
 
-use pr_core::Backup;
+use pr_core::{classify_article, ArticleError, Backup};
 use serde_json::{json, Value};
 use support::{app, app_in, invoke, titles, App};
 
@@ -96,6 +96,21 @@ fn export_wipe_import_round_trip_through_ipc() {
     let again = app.data_dir().join("escolhido").join("de-novo.json");
     export_to(&app, &again);
     assert_eq!(articles(&again), exported);
+}
+
+#[test]
+fn import_keeps_an_article_outside_the_rule() {
+    let app = populated();
+    let path = backup_path(&app);
+    export_to(&app, &path);
+    let text = std::fs::read_to_string(&path).unwrap().replace("https://exemplo.org/artigo", "C:\\\\virus.exe");
+    std::fs::write(&path, text).unwrap();
+    invoke(&app, "import_backup", json!({ "path": path })).unwrap();
+    let again = app.data_dir().join("escolhido").join("de-novo.json");
+    export_to(&app, &again);
+    let kept = ("Artigo 1".to_string(), r"C:\virus.exe".to_string());
+    assert_eq!(articles(&again)[0], kept);
+    assert_eq!(classify_article(&kept.1), Err(ArticleError::UnsupportedType));
 }
 
 #[test]

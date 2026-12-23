@@ -162,12 +162,12 @@ Fluxo de cada comando que altera dados:
 
 Qualquer erro antes do passo 4 retorna sem chamar `commit`. Em `delete`, o commit leva `deletes: [id]` e, em `upserts`, toda tarefa que tinha `id` nos pré-requisitos, já sem ele. `create` usa `TaskId::new()`.
 
-- [ ] **Step 1: `MemoryStore` de teste** em `tests/support/store.rs`:
+- [x] **Step 1: `MemoryStore` de teste** em `tests/support/store.rs`:
   - guarda um `Vec<Task>`;
   - conta os commits (`pub commits: usize`);
   - `pub fail_next_commit: bool`, que quando ligado faz `commit` devolver um erro de teste sem aplicar nada;
   - o erro é `pub struct MemoryError;`, com `Display` e `Error`.
-- [ ] **Step 2: Testes que falham.** `tests/library.rs`:
+- [x] **Step 2: Testes que falham.** `tests/library.rs`:
 
 ```rust
 #[test]
@@ -229,10 +229,10 @@ fn library_errors_explain_in_portuguese() {
 
 `only_id(&Snapshot) -> TaskId` é um helper do suporte: o ID da única tarefa do retrato. `Library::store(&self) -> &S` também entra na API pública; os testes e o `src-tauri` (para fechar a conexão nos testes) usam esse acesso.
 
-- [ ] **Step 3:** `cargo test -p pr-core --test library` → FAIL de compilação.
-- [ ] **Step 4:** Implementar `store.rs` e `library.rs` e re-exportar `Store`, `Changes`, `Library` e `LibraryError` em `lib.rs`.
-- [ ] **Step 5:** `cargo test -p pr-core` → PASS em tudo, inclusive nos testes da E1.
-- [ ] **Step 6:** `git add -A`.
+- [x] **Step 3:** `cargo test -p pr-core --test library` → FAIL de compilação.
+- [x] **Step 4:** Implementar `store.rs` e `library.rs` e re-exportar `Store`, `Changes`, `Library` e `LibraryError` em `lib.rs`.
+- [x] **Step 5:** `cargo test -p pr-core` → PASS em tudo, inclusive nos testes da E1.
+- [x] **Step 6:** `git add -A`.
 
 ### Task 2: Crate `pr-store` e migrações
 
@@ -280,7 +280,7 @@ Migração 1 (`0001_initial.sql`), tabelas `STRICT`:
 
 `MIGRATIONS: &[&str] = &[include_str!("../migrations/0001_initial.sql")]`.
 
-- [ ] **Step 1: Testes que falham.** `tests/migrations.rs`, todos sobre um `tempfile::tempdir()`:
+- [x] **Step 1: Testes que falham.** `tests/migrations.rs`, todos sobre um `tempfile::tempdir()`:
 
 ```rust
 #[test]
@@ -316,10 +316,10 @@ fn system_extra_tag_exists_with_the_fixed_id() {
 
 `rusqlite` e `pr-core` entram como dev-dependencies do teste nesta tarefa, se o código de `src/` ainda não os usar.
 
-- [ ] **Step 2:** `cargo test -p pr-store --test migrations` → FAIL de compilação.
-- [ ] **Step 3:** Implementar `Cargo.toml`, a migração, `migrate.rs` e `SqliteStore::open/schema_version`.
-- [ ] **Step 4:** `cargo test -p pr-store --test migrations` → PASS. `cargo clippy -p pr-store --all-targets -- -D warnings` → sem avisos.
-- [ ] **Step 5:** `git add -A`.
+- [x] **Step 2:** `cargo test -p pr-store --test migrations` → FAIL de compilação.
+- [x] **Step 3:** Implementar `Cargo.toml`, a migração, `migrate.rs` e `SqliteStore::open/schema_version`.
+- [x] **Step 4:** `cargo test -p pr-store --test migrations` → PASS. `cargo clippy -p pr-store --all-targets -- -D warnings` → sem avisos.
+- [x] **Step 5:** `git add -A`.
 
 ### Task 3: `SqliteStore` implementa `Store`
 
@@ -338,7 +338,7 @@ fn system_extra_tag_exists_with_the_fixed_id() {
     4. Faz o `commit`. Qualquer erro desfaz tudo.
   - **`rows.rs`** concentra a conversão. Valores fora do domínio na leitura viram `StoreError::InvalidData`, via `Urgency::try_from` etc. Datas são gravadas com `to_rfc3339_opts(SecondsFormat::Nanos, true)`.
 
-- [ ] **Step 1: Testes que falham.** `tests/store.rs`:
+- [x] **Step 1: Testes que falham.** `tests/store.rs`:
 
 ```rust
 #[test]
@@ -390,10 +390,10 @@ fn library_over_sqlite_runs_the_monday_scenario() {
 
 Os testes usam um `tests/support/mod.rs` próprio do `pr-store`, com `draft`, `at` e `make` iguais aos do `pr-core`. A duplicação é aceita: são helpers de teste de crates diferentes, e o `pr-core` não exporta código de teste.
 
-- [ ] **Step 2:** `cargo test -p pr-store --test store` → FAIL de compilação (`Store` não implementado).
-- [ ] **Step 3:** Implementar `rows.rs` e `impl Store for SqliteStore`.
-- [ ] **Step 4:** `cargo test -p pr-store` → PASS. Clippy sem avisos.
-- [ ] **Step 5:** `git add -A`.
+- [x] **Step 2:** `cargo test -p pr-store --test store` → FAIL de compilação (`Store` não implementado).
+- [x] **Step 3:** Implementar `rows.rs` e `impl Store for SqliteStore`.
+- [x] **Step 4:** `cargo test -p pr-store` → PASS. Clippy sem avisos.
+- [x] **Step 5:** `git add -A`.
 
 ### Task 4: Comandos Tauri
 
@@ -425,7 +425,7 @@ Os testes usam um `tests/support/mod.rs` próprio do `pr-store`, com `draft`, `a
 
     Os argumentos chegam do JS em camelCase (`{ id, draft: { title, urgency, … } }`).
 
-- [ ] **Step 1: Testes que falham.** `src-tauri/tests/backend.rs`:
+- [x] **Step 1: Testes que falham.** `src-tauri/tests/backend.rs`:
 
 ```rust
 #[test]
@@ -464,15 +464,15 @@ fn snapshot_json_matches_the_ui_contract() {
 }
 ```
 
-- [ ] **Step 2:** `cargo test -p paper-ranker --test backend` → FAIL de compilação.
-- [ ] **Step 3:** Implementar `backend.rs`, `commands.rs` e o `lib.rs`.
-- [ ] **Step 4:** `cargo test -p paper-ranker` → PASS.
-- [ ] **Step 5: Verificação no app real.**
+- [x] **Step 2:** `cargo test -p paper-ranker --test backend` → FAIL de compilação.
+- [x] **Step 3:** Implementar `backend.rs`, `commands.rs` e o `lib.rs`.
+- [x] **Step 4:** `cargo test -p paper-ranker` → PASS.
+- [x] **Step 5: Verificação no app real.**
   1. Rodar `npm run tauri dev`. A janela abre e o arquivo `%APPDATA%\com.paperranker.desktop\paper-ranker.db` passa a existir.
   2. No devtools, rodar `window.__TAURI_INTERNALS__.invoke("create_task", { draft: { title: "Teste", urgency: 5, importance: 4 } })`. Ele devolve um retrato com "Teste" na fila.
   3. Fechar o app, abrir de novo e rodar `invoke("get_snapshot")`. A tarefa continua lá.
   4. Excluir a tarefa de teste com `delete_task`.
-- [ ] **Step 6:** `git add -A`.
+- [x] **Step 6:** `git add -A`.
 
 ### Task 5: Docs, gate, revisão e commit da E2
 
@@ -480,7 +480,7 @@ fn snapshot_json_matches_the_ui_contract() {
 - Create: `.agents/persistence.md`
 - Modify: `CLAUDE.md` (roteamento), `docs/superpowers/specs/2026-12-19-paper-ranker-design.md` (seção 7 e seção 13), `.agents/core.md` (`Library` e `Store` no mapa e no fluxo)
 
-- [ ] **Step 1: Docs.**
+- [x] **Step 1: Docs.**
   - `.agents/persistence.md`:
     - onde fica o arquivo;
     - como adicionar uma migração (novo `000N_*.sql` no fim de `MIGRATIONS`, nunca editar uma antiga);
@@ -490,6 +490,6 @@ fn snapshot_json_matches_the_ui_contract() {
     - os comandos e o contrato "todo comando devolve o retrato".
   - `CLAUDE.md`: linha `| Banco, migrações, comandos Tauri | .agents/persistence.md |`.
   - Spec, seção 7: o SQLite fica no crate `pr-store`, que o `src-tauri` usa; a trait `Store` e a `Library` ficam no `pr-core`.
-- [ ] **Step 2:** `npm run check` → exit 0, sem avisos.
-- [ ] **Step 3:** Revisor frio (`CLAUDE.md`, Sessão 3): passar o spec, "E2" e a lista de arquivos alterados. Corrigir os achados com TDD e rodar `npm run check` de novo.
-- [ ] **Step 4:** Marcar os itens da E2 na seção 13 com a evidência e adicionar uma linha em "Onde paramos". Depois `git add -A` e `git commit` (`feat: E2 persistence (SQLite store + Tauri commands)`).
+- [x] **Step 2:** `npm run check` → exit 0, sem avisos.
+- [x] **Step 3:** Revisor frio (`CLAUDE.md`, Sessão 3): passar o spec, "E2" e a lista de arquivos alterados. Corrigir os achados com TDD e rodar `npm run check` de novo.
+- [x] **Step 4:** Marcar os itens da E2 na seção 13 com a evidência e adicionar uma linha em "Onde paramos". Depois `git add -A` e `git commit` (`feat: E2 persistence (SQLite store + Tauri commands)`).

@@ -44,7 +44,7 @@ Decisões desta tarefa:
 - **Ações**: numa linha só (`layout="row"`).
 - **Telas de erro do `LibraryProvider`** ("Não foi possível abrir os dados" e o aviso de dados danificados): o conteúdo fica num painel `rounded-xl border bg-card p-6`, com o título em `font-title text-brand`.
 
-- [ ] **Step 1: Escreva o teste que falha** em `ui/components/components.test.tsx`
+- [x] **Step 1: Escreva o teste que falha** em `ui/components/components.test.tsx`
 
 ```tsx
 test("Notice anuncia o aviso e mostra a ação ao lado do texto", async () => {
@@ -59,19 +59,19 @@ test("Notice anuncia o aviso e mostra a ação ao lado do texto", async () => {
 
 Use o jeito de montar e de criar `user` que `components.test.tsx` já usa (`render` + `userEvent.setup()`), sem criar helper novo se já houver um.
 
-- [ ] **Step 2: Rode e veja falhar**
+- [x] **Step 2: Rode e veja falhar**
 
 Run: `npx vitest run ui/components/components.test.tsx`
 Expected: FAIL, porque `Notice` não existe.
 
-- [ ] **Step 3: Implemente** `Notice` e as mudanças listadas em "Decisões". Nenhum texto muda.
+- [x] **Step 3: Implemente** `Notice` e as mudanças listadas em "Decisões". Nenhum texto muda.
 
-- [ ] **Step 4: Rode e veja passar**
+- [x] **Step 4: Rode e veja passar**
 
 Run: `npm test`, `npm run typecheck`, `npm run lint`
 Expected: PASS em tudo. Os testes que já procuram `role="alert"` (recusa do formulário, dados danificados, faixa de erro) passam sem mudança.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add ui/components/Notice.tsx ui/components/components.test.tsx ui/components/TaskActions.tsx ui/views/tasks/TasksView.tsx ui/App.tsx ui/form/TaskDialog.tsx ui/library/LibraryProvider.tsx
@@ -85,9 +85,9 @@ git commit -m "feat(ui): visão Tarefas, avisos e telas de erro no estilo novo"
 **Files:**
 - Modify: `docs/superpowers/specs/2026-12-19-paper-ranker-design.md` (seção 5 e seção 13), `.agents/ui.md`, `docs/superpowers/specs/2026-12-22-ui-redesign-design.md` (seção 9)
 
-- [ ] **Step 1:** `npm run check` com exit 0.
-- [ ] **Step 2:** Seção 5 do spec principal: o desenho e os itens da Recomendação descrevem o layout novo (bloco "Próxima tarefa" com "Em andamento" à direita e baralho; painéis Depois e Conhecimento extra; Editar e Excluir no menu ⋯), o item do formulário descreve a ordem nova e "Mais detalhes", e o item das ações da tabela diz que Editar e Excluir ficam no menu ⋯. Os detalhes de aparência continuam só no design novo, com o ponteiro que já existe.
-- [ ] **Step 3:** `.agents/ui.md`: `Notice` na linha de `components/`, e o que mais a V4 tornou falso.
-- [ ] **Step 4:** App real nos dois temas, critério por critério da E3 (seção 10 do spec principal): cadastrar pela interface o exemplo de segunda-feira (formulário, com pré-requisito e extra), conferir a ordem, os atributos, a herança com a origem, criar só com os obrigatórios, concluir a "Próxima tarefa" e ver a seguinte subir; na visão Tarefas, todos os atributos sem abrir nada, ordenar por coluna, combinar filtros, começar uma tarefa fora da recomendação e vê-la em "Em andamento", pausar e vê-la voltar à fila, concluir qualquer uma, e a coluna Fila igual à Recomendação. Screenshots conferidos; banco real devolvido.
-- [ ] **Step 5:** Seção 9 do redesenho: marcar a V4 com evidência e linha datada em "Onde paramos"; seção 13 do spec principal com uma linha apontando para ela.
-- [ ] **Step 6:** Commit `docs: V4 da interface concluída; redesenho fechado`.
+- [x] **Step 1:** `npm run check` com exit 0.
+- [x] **Step 2:** Seção 5 do spec principal: o desenho e os itens da Recomendação descrevem o layout novo (bloco "Próxima tarefa" com "Em andamento" à direita e baralho; painéis Depois e Conhecimento extra; Editar e Excluir no menu ⋯), o item do formulário descreve a ordem nova e "Mais detalhes", e o item das ações da tabela diz que Editar e Excluir ficam no menu ⋯. Os detalhes de aparência continuam só no design novo, com o ponteiro que já existe.
+- [x] **Step 3:** `.agents/ui.md`: `Notice` na linha de `components/`, e o que mais a V4 tornou falso.
+- [x] **Step 4:** App real nos dois temas, critério por critério da E3 (seção 10 do spec principal): cadastrar pela interface o exemplo de segunda-feira (formulário, com pré-requisito e extra), conferir a ordem, os atributos, a herança com a origem, criar só com os obrigatórios, concluir a "Próxima tarefa" e ver a seguinte subir; na visão Tarefas, todos os atributos sem abrir nada, ordenar por coluna, combinar filtros, começar uma tarefa fora da recomendação e vê-la em "Em andamento", pausar e vê-la voltar à fila, concluir qualquer uma, e a coluna Fila igual à Recomendação. Screenshots conferidos; banco real devolvido.
+- [x] **Step 5:** Seção 9 do redesenho: marcar a V4 com evidência e linha datada em "Onde paramos"; seção 13 do spec principal com uma linha apontando para ela.
+- [x] **Step 6:** Commit `docs: V4 da interface concluída; redesenho fechado`.

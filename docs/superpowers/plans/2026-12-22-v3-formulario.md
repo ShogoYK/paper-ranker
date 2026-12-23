@@ -52,7 +52,7 @@ Decisões desta tarefa:
 - **Pré-requisitos** vira um grupo com nome: um `role="group"` com `aria-labelledby` apontando para o rótulo "Pré-requisitos".
 - **Botão de enviar.** "Criar tarefa" ao criar (como no desenho da seção 4.5) e "Salvar" ao editar.
 
-- [ ] **Step 1: Escreva os testes que falham** em `ui/form/TaskDialog.test.tsx`
+- [x] **Step 1: Escreva os testes que falham** em `ui/form/TaskDialog.test.tsx`
 
 ```ts
 const FIELD_ORDER = ["Título", "Urgência", "Importância", "Pré-requisitos", "Notas", "Conhecimento extra"];
@@ -100,21 +100,21 @@ O terceiro teste roda antes de "Mais detalhes" existir; na Task 2, ele abre a se
 
 Mude também, de propósito, os testes que criam uma tarefa: o botão de enviar ao criar passa a ser "Criar tarefa" ("creating with only title, urgency and importance works", "urgency and importance start unselected", "choosing a prerequisite by accent-free search", "a non-integer number is caught before sending"). No primeiro, acrescente que Conhecimento extra está visível logo ao abrir: `expect(dialog().getByRole("checkbox", { name: "Conhecimento extra" })).toBeVisible()`.
 
-- [ ] **Step 2: Rode e veja falhar**
+- [x] **Step 2: Rode e veja falhar**
 
 Run: `npx vitest run ui/form/TaskDialog.test.tsx`
 Expected: FAIL nos testes novos (ordem atual põe Conhecimento extra antes de Pré-requisitos; não há `*` nem "opcional"; não há "Sem dificuldade"; não há botão "Criar tarefa").
 
-- [ ] **Step 3: Implemente `SegmentedChoice` em `ui/form/SegmentedChoice.tsx` e a nova ordem em `ui/form/TaskDialog.tsx`**
+- [x] **Step 3: Implemente `SegmentedChoice` em `ui/form/SegmentedChoice.tsx` e a nova ordem em `ui/form/TaskDialog.tsx`**
 
 `SegmentedChoice` substitui o `Choice` de hoje e mantém o `fieldset`/`legend`, o `aria-describedby` do erro e o contorno de foco (`has-focus-visible:outline-*`). Os significados (`URGENCY_MEANINGS`, `DIFFICULTY_MEANINGS`) continuam em `TaskDialog.tsx`, montando `SegmentChoice[]` a partir dos níveis de `api/types.ts`.
 
-- [ ] **Step 4: Rode e veja passar**
+- [x] **Step 4: Rode e veja passar**
 
 Run: `npx vitest run ui/form` e depois `npm test`, `npm run typecheck`, `npm run lint`
 Expected: PASS em tudo.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add ui/form/SegmentedChoice.tsx ui/form/TaskDialog.tsx ui/form/TaskDialog.test.tsx
@@ -146,7 +146,7 @@ Decisões desta tarefa:
 - **Animação** só ao abrir: classe `details-motion` em `ui/styles.css`, curta (até 200 ms), com `animation: none` dentro do bloco de `prefers-reduced-motion`.
 - **Erro escondido:** em `submit`, quando `toDraft` devolve um `field` que está em `DETAIL_FIELDS`, a seção abre.
 
-- [ ] **Step 1: Escreva os testes de `detailsSummary`** em `ui/form/details.test.ts`
+- [x] **Step 1: Escreva os testes de `detailsSummary`** em `ui/form/details.test.ts`
 
 ```ts
 import { emptyForm } from "./draft";
@@ -179,7 +179,7 @@ test("prazo incompleto fica fora do resumo", () => {
 });
 ```
 
-- [ ] **Step 2: Escreva os testes do formulário** em `ui/form/TaskDialog.test.tsx`
+- [x] **Step 2: Escreva os testes do formulário** em `ui/form/TaskDialog.test.tsx`
 
 Acrescente `"Mais detalhes"` ao fim de `FIELD_ORDER` e, em `fieldElement`, `if (name === "Mais detalhes") return dialog().getByRole("button", { name: /^Mais detalhes/ });`.
 
@@ -259,19 +259,19 @@ test("data pela metade com a seção fechada ainda é recusada", async () => {
 
 Mude, de propósito (os campos agora ficam dentro de "Mais detalhes"): em "urgência, importância e dificuldade oferecem exatamente os níveis do core", abra a seção antes de `expectLevels("Dificuldade", …)`; em "editing loads every field and sends the full draft", abra a seção (`await user.click(details())`) antes de conferir Dificuldade, Páginas e Prazo; em "a non-integer number is caught before sending", abra a seção antes de digitar em Páginas. "a half-typed deadline keeps the dialog open instead of erasing the deadline" fica como está.
 
-- [ ] **Step 3: Rode e veja falhar**
+- [x] **Step 3: Rode e veja falhar**
 
 Run: `npx vitest run ui/form`
 Expected: FAIL — `./details` não existe, e não há botão "Mais detalhes".
 
-- [ ] **Step 4: Implemente** `details.ts`, `MoreDetails.tsx`, o uso em `TaskDialog.tsx` (estado `detailsOpen`, que começa `false`; a abertura no erro dentro de `submit`) e a classe `details-motion` em `ui/styles.css`.
+- [x] **Step 4: Implemente** `details.ts`, `MoreDetails.tsx`, o uso em `TaskDialog.tsx` (estado `detailsOpen`, que começa `false`; a abertura no erro dentro de `submit`) e a classe `details-motion` em `ui/styles.css`.
 
-- [ ] **Step 5: Rode e veja passar**
+- [x] **Step 5: Rode e veja passar**
 
 Run: `npx vitest run ui/form ui/theme`, depois `npm test`, `npm run typecheck`, `npm run lint`
 Expected: PASS em tudo.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add ui/form/details.ts ui/form/details.test.ts ui/form/MoreDetails.tsx ui/form/TaskDialog.tsx ui/form/TaskDialog.test.tsx ui/styles.css
@@ -285,8 +285,8 @@ git commit -m "feat(ui): Mais detalhes recolhível, com resumo e abertura no err
 **Files:**
 - Modify: `.agents/ui.md`, `docs/superpowers/specs/2026-12-22-ui-redesign-design.md` (seção 9)
 
-- [ ] **Step 1:** `npm run check` com exit 0.
-- [ ] **Step 2:** App real nos dois temas (`npm run tauri dev` com CDP, como em `.agents/ui.md`): abrir "+ Nova tarefa" e "Editar" de Artigo 1; conferir a ordem, Urgência e Importância lado a lado a 1280×800, o resumo de "Mais detalhes" fechado, a grade 2×2 aberta sobre o fundo diferente, um erro em Páginas abrindo a seção, e criar uma tarefa só com os obrigatórios. Screenshots conferidos; banco real devolvido.
-- [ ] **Step 3:** `.agents/ui.md`: linha de `form/` (formulário, `SegmentedChoice`, `MoreDetails`, `details.ts`) e uma frase sobre os campos de "Mais detalhes" ficarem montados com `hidden`, para a validação do prazo.
-- [ ] **Step 4:** Seção 9 do redesenho: marcar a V3 com evidência e linha datada em "Onde paramos".
-- [ ] **Step 5:** Commit `docs: V3 da interface concluída`.
+- [x] **Step 1:** `npm run check` com exit 0.
+- [x] **Step 2:** App real nos dois temas (`npm run tauri dev` com CDP, como em `.agents/ui.md`): abrir "+ Nova tarefa" e "Editar" de Artigo 1; conferir a ordem, Urgência e Importância lado a lado a 1280×800, o resumo de "Mais detalhes" fechado, a grade 2×2 aberta sobre o fundo diferente, um erro em Páginas abrindo a seção, e criar uma tarefa só com os obrigatórios. Screenshots conferidos; banco real devolvido.
+- [x] **Step 3:** `.agents/ui.md`: linha de `form/` (formulário, `SegmentedChoice`, `MoreDetails`, `details.ts`) e uma frase sobre os campos de "Mais detalhes" ficarem montados com `hidden`, para a validação do prazo.
+- [x] **Step 4:** Seção 9 do redesenho: marcar a V3 com evidência e linha datada em "Onde paramos".
+- [x] **Step 5:** Commit `docs: V3 da interface concluída`.

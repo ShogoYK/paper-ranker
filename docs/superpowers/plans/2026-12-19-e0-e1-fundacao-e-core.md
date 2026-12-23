@@ -133,7 +133,7 @@ Todos os testes deste bloco ficam em `crates/pr-core/tests/` e começam com `mod
   - `Task::is_extra(&self) -> bool`; `Task::is_active(&self) -> bool` (não `Done`).
   - `ValidationError` enum: `EmptyTitle`, `InvalidUrgency(u8)`, `InvalidImportance(u8)`, `InvalidDifficulty(u8)`, `ZeroPages`, `ZeroMinutes`; implementa `Display` (mensagem pt-BR) e `std::error::Error`.
 
-- [ ] **Step 1: Suporte de testes.** `tests/support/mod.rs` (com `#![allow(dead_code)]`, pois cada arquivo de teste usa parte dos helpers):
+- [x] **Step 1: Suporte de testes.** `tests/support/mod.rs` (com `#![allow(dead_code)]`, pois cada arquivo de teste usa parte dos helpers):
 
 ```rust
 pub fn draft(title: &str, urgency: u8, importance: u8) -> TaskDraft;
@@ -144,7 +144,7 @@ pub fn titles(items: &[RankedTask]) -> Vec<&str>;
 
 `at(0)` é 2026-12-21T08:00:00Z (segunda-feira). `make` chama `Task::create(draft, TaskId::new(), at(minute)).unwrap()`. `titles` entra na Task 8 (deixe-o para lá se `RankedTask` ainda não existir).
 
-- [ ] **Step 2: Testes que falham.** `tests/validation.rs`:
+- [x] **Step 2: Testes que falham.** `tests/validation.rs`:
 
 ```rust
 #[test]
@@ -207,10 +207,10 @@ fn task_serializes_in_camel_case() {
 
 Os corpos indicados entre `/* */` seguem o mesmo padrão do teste de urgência, com os valores escritos.
 
-- [ ] **Step 3:** Rodar `cargo test -p pr-core --test validation`. Esperado: FAIL de compilação (tipos inexistentes).
-- [ ] **Step 4:** Implementar `task.rs` com as interfaces acima e re-exportar tudo em `lib.rs`. A validação converte o draft inteiro antes de tocar na tarefa, o que dá a atomicidade do `update`.
-- [ ] **Step 5:** Rodar `cargo test -p pr-core --test validation`. Esperado: PASS.
-- [ ] **Step 6:** `git add -A`.
+- [x] **Step 3:** Rodar `cargo test -p pr-core --test validation`. Esperado: FAIL de compilação (tipos inexistentes).
+- [x] **Step 4:** Implementar `task.rs` com as interfaces acima e re-exportar tudo em `lib.rs`. A validação converte o draft inteiro antes de tocar na tarefa, o que dá a atomicidade do `update`.
+- [x] **Step 5:** Rodar `cargo test -p pr-core --test validation`. Esperado: PASS.
+- [x] **Step 6:** `git add -A`.
 
 ### Task 4: Tempo estimado
 
@@ -221,7 +221,7 @@ Os corpos indicados entre `/* */` seguem o mesmo padrão do teste de urgência, 
 **Interfaces:**
 - Produces: `pub fn estimated_minutes(task: &Task) -> Option<u32>`; `Difficulty::minutes_per_page(self) -> u32` (3, 5, 8).
 
-- [ ] **Step 1: Testes que falham.**
+- [x] **Step 1: Testes que falham.**
 
 ```rust
 #[test]
@@ -251,10 +251,10 @@ fn absurd_page_count_saturates() {
 }
 ```
 
-- [ ] **Step 2:** Rodar `cargo test -p pr-core --test estimate`. Esperado: FAIL de compilação.
-- [ ] **Step 3:** Implementar com `saturating_mul`.
-- [ ] **Step 4:** Rodar `cargo test -p pr-core --test estimate`. Esperado: PASS.
-- [ ] **Step 5:** `git add -A`.
+- [x] **Step 2:** Rodar `cargo test -p pr-core --test estimate`. Esperado: FAIL de compilação.
+- [x] **Step 3:** Implementar com `saturating_mul`.
+- [x] **Step 4:** Rodar `cargo test -p pr-core --test estimate`. Esperado: PASS.
+- [x] **Step 5:** `git add -A`.
 
 ### Task 5: Transições de status
 
@@ -265,7 +265,7 @@ fn absurd_page_count_saturates() {
 **Interfaces:**
 - Produces: em `Task`: `start(&mut self) -> Result<(), TransitionError>` (Pending → InProgress), `pause(&mut self)` (InProgress → Pending), `complete(&mut self, now: DateTime<Utc>)` (Pending | InProgress → Done, grava `completed_at`), `reopen(&mut self)` (Done → Pending, limpa `completed_at`). `TransitionError { from: Status, action: Action }` com `Action` enum `Start | Pause | Complete | Reopen`; `Display` pt-BR. Em erro, a tarefa não muda.
 
-- [ ] **Step 1: Testes que falham.**
+- [x] **Step 1: Testes que falham.**
 
 ```rust
 #[test]
@@ -299,10 +299,10 @@ fn invalid_transitions_are_rejected_without_change() {
 }
 ```
 
-- [ ] **Step 2:** Rodar `cargo test -p pr-core --test status`. Esperado: FAIL de compilação.
-- [ ] **Step 3:** Implementar em `status.rs` (bloco `impl Task`).
-- [ ] **Step 4:** Rodar `cargo test -p pr-core --test status`. Esperado: PASS.
-- [ ] **Step 5:** `git add -A`.
+- [x] **Step 2:** Rodar `cargo test -p pr-core --test status`. Esperado: FAIL de compilação.
+- [x] **Step 3:** Implementar em `status.rs` (bloco `impl Task`).
+- [x] **Step 4:** Rodar `cargo test -p pr-core --test status`. Esperado: PASS.
+- [x] **Step 5:** `git add -A`.
 
 ### Task 6: Validação de pré-requisitos
 
@@ -316,7 +316,7 @@ fn invalid_transitions_are_rejected_without_change() {
   - `GraphError` enum: `SelfReference`, `UnknownPrerequisite(TaskId)`, `Cycle(Vec<TaskId>)` (o caminho que fecha o ciclo, começando e terminando no candidato); `Display` pt-BR.
   - `pub(crate) fn dependents_of(tasks: &[Task]) -> HashMap<TaskId, Vec<TaskId>>` (arestas invertidas, só entre tarefas ativas), usado pela Task 7.
 
-- [ ] **Step 1: Testes que falham.**
+- [x] **Step 1: Testes que falham.**
 
 ```rust
 #[test]
@@ -355,10 +355,10 @@ fn valid_chain_and_done_prerequisite_are_accepted() {
 }
 ```
 
-- [ ] **Step 2:** Rodar `cargo test -p pr-core --test prerequisites`. Esperado: FAIL de compilação.
-- [ ] **Step 3:** Implementar: checar auto-referência, depois IDs desconhecidos, depois uma DFS a partir dos pré-requisitos do candidato que, se alcançar o candidato, devolve o caminho.
-- [ ] **Step 4:** Rodar `cargo test -p pr-core --test prerequisites`. Esperado: PASS.
-- [ ] **Step 5:** `git add -A`.
+- [x] **Step 2:** Rodar `cargo test -p pr-core --test prerequisites`. Esperado: FAIL de compilação.
+- [x] **Step 3:** Implementar: checar auto-referência, depois IDs desconhecidos, depois uma DFS a partir dos pré-requisitos do candidato que, se alcançar o candidato, devolve o caminho.
+- [x] **Step 4:** Rodar `cargo test -p pr-core --test prerequisites`. Esperado: PASS.
+- [x] **Step 5:** `git add -A`.
 
 ### Task 7: Herança de pré-requisitos
 
@@ -372,7 +372,7 @@ fn valid_chain_and_done_prerequisite_are_accepted() {
 
 Regra: para uma tarefa ativa X, os **doadores** são as tarefas ativas alcançáveis a partir de X seguindo "quem me tem como pré-requisito", passando só por tarefas ativas. O valor efetivo de cada atributo é o máximo entre o próprio e o dos doadores. `*_source` é o doador que deu o máximo, e só existe se esse máximo for estritamente maior que o próprio valor. Empate entre doadores: o de `created_at` mais antigo, depois o menor ID. Tarefas concluídas ficam com os próprios valores e fonte `None`. A travessia guarda os visitados, então termina mesmo com ciclo nos dados.
 
-- [ ] **Step 1: Testes que falham.**
+- [x] **Step 1: Testes que falham.**
 
 ```rust
 #[test]
@@ -432,10 +432,10 @@ fn stored_cycle_terminates_and_covers_every_task() {
 }
 ```
 
-- [ ] **Step 2:** Rodar `cargo test -p pr-core --test inheritance`. Esperado: FAIL de compilação.
-- [ ] **Step 3:** Implementar `effective_attributes` com a regra acima (BFS por tarefa sobre `dependents_of`; centenas de tarefas, então O(n²) é aceitável).
-- [ ] **Step 4:** Rodar `cargo test -p pr-core --test inheritance`. Esperado: PASS.
-- [ ] **Step 5:** `git add -A`.
+- [x] **Step 2:** Rodar `cargo test -p pr-core --test inheritance`. Esperado: FAIL de compilação.
+- [x] **Step 3:** Implementar `effective_attributes` com a regra acima (BFS por tarefa sobre `dependents_of`; centenas de tarefas, então O(n²) é aceitável).
+- [x] **Step 4:** Rodar `cargo test -p pr-core --test inheritance`. Esperado: PASS.
+- [x] **Step 5:** `git add -A`.
 
 ### Task 8: Ordenação, retrato e fechamento do E1
 
@@ -482,7 +482,7 @@ fn order(mut pending: Vec<RankedTask>, criteria: &[Criterion]) -> Vec<RankedTask
 
 O `unwrap_or(0)` é o que faz um ciclo gravado nos dados terminar.
 
-- [ ] **Step 1: Testes de ordenação que falham.** `tests/ranking.rs`, todos sobre `snapshot(&tasks).queue` com `titles(...)`:
+- [x] **Step 1: Testes de ordenação que falham.** `tests/ranking.rs`, todos sobre `snapshot(&tasks).queue` com `titles(...)`:
 
 ```rust
 #[test]
@@ -541,7 +541,7 @@ fn unknown_prerequisite_is_ignored() {
 fn stored_cycle_still_returns_every_task() { /* A↔B gravados em ciclo → queue tem 2 tarefas */ }
 ```
 
-- [ ] **Step 2: Testes de retrato que falham.** `tests/snapshot.rs`:
+- [x] **Step 2: Testes de retrato que falham.** `tests/snapshot.rs`:
 
 ```rust
 #[test]
@@ -591,9 +591,9 @@ fn monday_scenario_produces_the_expected_order() {
 }
 ```
 
-- [ ] **Step 3:** Rodar `cargo test -p pr-core --test ranking --test snapshot`. Esperado: FAIL de compilação.
-- [ ] **Step 4:** Implementar `rank.rs` (`Criterion`, as duas listas, `compare`, `order`) e `snapshot.rs` (montagem das seções). Re-exportar em `lib.rs`.
-- [ ] **Step 5:** Rodar `cargo test -p pr-core`. Esperado: PASS de todos os testes do core.
-- [ ] **Step 6: Docs.** `.agents/core.md`: mapa dos módulos e o fluxo `TaskDraft → Task::create/update → validate_prerequisites → effective_attributes → snapshot_with`; invariantes que o código garante (cada tarefa numa só seção, ordem determinística, termina com ciclo gravado); as regras em si são da seção 4 do spec, só referenciadas. Em `CLAUDE.md`, linha `| Modelo, validação, herança, ranqueamento | .agents/core.md |`.
-- [ ] **Step 7:** Rodar `npm run check`. Esperado: tudo passa, sem avisos.
-- [ ] **Step 8: Fechamento do E1.** `git add -A`. Disparar o revisor frio (spec + "E1" + `git diff --cached --stat`). Corrigir o que ele apontar e rodar `npm run check` de novo. Marcar os itens do E1 na seção 13 do spec e adicionar uma linha em "Onde paramos".
+- [x] **Step 3:** Rodar `cargo test -p pr-core --test ranking --test snapshot`. Esperado: FAIL de compilação.
+- [x] **Step 4:** Implementar `rank.rs` (`Criterion`, as duas listas, `compare`, `order`) e `snapshot.rs` (montagem das seções). Re-exportar em `lib.rs`.
+- [x] **Step 5:** Rodar `cargo test -p pr-core`. Esperado: PASS de todos os testes do core.
+- [x] **Step 6: Docs.** `.agents/core.md`: mapa dos módulos e o fluxo `TaskDraft → Task::create/update → validate_prerequisites → effective_attributes → snapshot_with`; invariantes que o código garante (cada tarefa numa só seção, ordem determinística, termina com ciclo gravado); as regras em si são da seção 4 do spec, só referenciadas. Em `CLAUDE.md`, linha `| Modelo, validação, herança, ranqueamento | .agents/core.md |`.
+- [x] **Step 7:** Rodar `npm run check`. Esperado: tudo passa, sem avisos.
+- [x] **Step 8: Fechamento do E1.** `git add -A`. Disparar o revisor frio (spec + "E1" + `git diff --cached --stat`). Corrigir o que ele apontar e rodar `npm run check` de novo. Marcar os itens do E1 na seção 13 do spec e adicionar uma linha em "Onde paramos".

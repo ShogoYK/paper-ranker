@@ -1,12 +1,13 @@
 import { emptyForm } from "./draft";
-import { detailsSummary } from "./details";
+import { DETAILS_PLACEHOLDER, detailsSummary } from "./details";
 
 const today = new Date(2026, 11, 22);
 const filled = (values: Partial<ReturnType<typeof emptyForm>>) => ({ ...emptyForm(), ...values });
 
-test("nada preenchido dá resumo vazio", () => {
-  expect(detailsSummary(emptyForm(), today)).toBe("");
-  expect(detailsSummary(filled({ pages: "  " }), today)).toBe("");
+test("nada preenchido mostra quais campos a seção guarda", () => {
+  expect(DETAILS_PLACEHOLDER).toBe("dificuldade, páginas, tempo, prazo");
+  expect(detailsSummary(emptyForm(), today)).toBe(DETAILS_PLACEHOLDER);
+  expect(detailsSummary(filled({ pages: "  " }), today)).toBe(DETAILS_PLACEHOLDER);
 });
 
 test("lista os campos preenchidos na ordem da grade", () => {
@@ -24,5 +25,5 @@ test("texto que não é número inteiro aparece como foi digitado", () => {
 });
 
 test("prazo incompleto fica fora do resumo", () => {
-  expect(detailsSummary(filled({ deadline: "2026-1" }), today)).toBe("");
+  expect(detailsSummary(filled({ deadline: "2026-1" }), today)).toBe(DETAILS_PLACEHOLDER);
 });

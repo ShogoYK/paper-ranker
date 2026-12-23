@@ -1,6 +1,8 @@
 import { formatDeadline, formatMinutes } from "@/format";
 import { COMPLETE_DATE, WHOLE_NUMBER, type FormValues } from "./draft";
 
+export const DETAILS_PLACEHOLDER = "dificuldade, páginas, tempo, prazo";
+
 export const DETAIL_FIELDS = ["difficulty", "pages", "minutes", "deadline"] as const satisfies readonly (keyof FormValues)[];
 
 function pagesSummary(text: string): string {
@@ -21,5 +23,5 @@ export function detailsSummary(values: FormValues, today: Date): string {
     minutes && minutesSummary(minutes),
     COMPLETE_DATE.test(deadline) && `prazo ${formatDeadline(deadline, today)}`,
   ];
-  return parts.filter(Boolean).join(", ");
+  return parts.filter(Boolean).join(", ") || DETAILS_PLACEHOLDER;
 }

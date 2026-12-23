@@ -8,7 +8,7 @@ Rust puro, sem Tauri nem banco. As regras de negócio estão no spec (seções 3
 |---|---|
 | `task.rs` | `Task`, `TaskDraft`, IDs (`TaskId`, `TagId::EXTRA`), valores validados (`Urgency`, `Importance`, `Difficulty`), `ValidationError` |
 | `backup.rs` | `Backup` (envelope JSON versionado, `to_json`, `parse`), `BackupSummary`, `BackupError` |
-| `estimate.rs` | `estimated_minutes` e minutos por página de cada dificuldade |
+| `estimate.rs` | `estimated_minutes`, `page_estimate` (a mesma conta, para o exemplo do formulário; recusa o que uma tarefa recusaria) e minutos por página de cada dificuldade |
 | `status.rs` | `Action`, a tabela de transições (`start`, `pause`, `complete`, `reopen`), `available_actions` e `TransitionError` |
 | `graph.rs` | `validate_prerequisites` (auto-referência, ID desconhecido, ciclo) e a travessia de dependentes ativos |
 | `inherit.rs` | `effective_attributes`: valores efetivos e a tarefa de origem de cada um |

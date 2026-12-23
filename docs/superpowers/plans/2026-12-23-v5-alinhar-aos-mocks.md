@@ -119,7 +119,7 @@
 - [x] **Step 7:** `npm run check` → exit 0.
 - [x] **Step 8: App real** (com `--lang=pt-BR` também em `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS`): os três estados de `formulario.png` nos dois temas; o campo Prazo mostra `dd/mm/aaaa`.
 - [ ] **Step 9:** Revisor frio. Corrigir.
-- [ ] **Step 10:** Commit `feat(ui): campos do formulário como no mock, com a estimativa do core (V5)`.
+- [x] **Step 10:** Commit `feat(ui): campos do formulário como no mock, com a estimativa do core (V5)`.
 
 ### Task 5: Formulário — pré-requisitos e "Mais detalhes"
 
@@ -127,18 +127,18 @@
 - Modify: `ui/form/PrerequisitePicker.tsx`, `ui/form/MoreDetails.tsx`, `ui/form/details.ts`, `ui/form/TaskDialog.tsx`
 - Test: `ui/form/TaskDialog.test.tsx`, `ui/form/details.test.ts`
 
-**Interfaces:** Produces `PrerequisitePicker` com as mesmas props (`candidates`, `chosen`, `labelOf`, `onChange`) e um `combobox` "Pré-requisitos"; `detailsSummary` passa a devolver `"dificuldade, páginas, tempo, prazo"` quando nada está preenchido (`DETAILS_PLACEHOLDER`).
+**Interfaces:** Produces `PrerequisitePicker` com as props `inputId` (o `id` que o `<label>` "Pré-requisitos" do `Field` aponta), `candidates`, `chosen`, `labelOf`, `onChange` e um `combobox` "Pré-requisitos"; `detailsSummary` passa a devolver `"dificuldade, páginas, tempo, prazo"` quando nada está preenchido (`DETAILS_PLACEHOLDER`).
 
-- [ ] **Step 1: Testes vermelhos.**
+- [x] **Step 1: Testes vermelhos.**
   - Não existe botão "Adicionar pré-requisito"; existe `combobox` de nome "Pré-requisitos" com placeholder `Buscar tarefa…`.
   - Review Focus 3: digitar `relat` mostra a opção "Relatório mensal"; Enter escolhe; vira etiqueta com botão `Remover “Relatório mensal”`; Backspace com o campo vazio remove a última etiqueta; ao editar Artigo 1, "Artigo 1" nunca é opção; uma tarefa já escolhida some das opções; setas navegam as opções (`aria-activedescendant`).
   - Ciclo continua recusado pelo core (handler lança a mensagem do core; o aviso aparece).
   - `details.test.ts`: vazio → `"dificuldade, páginas, tempo, prazo"`; o cabeçalho fechado e vazio mostra `Mais detalhes · dificuldade, páginas, tempo, prazo`; aberto mostra só `Mais detalhes`.
   - Aberta, a ordem no DOM é Dificuldade, Páginas, Tempo estimado, Prazo.
-- [ ] **Step 2:** rodar → FAIL.
-- [ ] **Step 3: Implementar.** Picker: contêiner com aparência de campo (`.inp`), etiquetas `.chip` com ✕ e um `<input role="combobox" aria-expanded aria-controls aria-autocomplete="list">` dentro; lista `role="listbox"` logo abaixo (Popover ancorado no contêiner, sem roubar o foco) com as opções que combinam por `normalizeForSearch`; reaproveite `cmdk` só se ele aceitar o input fora da lista sem truque; senão, listbox própria. "Mais detalhes": seta ▸/▾ em texto, cabeçalho com `border-t border-(--rule-soft) pt-3`, caixa `bg-background border-(--rule-soft) rounded-[10px]` com duas grades: `1fr 5.5em` (Dificuldade, Páginas centralizado) e `1fr 1fr` (Tempo estimado, Prazo).
-- [ ] **Step 4:** `npm run check` → exit 0.
-- [ ] **Step 5: App real**: estados 2 e 3 de `formulario.png` nos dois temas; escolher e remover pré-requisito só pelo teclado.
+- [x] **Step 2:** rodar → FAIL.
+- [x] **Step 3: Implementar.** Picker: contêiner com aparência de campo (`.inp`), etiquetas `.chip` com ✕ e um `<input role="combobox" aria-expanded aria-controls aria-autocomplete="list">` dentro; lista `role="listbox"` logo abaixo (Popover ancorado no contêiner, sem roubar o foco) com as opções que combinam por `normalizeForSearch`; reaproveite `cmdk` só se ele aceitar o input fora da lista sem truque; senão, listbox própria. "Mais detalhes": seta ▸/▾ em texto, cabeçalho com `border-t border-(--rule-soft) pt-3`, caixa `bg-background border-(--rule-soft) rounded-[10px]` com duas grades: `1fr 5.5em` (Dificuldade, Páginas centralizado) e `1fr 1fr` (Tempo estimado, Prazo).
+- [x] **Step 4:** `npm run check` → exit 0.
+- [x] **Step 5: App real**: estados 2 e 3 de `formulario.png` nos dois temas; escolher e remover pré-requisito só pelo teclado.
 - [ ] **Step 6:** Revisor frio. Corrigir.
 - [ ] **Step 7:** Commit `feat(ui): busca de pré-requisitos com etiquetas e Mais detalhes em duas linhas (V5)`.
 

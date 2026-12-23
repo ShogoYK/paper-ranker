@@ -1,10 +1,10 @@
 # Interface (`ui/`)
 
-React 19 + TypeScript + Vite, Tailwind 4 e componentes shadcn/ui (Radix + cmdk) copiados em `ui/components/ui/`. O que a tela mostra está no spec, seção 5.
+React 19 + TypeScript + Vite, Tailwind 4 e componentes shadcn/ui (Radix) copiados em `ui/components/ui/`. O que a tela mostra está no spec, seção 5.
 
 ## A regra
 
-A UI só exibe o `Snapshot` que os comandos devolvem. Fila, posição (`queuePosition`), valores efetivos, origem da herança, estimativa, em qual seção cada tarefa está e quais ações de status ela permite (`actions`) vêm do core. A UI formata (tempo, prazo), filtra e ordena **a tabela** pela coluna escolhida, e mais nada. A única reordenação de botões é de apresentação: no bloco "Próxima tarefa", `TaskActions order="primaryFirst"` põe primeiro a ação principal (a de variante `default`, Concluir), entre as que o core permitiu; no resto, vale a ordem de `actions`. Validação também é do core: a UI só converte texto em número ou data (`ui/form/draft.ts`), recusando o que não cabe no tipo do contrato (número acima de u32, ano com mais de 4 dígitos), e mostra a mensagem que o comando devolveu. Os níveis de urgência, importância e dificuldade ficam numa lista só, em `api/types.ts`.
+A UI só exibe o `Snapshot` que os comandos devolvem. Fila, posição (`queuePosition`), valores efetivos, origem da herança, estimativa, em qual seção cada tarefa está e quais ações de status ela permite (`actions`) vêm do core. A UI formata (tempo, prazo), filtra e ordena **a tabela** pela coluna escolhida, e mais nada. A única reordenação de botões é de apresentação: no bloco "Próxima tarefa", `TaskActions order="primaryFirst"` põe primeiro a ação principal (a de variante `default`, Concluir), entre as que o core permitiu; no resto, vale a ordem de `actions`. Validação também é do core: a UI só converte texto em número ou data (`ui/form/draft.ts`), recusando o que não cabe no tipo do contrato (número acima de u32, ano com mais de 4 dígitos), e mostra a mensagem que o comando devolveu. O exemplo "~40min (pelas páginas)" do campo Tempo estimado também é do core: vem do comando `estimate_minutes` (`pr_core::page_estimate`, a mesma conta de uma tarefa salva), não do `Snapshot`, e a UI só o formata. Os níveis de urgência, importância e dificuldade ficam numa lista só, em `api/types.ts`.
 
 ## Pastas
 
@@ -13,11 +13,11 @@ A UI só exibe o `Snapshot` que os comandos devolvem. Fila, posição (`queuePos
 | `api/` | Tipos do contrato e níveis (`types.ts`), um wrapper de `invoke` por comando (`commands.ts`), diálogos de arquivo (`files.ts`), leituras do retrato (`snapshot.ts`: `isExtra`, títulos, rótulo de pré-requisito concluído) |
 | `library/` | `LibraryProvider` e `useLibrary`: o retrato atual, carregamento, erro e ações. Uma ação por vez; as outras são ignoradas enquanto `busy`, e `save` devolve `done`, `ignored` ou `failed`, para o formulário só fechar quando gravou |
 | `backup/` | Menu Mais opções (⋯) com exportar e importar, e a confirmação de importação |
-| `dialogs/` | `DialogsProvider` e `useDialogs`: qual diálogo está aberto (criar, editar, confirmar exclusão). Excluir a partir do editor abre a confirmação por cima dele, e Cancelar volta à edição intacta |
+| `dialogs/` | `DialogsProvider` e `useDialogs`: qual diálogo está aberto (criar, editar, confirmar exclusão). Excluir só pelo menu ⋯ da tarefa; o editor não tem Excluir, como no mock |
 | `components/` | Etiquetas, atributos, ações de status, menu ⋯ da tarefa (Editar, Excluir), confirmação de exclusão e `Notice` (o aviso de erro único: faixa do app, recusa do formulário, dados danificados), comuns às duas visões; `ui/` são os componentes shadcn |
 | `views/` | Visão Recomendação (`recommendation/`: bloco Próxima tarefa, baralho de tarefas em andamento, painéis e linhas) e visão Tarefas (`tasks/`: colunas, filtros, estado salvo) |
 | `theme/` | Tema claro e escuro (`theme.ts`), botão de tema e cálculo de contraste |
-| `form/` | Formulário (`TaskDialog`), botões segmentados (`SegmentedChoice`), marca de obrigatório e "opcional" (`FieldMark`), seção "Mais detalhes" (`MoreDetails`) e seu resumo (`details.ts`), conversão do rascunho (`draft.ts`) e seletor de pré-requisitos |
+| `form/` | Formulário (`TaskDialog`), botões segmentados (`SegmentedChoice`), marca de obrigatório e "opcional" (`FieldMark`), seção "Mais detalhes" (`MoreDetails`) e seu resumo (`details.ts`), conversão do rascunho (`draft.ts`), exemplo de tempo pelas páginas (`usePageEstimate`) e busca de pré-requisitos (`PrerequisitePicker`) |
 | `fixtures/` | Retratos gerados pelo core (ver abaixo); nunca editados à mão |
 | `test/` | Helpers de teste: fixtures tipadas, `mockCommands`, `renderApp` |
 
@@ -38,8 +38,8 @@ A visão Tarefas guarda a ordenação e os filtros em `localStorage`, na chave `
 ## Detalhes que já morderam
 
 - **Prazo:** nunca use `new Date("AAAA-MM-DD")`, que é meia-noite UTC e no Brasil vira o dia anterior. `formatDeadline` monta a data local a partir das partes. Os testes rodam com `TZ=America/Sao_Paulo`.
-- **Campo de data:** o `<input type="date">` aceita ano com mais de 4 dígitos; `toDraft` recusa antes de enviar.
-- **Confirmação do Radix:** o `AlertDialogAction` também dispara `onOpenChange(false)`, o mesmo sinal do Cancelar. Como Cancelar volta ao editor, o botão Excluir do `ConfirmDelete` chama `preventDefault()`, e quem fecha os diálogos é o estado do `DialogsProvider`.
+- **Campo de data:** o `<input type="date">` aceita ano com mais de 4 dígitos; `toDraft` recusa antes de enviar. O formato `dd/mm/aaaa` vem do idioma do WebView2: `--lang=pt-BR` em `app.windows[0].additionalBrowserArgs` do `tauri.conf.json`, junto com os argumentos padrão do Tauri, que essa chave substitui.
+- **Confirmação do Radix:** o `AlertDialogAction` também dispara `onOpenChange(false)`, o mesmo sinal do Cancelar. Para Excluir não disparar também o `onCancel`, o botão Excluir do `ConfirmDelete` chama `preventDefault()`, e quem fecha os diálogos é o estado do `DialogsProvider`.
 - **Lint:** `react-hooks/incompatible-library` está desligado porque o projeto não usa o React Compiler e a regra só avisa sobre o `useReactTable`.
 - **Fonte:** Fraunces (títulos, `font-title`) e Inter (resto, `font-sans`) entram no bundle pelos pacotes `@fontsource-variable/*`, importados em `main.tsx`. Nada vem da rede; o gate confere isso no build.
 - **Fim de linha:** os arquivos são LF (`.gitattributes`). Um script Python no Windows que escreve em modo texto gera CRLF; use `newline=""`.
@@ -55,7 +55,10 @@ A visão Tarefas guarda a ordenação e os filtros em `localStorage`, na chave `
 ## Formulário
 
 - A ordem dos campos e o que fica em "Mais detalhes" estão na seção 4.5 do design novo. Os campos de "Mais detalhes" ficam sempre montados e só levam `hidden` com a seção fechada: desmontar perderia o `validity.badInput` de uma data digitada pela metade. Quando `toDraft` aponta erro num campo de `DETAIL_FIELDS`, a seção abre.
-- O `*` dos obrigatórios fica fora do nome acessível (`aria-hidden`, fora do `<label>`); o campo leva `required`. Nos segmentos, o rádio leva o nome "nível · significado" e o texto visível fica em duas linhas.
+- O `*` dos obrigatórios fica fora do nome acessível (`aria-hidden`, fora do `<label>`); o campo leva `required`. Nos segmentos, o rádio leva o nome "nível · significado" e o texto visível é só o número (`aria-hidden`). A Dificuldade (`deselectable`) desmarca com clique ou Espaço no nível escolhido e grava `null`; o React não dispara `onChange` num rádio já marcado, por isso quem desmarca é o `onClick`, e o `onKeyDown` do Espaço: no WebView2 (Chromium), Espaço num rádio já marcado não gera clique, ao contrário do jsdom (visto no app real).
+- `usePageEstimate` pede `estimate_minutes` a cada mudança de Páginas ou Dificuldade válida e só mostra uma resposta que corresponde à entrada atual: uma resposta atrasada de uma entrada antiga é descartada.
+- Pré-requisitos (`PrerequisitePicker`) é um combobox próprio (padrão ARIA 1.2), não o cmdk: o foco fica sempre no campo, e a opção ativa é apontada por `aria-activedescendant`. A lista abre ao digitar ou com ↓, num Popover do Radix ancorado no campo (`onOpenAutoFocus` cancelado, clique no campo não conta como clique fora). Enter escolhe a opção ativa sem enviar o formulário, Esc fecha só a lista (com ela fechada, Esc fecha o diálogo), e Backspace com o campo vazio remove a última etiqueta. As opções usam `onMouseDown` com `preventDefault` para o clique não tirar o foco do campo.
+- "Mais detalhes" fechado mostra o resumo de `detailsSummary` (ou `DETAILS_PLACEHOLDER`, "dificuldade, páginas, tempo, prazo", sem nada preenchido); aberto, só o nome.
 
 ## Recomendação
 
@@ -75,7 +78,7 @@ A visão Tarefas guarda a ordenação e os filtros em `localStorage`, na chave `
 
 - Ficam ao lado do componente, como `*.test.tsx`, e consultam a tela por papel e texto.
 - `renderApp({ snapshot, handlers })` monta o app com `mockIPC`. Os diálogos de arquivo também passam por ele, como `plugin:dialog|save` e `plugin:dialog|open`; devolver `null` simula cancelar. Cada handler devolve uma fixture ou lança uma mensagem que o core realmente produz (copie do `Display` do erro no Rust), e `calls` registra cada comando com os argumentos.
-- `setupTests.ts` traz os polyfills que o Radix e o cmdk exigem no jsdom (`ResizeObserver`, `scrollIntoView`, pointer capture). Ele também fixa a data em 21/12/2026 (só `Date` é falso; os timers são reais), instala um `matchMedia` controlável (`setSystemDark` em `test/media.ts` muda o tema do Windows e avisa os ouvintes) e, depois de cada teste, limpa os mocks, o `localStorage`, o tema do Windows e a classe `dark`.
+- `setupTests.ts` traz os polyfills que o Radix exige no jsdom (`ResizeObserver`, `scrollIntoView`, pointer capture). Ele também fixa a data em 21/12/2026 (só `Date` é falso; os timers são reais), instala um `matchMedia` controlável (em `test/media.ts`, `setSystemDark` muda o tema do Windows e `setPrimaryPointerCoarse` simula um tablet, avisando os ouvintes) e, depois de cada teste, limpa os mocks, o `localStorage`, as respostas do `matchMedia` (`resetMedia`) e a classe `dark`.
 - Um diálogo modal deixa o resto da página `aria-hidden`. Para consultar a página por trás dele, use `{ hidden: true }`.
 
 ## Mocks de referência
@@ -84,7 +87,7 @@ A aparência de cada tela vem do mock aprovado em `docs/superpowers/mocks/` (HTM
 
 ## Conferir no app real
 
-O WebView2 aceita depuração remota: rode `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9333 npm run tauri dev` e conecte-se a `http://127.0.0.1:9333/json/list` (CDP) para clicar, digitar e tirar screenshots da janela de verdade. Antes de começar, guarde o `paper-ranker.db` da pasta de dados ao lado, com outro nome.
+O WebView2 aceita depuração remota: rode `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS="--remote-debugging-port=9333 --lang=pt-BR --disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection" npm run tauri dev` (a variável substitui o `additionalBrowserArgs` do `tauri.conf.json`, então repita ali o idioma e os argumentos padrão) e conecte-se a `http://127.0.0.1:9333/json/list` (CDP) para clicar, digitar e tirar screenshots da janela de verdade. Antes de começar, guarde o `paper-ranker.db` da pasta de dados ao lado, com outro nome.
 
 - Comandos podem ser chamados por `window.__TAURI_INTERNALS__.invoke`.
 - Esse objeto é somente leitura, então não dá para substituir o diálogo nativo de arquivo pelo CDP. Para conferir importar e exportar pela tela, alguém precisa escolher o arquivo no diálogo.

@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import { renderApp } from "@/test/renderApp";
 import { chooseFromTaskMenu } from "@/test/menu";
 import { idOf, monday, mondayNextDone } from "@/test/fixtures";
@@ -92,29 +92,76 @@ test("editing loads every field and sends the full draft", async () => {
   });
 });
 
+const prerequisites = () => dialog().getByRole("combobox", { name: "Pré-requisitos" });
+
 test("choosing a prerequisite by accent-free search", async () => {
   const { user, calls } = await openApp({ create_task: () => monday });
   await user.click(screen.getAllByRole("button", { name: "+ Nova tarefa" })[0]);
   await user.type(dialog().getByLabelText("Título"), "Revisão");
   await user.click(group("Urgência").getByRole("radio", { name: "3 · preciso para a próxima etapa" }));
   await user.click(group("Importância").getByRole("radio", { name: "3" }));
-  await user.click(dialog().getByRole("button", { name: "Adicionar pré-requisito" }));
-  await user.type(screen.getByRole("combobox", { name: "Buscar tarefa" }), "relatorio");
+  expect(dialog().queryByRole("button", { name: "Adicionar pré-requisito" })).not.toBeInTheDocument();
+  expect(prerequisites()).toHaveAttribute("placeholder", "Buscar tarefa…");
+  await user.type(prerequisites(), "relatorio");
   expect(screen.getByRole("option", { name: "Relatório mensal" })).toBeInTheDocument();
   expect(screen.queryByRole("option", { name: "Artigo 1" })).not.toBeInTheDocument();
   await user.click(screen.getByRole("option", { name: "Relatório mensal" }));
   expect(dialog().getByRole("button", { name: "Remover “Relatório mensal”" })).toBeInTheDocument();
+  expect(prerequisites()).toHaveValue("");
+  expect(prerequisites()).toHaveFocus();
   await user.click(dialog().getByRole("button", { name: "Criar tarefa" }));
   const sent = calls.find((c) => c.cmd === "create_task")!.args as { draft: { prerequisites: string[] } };
   expect(sent.draft.prerequisites).toEqual([idOf(monday, "Relatório mensal")]);
 });
 
+test("prerequisites are chosen and removed with the keyboard alone", async () => {
+  const { user, calls } = await openApp({ create_task: () => monday });
+  await user.click(screen.getAllByRole("button", { name: "+ Nova tarefa" })[0]);
+  await user.type(dialog().getByLabelText("Título"), "Revisão");
+  await user.click(group("Urgência").getByRole("radio", { name: "3 · preciso para a próxima etapa" }));
+  await user.click(group("Importância").getByRole("radio", { name: "3" }));
+  await user.click(prerequisites());
+  await user.keyboard("artigo");
+  const first = screen.getAllByRole("option")[0];
+  expect(prerequisites()).toHaveAttribute("aria-activedescendant", first.id);
+  await user.keyboard("{ArrowDown}");
+  const second = screen.getAllByRole("option")[1];
+  expect(prerequisites()).toHaveAttribute("aria-activedescendant", second.id);
+  const secondTitle = second.textContent!;
+  await user.keyboard("{Enter}");
+  expect(screen.getByRole("dialog")).toBeInTheDocument();
+  expect(dialog().getByRole("button", { name: `Remover “${secondTitle}”` })).toBeInTheDocument();
+  await user.keyboard("relat");
+  expect(screen.queryByRole("option", { name: secondTitle })).not.toBeInTheDocument();
+  await user.keyboard("{Enter}");
+  expect(dialog().getByRole("button", { name: "Remover “Relatório mensal”" })).toBeInTheDocument();
+  await user.keyboard("{Backspace}");
+  expect(dialog().queryByRole("button", { name: "Remover “Relatório mensal”" })).not.toBeInTheDocument();
+  expect(dialog().getByRole("button", { name: `Remover “${secondTitle}”` })).toBeInTheDocument();
+  await user.keyboard("relat{Escape}");
+  expect(screen.queryByRole("option")).not.toBeInTheDocument();
+  expect(screen.getByRole("dialog")).toBeInTheDocument();
+  await user.click(dialog().getByRole("button", { name: "Criar tarefa" }));
+  const sent = calls.find((c) => c.cmd === "create_task")!.args as { draft: { prerequisites: string[] } };
+  expect(sent.draft.prerequisites).toEqual([idOf(monday, secondTitle)]);
+});
+
 test("the task being edited is not offered as its own prerequisite and done tasks are marked", async () => {
   const { user } = await openApp();
   await chooseFromTaskMenu(user, "Assunto X", "Editar");
-  await user.click(dialog().getByRole("button", { name: "Adicionar pré-requisito" }));
+  await user.type(prerequisites(), "a");
   expect(screen.queryByRole("option", { name: "Assunto X" })).not.toBeInTheDocument();
+  await user.clear(prerequisites());
+  await user.type(prerequisites(), "fichamento");
   expect(screen.getByRole("option", { name: "Fichamento antigo (concluída)" })).toBeInTheDocument();
+});
+
+test("a search with no match says so", async () => {
+  const { user } = await openApp();
+  await user.click(screen.getAllByRole("button", { name: "+ Nova tarefa" })[0]);
+  await user.type(prerequisites(), "zzz");
+  expect(screen.queryByRole("option")).not.toBeInTheDocument();
+  expect(screen.getByText("Nenhuma tarefa encontrada.")).toBeInTheDocument();
 });
 
 test("a refused save keeps the form and shows the core message", async () => {
@@ -201,7 +248,7 @@ test("o formulário fecha por Cancelar ou Esc, sem ✕ no canto, como no mock", 
 const FIELD_ORDER = ["Título", "Urgência", "Importância", "Pré-requisitos", "Notas", "Conhecimento extra", "Mais detalhes"];
 
 function fieldElement(name: string) {
-  if (name === "Título" || name === "Notas") return dialog().getByLabelText(name);
+  if (name === "Título" || name === "Notas" || name === "Pré-requisitos") return dialog().getByLabelText(name);
   if (name === "Mais detalhes") return dialog().getByRole("button", { name: /^Mais detalhes/ });
   if (name === "Conhecimento extra") return dialog().getByRole("checkbox", { name });
   return dialog().getByRole("group", { name });
@@ -240,11 +287,20 @@ test("urgência, importância e dificuldade oferecem exatamente os níveis do co
   expectLevels("Dificuldade", ["1 · simples ou conhecido", "2 · normal", "3 · denso ou novo"]);
 });
 
-test("Mais detalhes começa fechado ao criar, sem resumo", async () => {
+test("Mais detalhes fechado e vazio mostra quais campos guarda; aberto, só o nome", async () => {
+  const { user } = await openApp();
+  await user.click(screen.getAllByRole("button", { name: "+ Nova tarefa" })[0]);
+  expect(details()).toHaveAccessibleName("Mais detalhes · dificuldade, páginas, tempo, prazo");
+  await user.click(details());
+  expect(details()).toHaveAccessibleName("Mais detalhes");
+  const labels = [...dialog().getByRole("region", { name: "Mais detalhes" }).querySelectorAll("legend, label")].map((e) => e.textContent);
+  expect(labels.filter((l) => ["Dificuldade", "Páginas", "Tempo estimado", "Prazo"].includes(l!))).toEqual(["Dificuldade", "Páginas", "Tempo estimado", "Prazo"]);
+});
+
+test("Mais detalhes começa fechado ao criar", async () => {
   const { user } = await openApp();
   await user.click(screen.getAllByRole("button", { name: "+ Nova tarefa" })[0]);
   expect(details()).toHaveAttribute("aria-expanded", "false");
-  expect(details()).toHaveAccessibleName("Mais detalhes");
   expect(dialog().queryByRole("group", { name: "Dificuldade" })).not.toBeInTheDocument();
   expect(dialog().getByLabelText("Páginas")).not.toBeVisible();
 });
@@ -256,7 +312,7 @@ test("Mais detalhes começa fechado ao editar e resume o que está preenchido", 
   expect(details()).toHaveAccessibleName(/^Mais detalhes · dificuldade 3, 30 páginas, prazo sex 25\/12/);
 });
 
-test("abrir pelo teclado mostra os quatro campos e o resumo acompanha o que se digita", async () => {
+test("abrir pelo teclado mostra os quatro campos e, ao fechar, o resumo traz o que se digitou", async () => {
   const { user, calls } = await openApp();
   await user.click(screen.getAllByRole("button", { name: "+ Nova tarefa" })[0]);
   details().focus();
@@ -265,10 +321,11 @@ test("abrir pelo teclado mostra os quatro campos e o resumo acompanha o que se d
   expect(group("Dificuldade").getAllByRole("radio")).toHaveLength(3);
   for (const label of ["Páginas", "Tempo estimado", "Prazo"]) expect(dialog().getByLabelText(label)).toBeVisible();
   await user.type(dialog().getByLabelText("Páginas"), "8");
-  expect(details()).toHaveAccessibleName("Mais detalhes · 8 páginas");
+  expect(details()).toHaveAccessibleName("Mais detalhes");
   details().focus();
   await user.keyboard(" ");
   expect(details()).toHaveAttribute("aria-expanded", "false");
+  expect(details()).toHaveAccessibleName("Mais detalhes · 8 páginas");
   expect(calls.some((c) => c.cmd === "create_task")).toBe(false);
 });
 
@@ -375,6 +432,16 @@ test("Space on the chosen difficulty clears it too", async () => {
   for (const radio of group("Dificuldade").getAllByRole("radio")) expect(radio).not.toBeChecked();
 });
 
+test("Space clears the chosen difficulty on its own, as in WebView2, which sends no click for a checked radio", async () => {
+  const { user } = await openApp();
+  await chooseFromTaskMenu(user, "Artigo 1", "Editar");
+  await user.click(details());
+  const dense = group("Dificuldade").getByRole("radio", { name: "3 · denso ou novo" });
+  act(() => dense.focus());
+  fireEvent.keyDown(dense, { key: " ", code: "Space" });
+  for (const radio of group("Dificuldade").getAllByRole("radio")) expect(radio).not.toBeChecked();
+});
+
 test("urgency and importance cannot be cleared by clicking again", async () => {
   const { user } = await openApp();
   await chooseFromTaskMenu(user, "Artigo 1", "Editar");
@@ -397,8 +464,41 @@ test("Tempo estimado shows the core estimate from the pages as its example", asy
   await vi.waitFor(() => expect(minutes).toHaveAttribute("placeholder", "em minutos"));
 });
 
+function heldEstimate() {
+  let release = () => {};
+  const handler = ({ pages }: Record<string, unknown>) =>
+    pages === 8 ? new Promise<number>((resolve) => (release = () => resolve(40))) : (pages as number) * 5;
+  return { handler, release: () => release() };
+}
+
+test("a late estimate for an old page count never replaces the current one", async () => {
+  const held = heldEstimate();
+  const { user } = await openApp({ estimate_minutes: held.handler });
+  await user.click(screen.getAllByRole("button", { name: "+ Nova tarefa" })[0]);
+  await user.click(details());
+  const minutes = dialog().getByLabelText("Tempo estimado");
+  await user.type(dialog().getByLabelText("Páginas"), "8");
+  await user.clear(dialog().getByLabelText("Páginas"));
+  await user.type(dialog().getByLabelText("Páginas"), "9");
+  await vi.waitFor(() => expect(minutes).toHaveAttribute("placeholder", "~45min (pelas páginas)"));
+  await act(async () => held.release());
+  expect(minutes).toHaveAttribute("placeholder", "~45min (pelas páginas)");
+});
+
+test("a late estimate after Páginas is cleared leaves the plain example", async () => {
+  const held = heldEstimate();
+  const { user } = await openApp({ estimate_minutes: held.handler });
+  await user.click(screen.getAllByRole("button", { name: "+ Nova tarefa" })[0]);
+  await user.click(details());
+  const minutes = dialog().getByLabelText("Tempo estimado");
+  await user.type(dialog().getByLabelText("Páginas"), "8");
+  await user.clear(dialog().getByLabelText("Páginas"));
+  await act(async () => held.release());
+  expect(minutes).toHaveAttribute("placeholder", "em minutos");
+});
+
 test("a refused estimate falls back to the plain example", async () => {
-  const { user } = await openApp({
+  const { user, calls } = await openApp({
     estimate_minutes: () => {
       throw "O número de páginas deve ser maior que zero.";
     },
@@ -406,7 +506,9 @@ test("a refused estimate falls back to the plain example", async () => {
   await user.click(screen.getAllByRole("button", { name: "+ Nova tarefa" })[0]);
   await user.click(details());
   await user.type(dialog().getByLabelText("Páginas"), "0");
-  await vi.waitFor(() => expect(dialog().getByLabelText("Tempo estimado")).toHaveAttribute("placeholder", "em minutos"));
+  await vi.waitFor(() => expect(calls).toContainEqual({ cmd: "estimate_minutes", args: { pages: 0, difficulty: null } }));
+  await act(async () => {});
+  expect(dialog().getByLabelText("Tempo estimado")).toHaveAttribute("placeholder", "em minutos");
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 });
 

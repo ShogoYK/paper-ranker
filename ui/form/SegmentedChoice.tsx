@@ -17,6 +17,8 @@ type SegmentedChoiceProps = {
 
 const accessibleNameOf = (choice: SegmentChoice) => (choice.meaning ? `${choice.label} · ${choice.meaning}` : choice.label);
 
+const SPACE = " ";
+
 export function SegmentedChoice({ legend, name, choices, value, required = false, deselectable = false, error, onChange }: SegmentedChoiceProps) {
   const errorId = useId();
   return (
@@ -50,6 +52,11 @@ export function SegmentedChoice({ legend, name, choices, value, required = false
               onChange={() => onChange(choice.value)}
               onClick={() => {
                 if (deselectable && value === choice.value) onChange("");
+              }}
+              onKeyDown={(event) => {
+                if (event.key !== SPACE || !deselectable || value !== choice.value) return;
+                event.preventDefault();
+                onChange("");
               }}
             />
             <span aria-hidden="true">{choice.label}</span>

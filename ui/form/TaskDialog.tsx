@@ -56,7 +56,6 @@ export function TaskDialog({ task, onClose }: { task: Task | null; onClose: () =
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
-  const prerequisitesLabelId = useId();
   const extraHintId = useId();
   const pageEstimate = usePageEstimate(values.pages, values.difficulty);
   const deadlineField = useRef<HTMLInputElement>(null);
@@ -119,22 +118,17 @@ export function TaskDialog({ task, onClose }: { task: Task | null; onClose: () =
             <SegmentedChoice legend="Urgência" name="urgency" choices={URGENCY_CHOICES} value={values.urgency} required error={fieldErrors.urgency} onChange={set("urgency")} />
             <SegmentedChoice legend="Importância" name="importance" choices={IMPORTANCE_CHOICES} value={values.importance} required error={fieldErrors.importance} onChange={set("importance")} />
           </div>
-          <div className="flex flex-col gap-1.5">
-            <div className="flex items-baseline gap-1.5">
-              <span id={prerequisitesLabelId} className="text-[13px] font-semibold">
-                Pré-requisitos
-              </span>
-              <FieldMark kind="optional" />
-            </div>
-            <div role="group" aria-labelledby={prerequisitesLabelId}>
+          <Field label="Pré-requisitos" mark="optional">
+            {(id) => (
               <PrerequisitePicker
+                inputId={id}
                 candidates={candidates}
                 chosen={values.prerequisites}
                 labelOf={prerequisiteLabelOf(library.snapshot)}
                 onChange={set("prerequisites")}
               />
-            </div>
-          </div>
+            )}
+          </Field>
           <Field label="Notas" mark="optional">
             {(id) => <Textarea id={id} placeholder="O que lembrar sobre esta tarefa" value={values.notes} onChange={(e) => set("notes")(e.target.value)} />}
           </Field>
@@ -154,33 +148,37 @@ export function TaskDialog({ task, onClose }: { task: Task | null; onClose: () =
             </span>
           </div>
           <MoreDetails open={detailsOpen} onOpenChange={setDetailsOpen} summary={detailsSummary(values, new Date())}>
-            <SegmentedChoice
-              legend="Dificuldade"
-              name="difficulty"
-              choices={DIFFICULTY_CHOICES}
-              value={values.difficulty}
-              deselectable
-              error={fieldErrors.difficulty}
-              onChange={set("difficulty")}
-            />
-            {numberField("pages", "Páginas", "text-center")}
-            {numberField("minutes", "Tempo estimado", undefined, pageEstimate === null ? "em minutos" : `${formatMinutes(pageEstimate)} (pelas páginas)`)}
-            <Field label="Prazo">
-              {(id) => (
-                <>
-                  <Input
-                    ref={deadlineField}
-                    id={id}
-                    type="date"
-                    value={values.deadline}
-                    aria-invalid={Boolean(fieldErrors.deadline)}
-                    aria-describedby={fieldErrors.deadline ? `${id}-error` : undefined}
-                    onChange={(e) => set("deadline")(e.target.value)}
-                  />
-                  <FieldMessage id={`${id}-error`} message={fieldErrors.deadline} />
-                </>
-              )}
-            </Field>
+            <div className="grid grid-cols-[minmax(0,1fr)_5.5em] items-start gap-x-3.5">
+              <SegmentedChoice
+                legend="Dificuldade"
+                name="difficulty"
+                choices={DIFFICULTY_CHOICES}
+                value={values.difficulty}
+                deselectable
+                error={fieldErrors.difficulty}
+                onChange={set("difficulty")}
+              />
+              {numberField("pages", "Páginas", "text-center")}
+            </div>
+            <div className="grid grid-cols-2 items-start gap-x-3.5">
+              {numberField("minutes", "Tempo estimado", undefined, pageEstimate === null ? "em minutos" : `${formatMinutes(pageEstimate)} (pelas páginas)`)}
+              <Field label="Prazo">
+                {(id) => (
+                  <>
+                    <Input
+                      ref={deadlineField}
+                      id={id}
+                      type="date"
+                      value={values.deadline}
+                      aria-invalid={Boolean(fieldErrors.deadline)}
+                      aria-describedby={fieldErrors.deadline ? `${id}-error` : undefined}
+                      onChange={(e) => set("deadline")(e.target.value)}
+                    />
+                    <FieldMessage id={`${id}-error`} message={fieldErrors.deadline} />
+                  </>
+                )}
+              </Field>
+            </div>
           </MoreDetails>
           {refusal && <Notice>{refusal}</Notice>}
           <DialogFooter className="mt-1.5 gap-2">

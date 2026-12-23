@@ -10,13 +10,45 @@ test("the next task opens the block with its inheritance and the queue follows",
   renderApp({ snapshot: monday });
   await screen.findByRole("region", { name: "Próxima tarefa" });
   expect(next().getByRole("heading", { name: "Artigo paralelo 1" })).toBeInTheDocument();
-  expect(next().getByText("U5 e I4 herdados de Artigo 1")).toBeInTheDocument();
-  expect(next().getByRole("button", { name: "Começar “Artigo paralelo 1”" })).toBeInTheDocument();
-  expect(next().getByRole("button", { name: "Concluir “Artigo paralelo 1”" })).toBeInTheDocument();
+  expect(next().getByText("~40min · 8 pág. · * herdado de Artigo 1")).toBeInTheDocument();
+  expect(next().getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual([
+    "Concluir “Artigo paralelo 1”",
+    "Começar “Artigo paralelo 1”",
+    "Mais ações para “Artigo paralelo 1”",
+  ]);
   expect(screen.queryByRole("region", { name: "Em andamento" })).not.toBeInTheDocument();
   const items = queueItems();
   expect(items.map((li) => within(li).getByRole("heading").textContent)).toEqual(["Artigo 1", "Relatório mensal", "Assunto X", "Assunto Y"]);
   expect(items.map((li) => li.querySelector("[data-position]")?.textContent)).toEqual(["2.", "3.", "4.", "5."]);
+});
+
+test("the section labels are headings named in plain case", async () => {
+  renderApp({ snapshot: mondayTwoStarted });
+  await screen.findByRole("region", { name: "Próxima tarefa" });
+  for (const name of ["Próxima tarefa", "Em andamento", "Depois", "Conhecimento extra"]) {
+    const heading = screen.getByRole("heading", { level: 2, name });
+    expect(heading).toHaveTextContent(new RegExp(`^${name}$`));
+    expect(heading).toHaveClass("uppercase");
+  }
+});
+
+test("the front in-progress card keeps the core order of its actions and a one-line meta", async () => {
+  renderApp({ snapshot: mondayTwoStarted });
+  const inProgress = within(await screen.findByRole("region", { name: "Em andamento" }));
+  const front = within(inProgress.getByRole("article"));
+  const title = mondayTwoStarted.inProgress[0].task.title;
+  expect(front.getByRole("heading", { level: 3, name: title })).toBeInTheDocument();
+  expect(front.getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual([
+    `Pausar “${title}”`,
+    `Concluir “${title}”`,
+    `Mais ações para “${title}”`,
+  ]);
+});
+
+test("a task with a deadline and prerequisites shows them in the meta line of the block", async () => {
+  renderApp({ snapshot: mondayNextDone });
+  await screen.findByRole("region", { name: "Próxima tarefa" });
+  expect(next().getByText("~4h · 30 pág. · dif. 3 · sex 25/12 · depois de Artigo paralelo 1 (concluída)")).toBeInTheDocument();
 });
 
 test("every task shows urgency, importance and extra without opening it", async () => {

@@ -41,7 +41,7 @@ export function RecommendationView() {
   }
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-4">
       <NextBlock next={first ?? null} inProgressSlot={isNonEmpty(deck.tasks) ? <InProgressDeck tasks={deck.tasks} onBringToFront={deck.bringToFront} /> : null} />
       {(rest.length > 0 || snapshot.extras.length > 0) && (
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
@@ -59,7 +59,8 @@ export function RecommendationView() {
       )}
       {snapshot.done.length > 0 && (
         <div className="flex flex-col gap-3">
-          <Button variant="ghost" className="self-start" aria-expanded={showDone} onClick={() => setShowDone(!showDone)}>
+          <Button variant="ghost" className="self-start px-2 text-muted-foreground" aria-expanded={showDone} onClick={() => setShowDone(!showDone)}>
+            <span aria-hidden="true">{showDone ? "▾" : "▸"}</span>
             Concluídas ({snapshot.done.length})
           </Button>
           {showDone && (

@@ -5,7 +5,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { useDialogs } from "@/dialogs/DialogsProvider";
 import { useLibrary } from "@/library/LibraryProvider";
 
-export function TaskMenu({ ranked }: { ranked: RankedTask }) {
+export function TaskMenu({ ranked, size = "sm" }: { ranked: RankedTask; size?: "default" | "sm" }) {
   const library = useLibrary();
   const dialogs = useDialogs();
   const { id, title } = ranked.task;
@@ -13,7 +13,7 @@ export function TaskMenu({ ranked }: { ranked: RankedTask }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon-sm" aria-label={label} title={label} disabled={library.busy}>
+        <Button variant="ghost" size={size === "default" ? "icon" : "icon-sm"} aria-label={label} title={label} disabled={library.busy}>
           <Ellipsis aria-hidden />
         </Button>
       </DropdownMenuTrigger>

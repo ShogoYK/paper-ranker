@@ -41,14 +41,14 @@
 
 **Interfaces:** Produces `TabsList variant="segmented"` (a variante `line` sai, ninguém mais a usa).
 
-- [ ] **Step 0:** `git tag pre-v5` no commit atual.
-- [ ] **Step 1: Teste vermelho.** Em `App.test.tsx`, `test("the bar shows the PAPER RANKER wordmark with RANKER apart")`: o `heading` de nível 1 tem nome acessível "Paper Ranker" e contém um elemento com texto exato "Ranker" separado de "Paper" (`within(h1).getByText("Ranker")`). `test("the tabs are a segmented control")`: o `tablist` tem `data-variant="segmented"`.
-- [ ] **Step 2:** `npx vitest run ui/App.test.tsx` → FAIL.
-- [ ] **Step 3: Implementar.** `<h1>` em Inter (`font-sans`) negrito, `text-[13.5px] uppercase tracking-[0.22em] [word-spacing:0.45em]`, `Paper <span className="text-brand">Ranker</span>`. Abas: variante `segmented` em `tabsListVariants` = cápsula `bg-muted border rounded-[9px] p-[3px] gap-0.5`; gatilho ativo `bg-card text-foreground font-semibold shadow-sm`, inativo `text-muted-foreground font-medium`, `px-3.5`. Sem `after:` (sublinhado) nem `text-brand` no ativo. Contêiner `max-w-[1150px]`, barra com `gap-7`, linha `border-b` na cor `rule-soft`. ◐ e ⋯ como botões de ícone 34 px apagados.
-- [ ] **Step 4:** `npm run check` → exit 0.
-- [ ] **Step 5: App real.** Exemplo de segunda-feira com duas em andamento (Livro Y e Assunto X), 1250 px, Papel e Escuro; comparar com o topo de `recomendacao.png`.
-- [ ] **Step 6:** Revisor frio (PNG + diff + screenshots). Corrigir achados.
-- [ ] **Step 7:** Commit `feat(ui): barra com o nome em caixa-alta e abas segmentadas (V5)`.
+- [x] **Step 0:** `git tag pre-v5` no commit atual.
+- [x] **Step 1: Teste vermelho.** Em `App.test.tsx`, `test("the bar shows the PAPER RANKER wordmark with RANKER apart")`: o `heading` de nível 1 tem nome acessível "Paper Ranker" e contém um elemento com texto exato "Ranker" separado de "Paper" (`within(h1).getByText("Ranker")`). `test("the tabs are a segmented control")`: o `tablist` tem `data-variant="segmented"`.
+- [x] **Step 2:** `npx vitest run ui/App.test.tsx` → FAIL.
+- [x] **Step 3: Implementar.** `<h1>` em Inter (`font-sans`) negrito, `text-[13.5px] uppercase tracking-[0.22em] [word-spacing:0.45em]`, `Paper <span className="text-brand">Ranker</span>`. Abas: variante `segmented` em `tabsListVariants` = cápsula `bg-muted border rounded-[9px] p-[3px] gap-0.5`; gatilho ativo `bg-card text-foreground font-semibold shadow-sm`, inativo `text-muted-foreground font-medium`, `px-3.5`. Sem `after:` (sublinhado) nem `text-brand` no ativo. Contêiner `max-w-[1150px]`, barra com `gap-7`, linha `border-b` na cor `rule-soft`. ◐ e ⋯ como botões de ícone 34 px apagados.
+- [x] **Step 4:** `npm run check` → exit 0.
+- [x] **Step 5: App real.** Exemplo de segunda-feira com duas em andamento (Livro Y e Assunto X), 1250 px, Papel e Escuro; comparar com o topo de `recomendacao.png`.
+- [x] **Step 6:** Revisor frio (PNG + diff + screenshots). Corrigir achados.
+- [x] **Step 7:** Commit `feat(ui): barra com o nome em caixa-alta e abas segmentadas (V5)`.
 
 ### Task 2: Recomendação — bloco "Próxima tarefa" e em andamento
 

@@ -2,6 +2,7 @@ import { useId, useRef } from "react";
 import type { RankedTask, TaskId } from "@/api/types";
 import { TaskActions } from "@/components/TaskActions";
 import type { NonEmpty } from "@/lib/utils";
+import { SectionLabel } from "./SectionLabel";
 import { TaskSummary } from "./TaskSummary";
 
 const MAX_EDGES = 2;
@@ -22,25 +23,31 @@ export function InProgressDeck({ tasks, onBringToFront }: { tasks: NonEmpty<Rank
   };
 
   return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-3">
-      <div className="flex items-baseline justify-between gap-2">
-        <h2 id={headingId} className="text-sm font-semibold text-muted-foreground">
-          Em andamento
-        </h2>
-        {tasks.length > 1 && <span className="text-xs text-muted-foreground">{`1 de ${tasks.length}`}</span>}
+    <section aria-labelledby={headingId} className="flex flex-col">
+      <div className="mb-2.5 flex items-baseline justify-between gap-2">
+        <SectionLabel id={headingId}>Em andamento</SectionLabel>
+        {tasks.length > 1 && <span className="text-[12.5px] text-muted-foreground">{`1 de ${tasks.length}`}</span>}
       </div>
-      {edges.map((ranked) => (
+      {edges.map((ranked, index) => (
         <button
           key={ranked.task.id}
           type="button"
           aria-label={`Trazer “${ranked.task.title}” para a frente`}
-          className="deck-motion truncate rounded-md border bg-card px-3 py-1.5 text-left text-sm text-muted-foreground hover:text-foreground"
+          style={{ marginInline: `${(edges.length - index) * 8}px` }}
+          className="deck-motion truncate rounded-t-lg border border-b-0 px-2.5 py-[5px] text-left text-[12.5px] text-muted-foreground hover:text-foreground"
           onClick={() => bringForward(ranked.task.id)}
         >
           {ranked.task.title}
         </button>
       ))}
-      <article key={front.task.id} ref={focusIfBroughtForward} tabIndex={-1} aria-label={front.task.title} data-task className="deck-motion flex flex-col gap-3">
+      <article
+        key={front.task.id}
+        ref={focusIfBroughtForward}
+        tabIndex={-1}
+        aria-label={front.task.title}
+        data-task
+        className="deck-motion flex flex-col gap-2.5 rounded-lg border bg-card px-3 py-2.5"
+      >
         <TaskSummary ranked={front} size="card" notes="full" />
         <TaskActions ranked={front} />
       </article>

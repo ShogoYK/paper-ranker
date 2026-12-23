@@ -27,9 +27,8 @@ function Mark({ text, label, inherited, tone }: { text: string; label: string; i
       aria-label={label}
       title={label}
       className={cn(
-        "inline-flex h-6 min-w-9 items-center justify-center rounded-md px-1.5 text-xs font-semibold ring-1 ring-(--badge-edge) ring-inset",
+        "inline-flex h-5 items-center justify-center rounded-[4px] px-1.5 text-[11.5px] font-bold ring-1 ring-(--badge-edge) ring-inset",
         tone,
-        inherited && "outline-2 outline-dashed outline-offset-1 outline-muted-foreground",
       )}
     >
       {text}
@@ -71,7 +70,7 @@ export function ExtraBadge() {
     <span
       aria-label="Conhecimento extra"
       title="Conhecimento extra"
-      className="inline-flex h-6 items-center rounded-md border border-extra px-1.5 text-xs font-semibold text-extra"
+      className="inline-flex h-5 items-center rounded-[4px] border border-extra px-1.5 text-[11.5px] font-semibold text-extra"
     >
       extra
     </span>

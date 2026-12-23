@@ -44,7 +44,7 @@ test("badges show effective values and mark inherited ones with their source", a
   expect(urgency).toHaveTextContent("U5*");
   expect(urgency).toHaveAttribute("title", "Urgência 5, herdada de Artigo 1");
   expect(card("Artigo paralelo 1").getByLabelText("Importância 4, herdada de Artigo 1")).toHaveTextContent("I4*");
-  expect(card("Artigo paralelo 1").getByText("U5 e I4 herdados de Artigo 1")).toBeInTheDocument();
+  expect(card("Artigo paralelo 1").getByText("herdado de Artigo 1")).toBeInTheDocument();
   expect(card("Artigo 1").getByLabelText("Urgência 5")).toHaveTextContent(/^U5$/);
   expect(card("Curiosidade Foucault").getByLabelText("Conhecimento extra")).toHaveTextContent("extra");
   expect(card("Artigo 1").queryByLabelText("Conhecimento extra")).not.toBeInTheDocument();

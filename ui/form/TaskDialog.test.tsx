@@ -146,19 +146,12 @@ test("a non-integer number is caught before sending", async () => {
   expect(calls.some((c) => c.cmd === "create_task")).toBe(false);
 });
 
-test("cancel closes without sending", async () => {
-  const { user, calls } = await openApp();
+test("cancel closes without saving anything", async () => {
+  const { user, calls } = await openApp({ estimate_minutes: () => 240 });
   await chooseFromTaskMenu(user, "Artigo 1", "Editar");
   await user.click(dialog().getByRole("button", { name: "Cancelar" }));
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-  expect(calls.map((c) => c.cmd)).toEqual(["get_snapshot"]);
-});
-
-test("delete from the editor asks for confirmation", async () => {
-  const { user } = await openApp();
-  await chooseFromTaskMenu(user, "Assunto X", "Editar");
-  await user.click(dialog().getByRole("button", { name: "Excluir" }));
-  expect(screen.getByRole("alertdialog", { name: "Excluir “Assunto X”?" })).toBeInTheDocument();
+  expect(calls.map((c) => c.cmd).filter((cmd) => cmd !== "estimate_minutes")).toEqual(["get_snapshot"]);
 });
 
 test("clicking a title in the table opens its editor", async () => {
@@ -176,22 +169,6 @@ test("a half-typed deadline keeps the dialog open instead of erasing the deadlin
   await user.click(dialog().getByRole("button", { name: "Salvar" }));
   expect(deadline).toHaveAccessibleDescription("Use uma data completa, com ano de 4 dígitos.");
   expect(calls.some((c) => c.cmd === "update_task")).toBe(false);
-});
-
-test("cancelling a delete from the editor goes back to the edit in progress", async () => {
-  const { user, calls } = await openApp({ delete_task: () => monday });
-  await chooseFromTaskMenu(user, "Assunto X", "Editar");
-  await user.clear(dialog().getByLabelText("Título"));
-  await user.type(dialog().getByLabelText("Título"), "Assunto X revisado");
-  await user.click(dialog().getByRole("button", { name: "Excluir" }));
-  await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Cancelar" }));
-  expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
-  expect(dialog().getByLabelText("Título")).toHaveValue("Assunto X revisado");
-
-  await user.click(dialog().getByRole("button", { name: "Excluir" }));
-  await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Excluir" }));
-  expect(calls).toContainEqual({ cmd: "delete_task", args: { id: idOf(monday, "Assunto X") } });
-  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });
 
 test("a done prerequisite is marked in the editor", async () => {
@@ -212,12 +189,13 @@ test("clicking anywhere on a table row opens its editor, but its buttons do thei
   expect(dialog().getByLabelText("Título")).toHaveValue("Assunto Y");
 });
 
-test("o botão de fechar o formulário tem nome em português", async () => {
+test("o formulário fecha por Cancelar ou Esc, sem ✕ no canto, como no mock", async () => {
   const { user } = await openApp();
   await user.click(screen.getByRole("button", { name: "+ Nova tarefa" }));
   const dialog = await screen.findByRole("dialog");
-  expect(within(dialog).getByRole("button", { name: "Fechar" })).toBeInTheDocument();
-  expect(within(dialog).queryByRole("button", { name: "Close" })).not.toBeInTheDocument();
+  expect(within(dialog).queryByRole("button", { name: /Fechar|Close/ })).not.toBeInTheDocument();
+  await user.keyboard("{Escape}");
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });
 
 const FIELD_ORDER = ["Título", "Urgência", "Importância", "Pré-requisitos", "Notas", "Conhecimento extra", "Mais detalhes"];
@@ -259,7 +237,7 @@ test("urgência, importância e dificuldade oferecem exatamente os níveis do co
   };
   expectLevels("Urgência", ["1 · não é urgente", "3 · preciso para a próxima etapa", "5 · urgente imediato"]);
   expectLevels("Importância", ["1", "2", "3", "4", "5"]);
-  expectLevels("Dificuldade", ["Sem dificuldade", "1 · simples ou conhecido", "2 · normal", "3 · denso ou novo"]);
+  expectLevels("Dificuldade", ["1 · simples ou conhecido", "2 · normal", "3 · denso ou novo"]);
 });
 
 test("Mais detalhes começa fechado ao criar, sem resumo", async () => {
@@ -284,8 +262,8 @@ test("abrir pelo teclado mostra os quatro campos e o resumo acompanha o que se d
   details().focus();
   await user.keyboard("{Enter}");
   expect(details()).toHaveAttribute("aria-expanded", "true");
-  expect(group("Dificuldade").getAllByRole("radio")).toHaveLength(4);
-  for (const label of ["Páginas", "Tempo estimado (min)", "Prazo"]) expect(dialog().getByLabelText(label)).toBeVisible();
+  expect(group("Dificuldade").getAllByRole("radio")).toHaveLength(3);
+  for (const label of ["Páginas", "Tempo estimado", "Prazo"]) expect(dialog().getByLabelText(label)).toBeVisible();
   await user.type(dialog().getByLabelText("Páginas"), "8");
   expect(details()).toHaveAccessibleName("Mais detalhes · 8 páginas");
   details().focus();
@@ -335,7 +313,7 @@ test("data pela metade com a seção fechada ainda é recusada", async () => {
 const DETAIL_CONTROLS: Record<(typeof DETAIL_FIELDS)[number], { kind: "group" | "label"; name: string }> = {
   difficulty: { kind: "group", name: "Dificuldade" },
   pages: { kind: "label", name: "Páginas" },
-  minutes: { kind: "label", name: "Tempo estimado (min)" },
+  minutes: { kind: "label", name: "Tempo estimado" },
   deadline: { kind: "label", name: "Prazo" },
 };
 
@@ -352,4 +330,88 @@ test("Mais detalhes contém exatamente os campos de DETAIL_FIELDS", async () => 
   const regionElement = document.getElementById(details().getAttribute("aria-controls")!)!;
   const singleControls = regionElement.querySelectorAll("input:not([type=radio]), textarea, select");
   expect(singleControls).toHaveLength(DETAIL_FIELDS.filter((field) => DETAIL_CONTROLS[field].kind === "label").length);
+});
+
+test("the form follows the mock: no subtitle, examples inside the fields, the extra hint", async () => {
+  const { user } = await openApp();
+  await user.click(screen.getAllByRole("button", { name: "+ Nova tarefa" })[0]);
+  expect(screen.getByRole("dialog", { name: "Nova tarefa" })).not.toHaveAttribute("aria-describedby");
+  expect(dialog().queryByText(/obrigatórios/)).not.toBeInTheDocument();
+  expect(dialog().getByLabelText("Título")).toHaveAttribute("placeholder", "Ex.: Ler artigo do Foucault");
+  expect(dialog().getByLabelText("Notas")).toHaveAttribute("placeholder", "O que lembrar sobre esta tarefa");
+  expect(dialog().getByRole("checkbox", { name: "Conhecimento extra" })).toHaveAccessibleDescription("fora da fila principal");
+});
+
+test("the segments show only the number; the meaning stays in the accessible name", async () => {
+  const { user } = await openApp();
+  await user.click(screen.getAllByRole("button", { name: "+ Nova tarefa" })[0]);
+  await user.click(details());
+  for (const meaning of ["não é urgente", "urgente imediato", "simples ou conhecido", "denso ou novo"]) {
+    expect(dialog().queryByText(meaning)).not.toBeInTheDocument();
+  }
+  expect(dialog().queryByText("—")).not.toBeInTheDocument();
+  expect(group("Urgência").getByRole("radio", { name: "5 · urgente imediato" })).toBeInTheDocument();
+});
+
+test("clicking the chosen difficulty again clears it, and saving sends no difficulty", async () => {
+  const { user, calls } = await openApp({ update_task: () => monday });
+  await chooseFromTaskMenu(user, "Artigo 1", "Editar");
+  await user.click(details());
+  const dense = group("Dificuldade").getByRole("radio", { name: "3 · denso ou novo" });
+  expect(dense).toBeChecked();
+  await user.click(dense);
+  for (const radio of group("Dificuldade").getAllByRole("radio")) expect(radio).not.toBeChecked();
+  await user.click(dialog().getByRole("button", { name: "Salvar" }));
+  const sent = calls.find((c) => c.cmd === "update_task")!.args as { draft: { difficulty: number | null } };
+  expect(sent.draft.difficulty).toBeNull();
+});
+
+test("Space on the chosen difficulty clears it too", async () => {
+  const { user } = await openApp();
+  await chooseFromTaskMenu(user, "Artigo 1", "Editar");
+  await user.click(details());
+  group("Dificuldade").getByRole("radio", { name: "3 · denso ou novo" }).focus();
+  await user.keyboard(" ");
+  for (const radio of group("Dificuldade").getAllByRole("radio")) expect(radio).not.toBeChecked();
+});
+
+test("urgency and importance cannot be cleared by clicking again", async () => {
+  const { user } = await openApp();
+  await chooseFromTaskMenu(user, "Artigo 1", "Editar");
+  const urgent = group("Urgência").getByRole("radio", { name: "5 · urgente imediato" });
+  await user.click(urgent);
+  expect(urgent).toBeChecked();
+});
+
+test("Tempo estimado shows the core estimate from the pages as its example", async () => {
+  const { user, calls } = await openApp({ estimate_minutes: () => 40 });
+  await user.click(screen.getAllByRole("button", { name: "+ Nova tarefa" })[0]);
+  await user.click(details());
+  const minutes = dialog().getByLabelText("Tempo estimado");
+  expect(minutes).toHaveAttribute("placeholder", "em minutos");
+  await user.type(dialog().getByLabelText("Páginas"), "8");
+  await user.click(group("Dificuldade").getByRole("radio", { name: "2 · normal" }));
+  await vi.waitFor(() => expect(minutes).toHaveAttribute("placeholder", "~40min (pelas páginas)"));
+  expect(calls).toContainEqual({ cmd: "estimate_minutes", args: { pages: 8, difficulty: 2 } });
+  await user.clear(dialog().getByLabelText("Páginas"));
+  await vi.waitFor(() => expect(minutes).toHaveAttribute("placeholder", "em minutos"));
+});
+
+test("a refused estimate falls back to the plain example", async () => {
+  const { user } = await openApp({
+    estimate_minutes: () => {
+      throw "O número de páginas deve ser maior que zero.";
+    },
+  });
+  await user.click(screen.getAllByRole("button", { name: "+ Nova tarefa" })[0]);
+  await user.click(details());
+  await user.type(dialog().getByLabelText("Páginas"), "0");
+  await vi.waitFor(() => expect(dialog().getByLabelText("Tempo estimado")).toHaveAttribute("placeholder", "em minutos"));
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});
+
+test("the editor has no delete button; deleting lives in the ⋯ menu", async () => {
+  const { user } = await openApp();
+  await chooseFromTaskMenu(user, "Assunto X", "Editar");
+  expect(dialog().queryByRole("button", { name: "Excluir" })).not.toBeInTheDocument();
 });

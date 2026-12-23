@@ -99,14 +99,14 @@
 - Test: `crates/pr-core/tests/estimate.rs` (ou o arquivo de teste de estimativa existente), `src-tauri/tests/commands.rs` (o existente), `ui/form/TaskDialog.test.tsx`
 
 **Interfaces:**
-- Produces `pr_core::estimate_from_pages(pages: u32, difficulty: Option<Difficulty>) -> u32`; `estimated_minutes` passa a usá-la.
+- Produces `pr_core::page_estimate(pages: u32, difficulty: Option<u8>) -> Result<u32, ValidationError>` (recusa 0 páginas e dificuldade fora de 1–3, como uma tarefa salva); `estimated_minutes` e ela usam a mesma conta privada `from_pages`.
 - Produces comando Tauri `estimate_minutes(pages: u32, difficulty: Option<u8>) -> Result<u32, String>` (dificuldade fora de 1–3 → a mensagem de validação do core) e `commands.estimateMinutes(pages, difficulty)`.
 - Produces `SegmentedChoice` prop `deselectable?: boolean`.
 
-- [ ] **Step 1: Testes vermelhos (Rust).** `estimate_from_pages(8, Some(Difficulty::Normal)) == 40`, `(8, None) == 40`, `(10, Some(Dense)) == 80`, `(u32::MAX, Some(Dense))` satura. Comando pelo IPC: `estimate_minutes { pages: 8, difficulty: 2 }` → `40`; `difficulty: 7` → erro com a mensagem do core.
-- [ ] **Step 2:** `cargo test` → FAIL.
-- [ ] **Step 3:** Implementar no core e no `src-tauri`; registrar em `with_commands`.
-- [ ] **Step 4: Testes vermelhos (UI)**, em `TaskDialog.test.tsx`:
+- [x] **Step 1: Testes vermelhos (Rust).** `estimate_from_pages(8, Some(Difficulty::Normal)) == 40`, `(8, None) == 40`, `(10, Some(Dense)) == 80`, `(u32::MAX, Some(Dense))` satura. Comando pelo IPC: `estimate_minutes { pages: 8, difficulty: 2 }` → `40`; `difficulty: 7` → erro com a mensagem do core.
+- [x] **Step 2:** `cargo test` → FAIL.
+- [x] **Step 3:** Implementar no core e no `src-tauri`; registrar em `with_commands`.
+- [x] **Step 4: Testes vermelhos (UI)**, em `TaskDialog.test.tsx`:
   - sem subtítulo (nenhum texto "Só título, urgência e importância são obrigatórios.");
   - placeholders: Título `Ex.: Ler artigo do Foucault`, Notas `O que lembrar sobre esta tarefa`, Prazo `dd/mm/aaaa`;
   - "Conhecimento extra" com a dica `fora da fila principal` como descrição acessível do checkbox;
@@ -114,10 +114,10 @@
   - Review Focus 4: editar Artigo 1 (dificuldade 3), clicar no rádio 3 de novo → nenhum marcado; Salvar envia `difficulty: null`. Com teclado: Espaço no rádio escolhido também desmarca;
   - "Tempo estimado" (rótulo sem "(min)"): com Páginas `8` e Dificuldade `2`, o placeholder vira `~40min (pelas páginas)` vindo de `estimate_minutes` (handler do IPC devolve 40; `calls` registra `{ pages: 8, difficulty: 2 }`); sem páginas, placeholder `em minutos`; minutos digitados não chamam o comando;
   - editar não tem botão "Excluir" (o mock não tem; Excluir fica no menu ⋯).
-- [ ] **Step 5:** `npx vitest run ui/form` → FAIL.
-- [ ] **Step 6: Implementar.** Título do diálogo Fraunces 22 px semibold, sem `DialogDescription` visível (o Radix exige descrição ou `aria-describedby={undefined}`; use o segundo). Rótulos `text-[13px] font-semibold`, `*` em `text-destructive`. Campos `bg-background rounded-lg min-h-9`. Segmentos como `.seg`: grade de colunas iguais, borda, fundo `background`, escolhido `bg-foreground text-card` (não lavanda), `deselectable` na Dificuldade (clique ou Espaço no escolhido chama `onChange("")`). A estimativa: `useEffect` sobre `pages`/`difficulty` válidos que chama `commands.estimateMinutes` e guarda o número; placeholder `${formatMinutes(n)} (pelas páginas)`. Prazo: continua `<input type="date">`; o WebView2 mostra `dd/mm/aaaa` com `--lang=pt-BR` em `app.windows[0].additionalBrowserArgs` do `tauri.conf.json`, somado aos argumentos padrão do Tauri (`--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection`). Remover o botão e o fluxo "Excluir a partir do editor" do `TaskDialog` e do `DialogsProvider` (testes que o cobrem saem junto, com este motivo).
-- [ ] **Step 7:** `npm run check` → exit 0.
-- [ ] **Step 8: App real** (com `--lang=pt-BR` também em `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS`): os três estados de `formulario.png` nos dois temas; o campo Prazo mostra `dd/mm/aaaa`.
+- [x] **Step 5:** `npx vitest run ui/form` → FAIL.
+- [x] **Step 6: Implementar.** Título do diálogo Fraunces 22 px semibold, sem `DialogDescription` visível (o Radix exige descrição ou `aria-describedby={undefined}`; use o segundo). Rótulos `text-[13px] font-semibold`, `*` em `text-destructive`. Campos `bg-background rounded-lg min-h-9`. Segmentos como `.seg`: grade de colunas iguais, borda, fundo `background`, escolhido `bg-foreground text-card` (não lavanda), `deselectable` na Dificuldade (clique ou Espaço no escolhido chama `onChange("")`). A estimativa: `useEffect` sobre `pages`/`difficulty` válidos que chama `commands.estimateMinutes` e guarda o número; placeholder `${formatMinutes(n)} (pelas páginas)`. Prazo: continua `<input type="date">`; o WebView2 mostra `dd/mm/aaaa` com `--lang=pt-BR` em `app.windows[0].additionalBrowserArgs` do `tauri.conf.json`, somado aos argumentos padrão do Tauri (`--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection`). Remover o botão e o fluxo "Excluir a partir do editor" do `TaskDialog` e do `DialogsProvider` (testes que o cobrem saem junto, com este motivo).
+- [x] **Step 7:** `npm run check` → exit 0.
+- [x] **Step 8: App real** (com `--lang=pt-BR` também em `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS`): os três estados de `formulario.png` nos dois temas; o campo Prazo mostra `dd/mm/aaaa`.
 - [ ] **Step 9:** Revisor frio. Corrigir.
 - [ ] **Step 10:** Commit `feat(ui): campos do formulário como no mock, com a estimativa do core (V5)`.
 

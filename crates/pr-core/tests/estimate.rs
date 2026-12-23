@@ -26,3 +26,20 @@ fn absurd_page_count_saturates() {
     let t = make(TaskDraft { pages: Some(u32::MAX), difficulty: Some(3), ..draft("t", 1, 1) }, 0);
     assert_eq!(estimated_minutes(&t), Some(u32::MAX));
 }
+
+#[test]
+fn page_estimate_uses_the_same_rate_as_a_saved_task() {
+    assert_eq!(page_estimate(8, Some(2)), Ok(40));
+    assert_eq!(page_estimate(8, None), Ok(40));
+    assert_eq!(page_estimate(10, Some(3)), Ok(80));
+    assert_eq!(page_estimate(10, Some(1)), Ok(30));
+    assert_eq!(page_estimate(u32::MAX, Some(3)), Ok(u32::MAX));
+    let saved = make(TaskDraft { pages: Some(12), difficulty: Some(3), ..draft("t", 1, 1) }, 0);
+    assert_eq!(page_estimate(12, Some(3)).ok(), estimated_minutes(&saved));
+}
+
+#[test]
+fn page_estimate_refuses_what_a_task_would_refuse() {
+    assert_eq!(page_estimate(8, Some(7)), Err(ValidationError::InvalidDifficulty(7)));
+    assert_eq!(page_estimate(0, Some(2)), Err(ValidationError::ZeroPages));
+}

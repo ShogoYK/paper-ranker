@@ -5,6 +5,7 @@ export const commands = {
   getSnapshot: () => invoke<Snapshot>("get_snapshot"),
   createTask: (draft: TaskDraft) => invoke<Snapshot>("create_task", { draft }),
   updateTask: (id: TaskId, draft: TaskDraft) => invoke<Snapshot>("update_task", { id, draft }),
+  estimateMinutes: (pages: number, difficulty: number | null) => invoke<number>("estimate_minutes", { pages, difficulty }),
   startTask: (id: TaskId) => invoke<Snapshot>("start_task", { id }),
   pauseTask: (id: TaskId) => invoke<Snapshot>("pause_task", { id }),
   completeTask: (id: TaskId) => invoke<Snapshot>("complete_task", { id }),

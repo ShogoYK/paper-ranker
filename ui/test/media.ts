@@ -37,7 +37,7 @@ export const setSystemDark = (dark: boolean) => answer(DARK_QUERY, dark);
 
 export const setPrimaryPointerCoarse = (coarse: boolean) => answer(COARSE_POINTER_QUERY, coarse);
 
-export function resetSystemTheme() {
+export function resetMedia() {
   answers.clear();
   listeners.clear();
 }

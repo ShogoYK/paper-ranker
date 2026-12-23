@@ -13,6 +13,7 @@ pub fn with_commands<R: Runtime>(builder: Builder<R>) -> Builder<R> {
         commands::get_snapshot,
         commands::create_task,
         commands::update_task,
+        commands::estimate_minutes,
         commands::start_task,
         commands::pause_task,
         commands::complete_task,

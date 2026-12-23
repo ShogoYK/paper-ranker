@@ -3,27 +3,26 @@ import { DIFFICULTY_LEVELS, IMPORTANCE_LEVELS, URGENCY_LEVELS, type DifficultyLe
 import { allTasks, prerequisiteLabelOf } from "@/api/snapshot";
 import { Notice } from "@/components/Notice";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useLibrary } from "@/library/LibraryProvider";
+import { formatMinutes } from "@/format";
 import { DETAIL_FIELDS, detailsSummary } from "./details";
 import { emptyForm, formFromTask, toDraft, type FormValues } from "./draft";
 import { FieldMark } from "./FieldMark";
 import { MoreDetails } from "./MoreDetails";
 import { PrerequisitePicker } from "./PrerequisitePicker";
 import { SegmentedChoice, type SegmentChoice } from "./SegmentedChoice";
+import { usePageEstimate } from "./usePageEstimate";
 
 const URGENCY_MEANINGS: Record<UrgencyLevel, string> = { 1: "não é urgente", 3: "preciso para a próxima etapa", 5: "urgente imediato" };
 const DIFFICULTY_MEANINGS: Record<DifficultyLevel, string> = { 1: "simples ou conhecido", 2: "normal", 3: "denso ou novo" };
 
 const URGENCY_CHOICES: SegmentChoice[] = URGENCY_LEVELS.map((level) => ({ value: String(level), label: String(level), meaning: URGENCY_MEANINGS[level] }));
 const IMPORTANCE_CHOICES: SegmentChoice[] = IMPORTANCE_LEVELS.map((level) => ({ value: String(level), label: String(level) }));
-const DIFFICULTY_CHOICES: SegmentChoice[] = [
-  { value: "", label: "Sem dificuldade", shown: "—" },
-  ...DIFFICULTY_LEVELS.map((level) => ({ value: String(level), label: String(level), meaning: DIFFICULTY_MEANINGS[level] })),
-];
+const DIFFICULTY_CHOICES: SegmentChoice[] = DIFFICULTY_LEVELS.map((level) => ({ value: String(level), label: String(level), meaning: DIFFICULTY_MEANINGS[level] }));
 
 type FieldErrors = Partial<Record<keyof FormValues, string>>;
 
@@ -41,7 +40,9 @@ function Field({ label, mark, children }: { label: string; mark?: "required" | "
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-baseline gap-1.5">
-        <Label htmlFor={id}>{label}</Label>
+        <Label htmlFor={id} className="text-[13px] font-semibold">
+          {label}
+        </Label>
         {mark && <FieldMark kind={mark} />}
       </div>
       {children(id)}
@@ -49,16 +50,15 @@ function Field({ label, mark, children }: { label: string; mark?: "required" | "
   );
 }
 
-type TaskDialogProps = { onClose: () => void } & ({ task: null } | { task: Task; onDelete: (task: Task) => void });
-
-export function TaskDialog(props: TaskDialogProps) {
-  const { task, onClose } = props;
+export function TaskDialog({ task, onClose }: { task: Task | null; onClose: () => void }) {
   const library = useLibrary();
   const [values, setValues] = useState<FormValues>(() => (task ? formFromTask(task) : emptyForm()));
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
   const prerequisitesLabelId = useId();
+  const extraHintId = useId();
+  const pageEstimate = usePageEstimate(values.pages, values.difficulty);
   const deadlineField = useRef<HTMLInputElement>(null);
   const set = <K extends keyof FormValues>(key: K) => (value: FormValues[K]) => setValues((current) => ({ ...current, [key]: value }));
   const candidates = allTasks(library.snapshot).filter((ranked) => ranked.task.id !== task?.id);
@@ -76,13 +76,15 @@ export function TaskDialog(props: TaskDialogProps) {
     if (outcome.kind === "done") onClose();
   };
 
-  const numberField = (key: "pages" | "minutes", label: string) => (
+  const numberField = (key: "pages" | "minutes", label: string, inputClassName?: string, placeholder?: string) => (
     <Field label={label}>
       {(id) => (
         <>
           <Input
             id={id}
             inputMode="numeric"
+            className={inputClassName}
+            placeholder={placeholder}
             value={values[key]}
             aria-invalid={Boolean(fieldErrors[key])}
             aria-describedby={fieldErrors[key] ? `${id}-error` : undefined}
@@ -96,14 +98,13 @@ export function TaskDialog(props: TaskDialogProps) {
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto bg-card sm:max-w-2xl">
+      <DialogContent aria-describedby={undefined} showCloseButton={false} className="max-h-[90vh] gap-0 overflow-y-auto rounded-[14px] bg-card px-6 pt-[22px] pb-5 sm:max-w-[560px]">
         <DialogHeader>
-          <DialogTitle className="font-title text-xl">{task ? "Editar tarefa" : "Nova tarefa"}</DialogTitle>
-          <DialogDescription>Só título, urgência e importância são obrigatórios.</DialogDescription>
+          <DialogTitle className="font-title text-[22px] font-semibold">{task ? "Editar tarefa" : "Nova tarefa"}</DialogTitle>
         </DialogHeader>
         <form
           noValidate
-          className="flex flex-col gap-5"
+          className="mt-1.5 flex flex-col gap-3.5"
           onSubmit={(event) => {
             event.preventDefault();
             void submit();
@@ -111,16 +112,16 @@ export function TaskDialog(props: TaskDialogProps) {
         >
           <Field label="Título" mark="required">
             {(id) => (
-              <Input id={id} autoFocus required className="font-title text-lg" value={values.title} onChange={(e) => set("title")(e.target.value)} />
+              <Input id={id} autoFocus required placeholder="Ex.: Ler artigo do Foucault" value={values.title} onChange={(e) => set("title")(e.target.value)} />
             )}
           </Field>
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-[3fr_2fr]">
+          <div className="grid grid-cols-2 gap-x-3.5">
             <SegmentedChoice legend="Urgência" name="urgency" choices={URGENCY_CHOICES} value={values.urgency} required error={fieldErrors.urgency} onChange={set("urgency")} />
             <SegmentedChoice legend="Importância" name="importance" choices={IMPORTANCE_CHOICES} value={values.importance} required error={fieldErrors.importance} onChange={set("importance")} />
           </div>
           <div className="flex flex-col gap-1.5">
             <div className="flex items-baseline gap-1.5">
-              <span id={prerequisitesLabelId} className="text-sm font-semibold">
+              <span id={prerequisitesLabelId} className="text-[13px] font-semibold">
                 Pré-requisitos
               </span>
               <FieldMark kind="optional" />
@@ -135,16 +136,35 @@ export function TaskDialog(props: TaskDialogProps) {
             </div>
           </div>
           <Field label="Notas" mark="optional">
-            {(id) => <Textarea id={id} value={values.notes} onChange={(e) => set("notes")(e.target.value)} />}
+            {(id) => <Textarea id={id} placeholder="O que lembrar sobre esta tarefa" value={values.notes} onChange={(e) => set("notes")(e.target.value)} />}
           </Field>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" className="size-4 accent-primary" checked={values.extra} onChange={(e) => set("extra")(e.target.checked)} />
-            Conhecimento extra
-          </label>
+          <div className="mt-0.5 flex items-center gap-2">
+            <label className="flex items-center gap-2 text-[13.5px] font-medium">
+              <input
+                type="checkbox"
+                className="size-4 accent-foreground"
+                aria-describedby={extraHintId}
+                checked={values.extra}
+                onChange={(e) => set("extra")(e.target.checked)}
+              />
+              Conhecimento extra
+            </label>
+            <span id={extraHintId} className="text-[11.5px] text-muted-foreground">
+              fora da fila principal
+            </span>
+          </div>
           <MoreDetails open={detailsOpen} onOpenChange={setDetailsOpen} summary={detailsSummary(values, new Date())}>
-            <SegmentedChoice legend="Dificuldade" name="difficulty" choices={DIFFICULTY_CHOICES} value={values.difficulty} error={fieldErrors.difficulty} onChange={set("difficulty")} />
-            {numberField("pages", "Páginas")}
-            {numberField("minutes", "Tempo estimado (min)")}
+            <SegmentedChoice
+              legend="Dificuldade"
+              name="difficulty"
+              choices={DIFFICULTY_CHOICES}
+              value={values.difficulty}
+              deselectable
+              error={fieldErrors.difficulty}
+              onChange={set("difficulty")}
+            />
+            {numberField("pages", "Páginas", "text-center")}
+            {numberField("minutes", "Tempo estimado", undefined, pageEstimate === null ? "em minutos" : `${formatMinutes(pageEstimate)} (pelas páginas)`)}
             <Field label="Prazo">
               {(id) => (
                 <>
@@ -163,22 +183,13 @@ export function TaskDialog(props: TaskDialogProps) {
             </Field>
           </MoreDetails>
           {refusal && <Notice>{refusal}</Notice>}
-          <DialogFooter className="items-center sm:justify-between">
-            {props.task ? (
-              <Button type="button" variant="ghost" className="text-destructive" onClick={() => props.onDelete(props.task)}>
-                Excluir
-              </Button>
-            ) : (
-              <span />
-            )}
-            <div className="flex gap-2">
-              <Button type="button" variant="outline" onClick={onClose}>
-                Cancelar
-              </Button>
-              <Button type="submit" disabled={library.busy}>
-                {task ? "Salvar" : "Criar tarefa"}
-              </Button>
-            </div>
+          <DialogFooter className="mt-1.5 gap-2">
+            <Button type="button" variant="outline" onClick={onClose}>
+              Cancelar
+            </Button>
+            <Button type="submit" disabled={library.busy}>
+              {task ? "Salvar" : "Criar tarefa"}
+            </Button>
           </DialogFooter>
         </form>
       </DialogContent>

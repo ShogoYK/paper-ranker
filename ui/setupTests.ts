@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 import { clearMocks } from "@tauri-apps/api/mocks";
-import { installMatchMedia, resetSystemTheme } from "@/test/media";
+import { installMatchMedia, resetMedia } from "@/test/media";
 
 class ResizeObserverStub {
   observe() {}
@@ -22,7 +22,7 @@ beforeEach(() => {
 afterEach(() => {
   clearMocks();
   localStorage.clear();
-  resetSystemTheme();
+  resetMedia();
   document.documentElement.classList.remove("dark");
   vi.useRealTimers();
 });

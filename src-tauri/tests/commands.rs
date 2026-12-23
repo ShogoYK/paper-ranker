@@ -62,3 +62,12 @@ fn data_lives_in_the_given_data_folder() {
     invoke(&app, "create_task", json!({ "draft": { "title": "T", "urgency": 1, "importance": 1 } })).unwrap();
     assert!(app.data_dir().join("paper-ranker.db").is_file());
 }
+
+#[test]
+fn estimate_minutes_answers_with_the_core_rate_and_refuses_in_portuguese() {
+    let app = app();
+    assert_eq!(invoke(&app, "estimate_minutes", json!({ "pages": 8, "difficulty": 2 })).unwrap(), json!(40));
+    assert_eq!(invoke(&app, "estimate_minutes", json!({ "pages": 8, "difficulty": null })).unwrap(), json!(40));
+    let refused = invoke(&app, "estimate_minutes", json!({ "pages": 8, "difficulty": 7 })).unwrap_err();
+    assert_eq!(refused, json!(pr_core::ValidationError::InvalidDifficulty(7).to_string()));
+}

@@ -12,7 +12,7 @@ mod task;
 pub mod testing;
 
 pub use backup::{Backup, BackupError, BackupSummary, BACKUP_VERSION};
-pub use estimate::estimated_minutes;
+pub use estimate::{estimated_minutes, page_estimate};
 pub use graph::{validate_prerequisites, GraphError};
 pub use inherit::{effective_attributes, Effective};
 pub use library::{Library, LibraryError};

@@ -34,6 +34,11 @@ pub async fn update_task(state: Shared<'_>, id: TaskId, draft: TaskDraft) -> Res
 }
 
 #[tauri::command]
+pub async fn estimate_minutes(pages: u32, difficulty: Option<u8>) -> Result<u32, String> {
+    pr_core::page_estimate(pages, difficulty).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
 pub async fn start_task(state: Shared<'_>, id: TaskId) -> Result<Snapshot, String> {
     run(&state, |lib| lib.start(id))
 }

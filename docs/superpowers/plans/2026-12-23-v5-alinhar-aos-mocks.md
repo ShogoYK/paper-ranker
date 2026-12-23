@@ -161,8 +161,8 @@
 - [x] **Step 3: Implementar.** Tabela como `.tbl`: cabeçalho caixa-alta 11 px `tracking-[0.1em]` apagado com borda `rule`, linhas 44 px, borda `rule-soft`, hover `bg-muted` arredondado; painel `rounded-xl border bg-card px-2.5 py-1.5`. Coluna de ações `w-[230px] text-right`, conteúdo com `opacity-0` até `data-revealed="true"` (`useRowReveal`) ou menu aberto, e sempre visível com `data-layout="touch"`. Filtros como `.chipf` (borda, `bg-card`, ▾; ativo com borda `foreground` e contador em pílula `bg-foreground text-card`); busca `w-[260px]` com ⌕ à esquerda. `matchesFilters` sem status e `allTasks` sem `done` na tabela (filtrar `status !== "done"` em `TasksView`).
 - [x] **Step 4:** `npm run check` → exit 0.
 - [x] **Step 5: App real** contra a tabela de `tarefas.png` (ordenado por Imp ↓, mouse sobre Artigo 1), dois temas, 1250 px sem rolagem lateral, também com um DOI.
-- [ ] **Step 6:** Revisor frio. Corrigir.
-- [ ] **Step 7:** Commit `feat(ui): visão Tarefas sem Fila e Status, filtros em pílulas e Tag (V5)`.
+- [x] **Step 6:** Revisor frio. Corrigir.
+- [x] **Step 7:** Commit `feat(ui): visão Tarefas sem Fila e Status, filtros em pílulas e Tag (V5)`.
 
 ### Task 7: Diálogos de confirmação
 
@@ -180,7 +180,7 @@
 
 ### Task 8: Fechamento da V5
 
-- [ ] **Step 1:** `.agents/ui.md` atualizado (abas segmentadas, linhas de uma altura, busca de pré-requisitos, comando `estimate_minutes`, `--lang=pt-BR`, estado salvo v2, Excluir só no menu ⋯); seção 4 do design sem o que o mock já mostra.
+- [x] **Step 1:** `.agents/ui.md` atualizado (abas segmentadas, linhas de uma altura, busca de pré-requisitos, comando `estimate_minutes`, `--lang=pt-BR`, estado salvo v2, Excluir só no menu ⋯); seção 4 do design sem o que o mock já mostra.
 - [ ] **Step 2:** Critérios da E3 no app real com o exemplo de segunda-feira cadastrado pelo formulário, nos dois temas; banco real guardado antes e devolvido.
 - [ ] **Step 3:** Revisor frio da V5 inteira (spec, DoD da seção 8, os três PNGs, `git diff pre-v5..HEAD`, screenshots). Corrigir.
 - [ ] **Step 4:** `npm run bundle`; instalador novo gerado.

@@ -60,9 +60,7 @@ O usuário achou a interface atual "horrível". Ele reclamou da cara geral (tema
 
 Referência: `docs/superpowers/mocks/recomendacao.html` (aprovado em 2026-12-23).
 
-- A barra é clara, do tom do fundo, com uma linha suave embaixo.
-- **Nome do app:** "PAPER RANKER" em Inter negrito, caixa-alta, com espaçamento entre letras e um espaço visível maior entre as duas palavras; "PAPER" na cor do texto e "RANKER" em lavanda (escolha G1 de 2026-12-23).
-- **Abas:** controle segmentado. Recomendação e Tarefas ficam juntas numa cápsula; a ativa parece um botão levantado, no tom do painel, com texto forte, e a outra fica apagada. Sem lavanda e sem sublinhado (escolha A de 2026-12-23).
+- Nome do app, abas e botões têm a aparência do mock: nome em Inter com "RANKER" em lavanda (escolha G1 de 2026-12-23) e abas como controle segmentado, sem lavanda nem sublinhado (escolha A de 2026-12-23).
 - **◐** alterna o tema.
 - **⋯** é um botão discreto de ícone que abre o menu com "Exportar dados…" e "Importar dados…". O botão "Backup" sai da barra, porque é um recurso quase sem uso. Os avisos de sucesso e erro do backup continuam como hoje.
 
@@ -70,10 +68,8 @@ Referência: `docs/superpowers/mocks/recomendacao.html` (aprovado em 2026-12-23)
 
 Referência: `docs/superpowers/mocks/recomendacao.html` (aprovado em 2026-12-23). O mock é a fonte da verdade para layout, textos e hierarquia; o texto abaixo só registra o que ele não mostra. O que o mock fixa e o app de 2026-12-22 não seguia:
 
-- **Rótulos de seção** ("PRÓXIMA TAREFA", "EM ANDAMENTO", "DEPOIS", "CONHECIMENTO EXTRA") pequenos, em caixa-alta, com espaçamento entre letras.
 - **Linhas de Depois e Conhecimento extra com uma linha só de altura:** número (só em Depois), título, notas cortadas em cinza logo depois do título e, encostados à direita, etiquetas e os atributos em texto (`~4h · 30 pág. · dif. 3 · sex 25/12`). Pré-requisitos entram nesse mesmo texto cinza como "depois de …", antes das notas e separados delas por " · " (escolha do construtor: o mock só mostra uma tarefa com pré-requisito e sem notas). Com o mouse sobre a linha ou com foco, os botões de status e o ⋯ ocupam o lugar dos atributos da direita. Os botões ficam por cima da direita da linha, sobre o fundo dela, e os atributos somem enquanto eles aparecem; fora disso, a largura da linha é só a dos atributos, sem espaço reservado para os botões (escolha do construtor). Num toque, o primeiro toque numa linha só mostra os botões, e o seguinte age: um toque nunca aciona um botão que não estava à vista. Numa linha, a herança aparece só como `*` na etiqueta; o nome acessível e a dica da etiqueta dizem a origem. No painel Conhecimento extra, as linhas não repetem a etiqueta "extra", como no mock.
 - **Bloco "Próxima tarefa":** ações na ordem Concluir (lavanda), Começar, ⋯. A linha cinza ao lado das etiquetas segue a ordem tempo, páginas, dificuldade, prazo, "depois de …" (pré-requisitos) e, por último, a origem da herança: "* herdado de X" quando tudo o que é herdado vem da mesma tarefa, ou "* U5 herdado de X · I5 herdado de Y" com origens diferentes (escolhas do construtor; o mock só mostra o primeiro caso). O cartão em andamento usa a mesma linha.
-- **Cartão em andamento compacto:** título em Fraunces, etiquetas pequenas e tempo numa linha, botões pequenos.
 - **Bloco escuro arredondado no topo**, com margem. À esquerda fica a **"Próxima tarefa"**: título grande em Fraunces, etiquetas, tempo, origem da herança, notas e ações. "Próxima tarefa" substitui o rótulo "Próxima".
 - **Em andamento**, à direita do bloco, separada por uma linha. Só aparece se houver tarefa em andamento. Sem ela, a Próxima tarefa ocupa o bloco inteiro.
 - **Ações de cada tarefa (decidido pelo usuário):**

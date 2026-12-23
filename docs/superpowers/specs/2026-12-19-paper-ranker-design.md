@@ -295,7 +295,7 @@ O trabalho vai se estender por várias sessões. **Cada sessão começa lendo es
 - [ ] A amiga usa o app sem ajuda técnica
 
 ### Redesenho da interface (V1–V5)
-Progresso e "Onde paramos" do redesenho: `docs/superpowers/specs/2026-12-22-ui-redesign-design.md`, seção 9. Mocks de referência: `docs/superpowers/mocks/`. Planos: `docs/superpowers/plans/2026-12-22-v1-fundacao-visual.md`, `…-v2-recomendacao.md`, `…-v3-formulario.md`, `…-v4-tarefas-dialogos.md`, `…/2026-12-23-v5-alinhar-aos-mocks.md` (esboço).
+Progresso e "Onde paramos" do redesenho: `docs/superpowers/specs/2026-12-22-ui-redesign-design.md`, seção 9. Mocks de referência: `docs/superpowers/mocks/`. Planos: `docs/superpowers/plans/2026-12-22-v1-fundacao-visual.md`, `…-v2-recomendacao.md`, `…-v3-formulario.md`, `…-v4-tarefas-dialogos.md`, `…/2026-12-23-v5-alinhar-aos-mocks.md`.
 
 ### v1
 - [ ] Uma semana real de uso pela amiga, e o que ela relatar foi registrado
@@ -426,3 +426,4 @@ Lista única do que falta e não é item de entrega. Ao resolver um item, tire-o
 - 2026-12-22: **V3 do redesenho concluída** (formulário na ordem nova, botões segmentados, "Mais detalhes" recolhível com resumo). Evidência e decisões: seção 9 do design novo. **Próximo passo:** executar o plano da V4.
 - 2026-12-22: **V4 do redesenho concluída; redesenho fechado** (visão Tarefas e avisos no estilo novo, seção 5 atualizada, critérios da E3 conferidos no app real nos dois temas). Evidência, decisões e o que ficou aberto: seção 9 do design novo. Rollback geral do redesenho: tag `pre-redesign-ui`. **Próximo passo:** gerar de novo o instalador (o de E5 é anterior ao redesenho) e seguir com as pendências de E5.
 - 2026-12-23: **V5 do redesenho aberta** (alinhar o app aos mocks). O app de V1–V4 seguia o texto do design, que divergia dos mockups aprovados. Os mocks foram refeitos com cores e fontes reais em `docs/superpowers/mocks/`; o da barra e da Recomendação está aprovado. Instalador gerado em 2026-12-23 antes da V5; precisa ser gerado de novo depois dela. Depois, os mocks da Recomendação, do formulário e da visão Tarefas foram aprovados e a seção 5 passou a segui-los (sem colunas Fila e Status, "Extra" vira "Tag"). **Próximo passo:** confirmar com o usuário o esboço `docs/superpowers/plans/2026-12-23-v5-alinhar-aos-mocks.md` e executar a V5. Detalhes: seção 9 do design novo.
+- 2026-12-23: **V5 do redesenho concluída** (app alinhado aos mocks de `docs/superpowers/mocks/`, conferido lado a lado nos dois temas; critérios da E3 no app real; instalador gerado de novo). Evidência e decisões: seção 9 do design novo. **Próximo passo:** o usuário instala e confere; depois, `roadmap.md`.

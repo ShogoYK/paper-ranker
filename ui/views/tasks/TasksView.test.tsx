@@ -81,7 +81,6 @@ test.each([
   ["Imp", "Curiosidade Foucault", "Relatório mensal"],
   ["Tag", "Artigo paralelo 1", "Curiosidade Foucault"],
   ["Pág", "Artigo paralelo 1", "Artigo 1"],
-  ["Dif.", "Artigo 1", "Artigo 1"],
   ["Tempo", "Artigo paralelo 1", "Artigo 1"],
   ["Prazo", "Artigo 1", "Relatório mensal"],
 ])("sorting by %s orders the rows both ways", async (header, ascendingFirst, descendingFirst) => {
@@ -94,6 +93,27 @@ test.each([
   expect(table().getAllByRole("columnheader")[headerIndex(header)]).toHaveAttribute("aria-sort", "descending");
   expect(rowTitles()[0]).toBe(descendingFirst);
   expect(within(table().getAllByRole("columnheader")[headerIndex(header)]).getByRole("button").querySelector("svg")).toHaveClass("text-brand");
+});
+
+test("sorting by Dif. orders the rows both ways", async () => {
+  const withEasyTask: Snapshot = {
+    ...monday,
+    queue: monday.queue.map((ranked) => (ranked.task.title === "Assunto X" ? { ...ranked, task: { ...ranked.task, difficulty: 1 } } : ranked)),
+  };
+  const { user } = await openTasks(withEasyTask);
+  const sortButton = () => within(table().getAllByRole("columnheader")[headerIndex("Dif.")]).getByRole("button");
+  await user.click(sortButton());
+  expect(rowTitles().slice(0, 3)).toEqual(["Assunto X", "Artigo 1", "Curiosidade Foucault"]);
+  await user.click(sortButton());
+  expect(rowTitles().slice(0, 3)).toEqual(["Artigo 1", "Curiosidade Foucault", "Assunto X"]);
+});
+
+test("a view saved before V5 opens the table with the default, without error", async () => {
+  localStorage.setItem("paper-ranker:tasks-view", JSON.stringify({ version: 1, sorting: [{ id: "queue", desc: false }], filters: { status: ["done"], extra: "only", urgency: [5] } }));
+  await openTasks();
+  expect(rowTitles()).toHaveLength(6);
+  expect(table().getAllByRole("columnheader").some((th) => th.hasAttribute("aria-sort"))).toBe(false);
+  expect(filters().getByRole("button", { name: "Urgência" })).toBeInTheDocument();
 });
 
 test("missing values stay last in both directions", async () => {

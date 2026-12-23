@@ -53,12 +53,12 @@
 ### Task 2: Recomendação — bloco "Próxima tarefa" e em andamento
 
 **Files:**
-- Modify: `ui/views/recommendation/NextBlock.tsx`, `InProgressDeck.tsx`, `TaskSummary.tsx`, `ui/components/TaskActions.tsx`, `ui/components/TaskAttributes.tsx`, `ui/components/inheritance.ts`, `ui/views/RecommendationView.tsx`
+- Modify: `ui/views/recommendation/NextBlock.tsx`, `InProgressDeck.tsx`, `TaskSummary.tsx`, `ui/components/TaskActions.tsx`, `ui/components/taskMeta.ts` (novo), `ui/components/inheritance.ts`, `ui/views/RecommendationView.tsx`
 - Test: `ui/views/RecommendationView.test.tsx`, `ui/components/components.test.tsx`, `ui/components/inheritance.test.ts`
 
 **Interfaces:**
 - Produces `TaskActions` prop `order?: "core" | "primaryFirst"` (padrão `core`); `primaryFirst` põe `complete` antes das outras ações, mantendo a ordem do core no resto.
-- Produces `taskMeta(ranked, prerequisiteLabel): string[]` em `ui/components/TaskAttributes.tsx` (exportada): `[tempo, "N pág.", "dif. N", prazo]` nessa ordem, só os preenchidos; prazo como `formatDeadline` sem "prazo:". Usada pelas tarefas 2 e 3.
+- Produces `taskMeta(ranked, today): string[]` e `prerequisitesText(task, labelOf)` em `ui/components/taskMeta.ts` (o `TaskAttributes.tsx` sai na tarefa 3): `[tempo, "N pág.", "dif. N", prazo]` nessa ordem, só os preenchidos; prazo como `formatDeadline` sem "prazo:". Usada pelas tarefas 2 e 3.
 - Produces `inheritanceNote` novo texto: mesma origem para tudo o que é herdado → `herdado de X`; origens diferentes → `U5 herdado de X · I5 herdado de Y`.
 
 - [x] **Step 1: Testes vermelhos.**
@@ -103,7 +103,7 @@
 - Produces comando Tauri `estimate_minutes(pages: u32, difficulty: Option<u8>) -> Result<u32, String>` (dificuldade fora de 1–3 → a mensagem de validação do core) e `commands.estimateMinutes(pages, difficulty)`.
 - Produces `SegmentedChoice` prop `deselectable?: boolean`.
 
-- [x] **Step 1: Testes vermelhos (Rust).** `estimate_from_pages(8, Some(Difficulty::Normal)) == 40`, `(8, None) == 40`, `(10, Some(Dense)) == 80`, `(u32::MAX, Some(Dense))` satura. Comando pelo IPC: `estimate_minutes { pages: 8, difficulty: 2 }` → `40`; `difficulty: 7` → erro com a mensagem do core.
+- [x] **Step 1: Testes vermelhos (Rust).** `page_estimate(8, Some(2)) == Ok(40)`, `(8, None) == Ok(40)`, `(10, Some(3)) == Ok(80)`, `(u32::MAX, Some(3))` satura; `(8, Some(7))` e `(0, …)` recusam. Comando pelo IPC: `estimate_minutes { pages: 8, difficulty: 2 }` → `40`; `difficulty: 7` → erro com a mensagem do core.
 - [x] **Step 2:** `cargo test` → FAIL.
 - [x] **Step 3:** Implementar no core e no `src-tauri`; registrar em `with_commands`.
 - [x] **Step 4: Testes vermelhos (UI)**, em `TaskDialog.test.tsx`:
@@ -112,7 +112,7 @@
   - "Conhecimento extra" com a dica `fora da fila principal` como descrição acessível do checkbox;
   - segmentos mostram só o número (nenhum texto visível "urgente imediato"), mas o rádio `5 · urgente imediato` existe; Importância rádios `1`…`5`; Dificuldade sem "—" nem "Sem dificuldade": rádios `1 · simples ou conhecido`, `2 · normal`, `3 · denso ou novo`;
   - Review Focus 4: editar Artigo 1 (dificuldade 3), clicar no rádio 3 de novo → nenhum marcado; Salvar envia `difficulty: null`. Com teclado: Espaço no rádio escolhido também desmarca;
-  - "Tempo estimado" (rótulo sem "(min)"): com Páginas `8` e Dificuldade `2`, o placeholder vira `~40min (pelas páginas)` vindo de `estimate_minutes` (handler do IPC devolve 40; `calls` registra `{ pages: 8, difficulty: 2 }`); sem páginas, placeholder `em minutos`; minutos digitados não chamam o comando;
+  - "Tempo estimado" (rótulo sem "(min)"): com Páginas `8` e Dificuldade `2`, o placeholder vira `~40min (pelas páginas)` vindo de `estimate_minutes` (handler do IPC devolve 40; `calls` registra `{ pages: 8, difficulty: 2 }`); sem páginas, placeholder `em minutos`; o exemplo só depende de Páginas e Dificuldade (com minutos digitados o placeholder nem aparece, então não há o que evitar);
   - editar não tem botão "Excluir" (o mock não tem; Excluir fica no menu ⋯).
 - [x] **Step 5:** `npx vitest run ui/form` → FAIL.
 - [x] **Step 6: Implementar.** Título do diálogo Fraunces 22 px semibold, sem `DialogDescription` visível (o Radix exige descrição ou `aria-describedby={undefined}`; use o segundo). Rótulos `text-[13px] font-semibold`, `*` em `text-destructive`. Campos `bg-background rounded-lg min-h-9`. Segmentos como `.seg`: grade de colunas iguais, borda, fundo `background`, escolhido `bg-foreground text-card` (não lavanda), `deselectable` na Dificuldade (clique ou Espaço no escolhido chama `onChange("")`). A estimativa: `useEffect` sobre `pages`/`difficulty` válidos que chama `commands.estimateMinutes` e guarda o número; placeholder `${formatMinutes(n)} (pelas páginas)`. Prazo: continua `<input type="date">`; o WebView2 mostra `dd/mm/aaaa` com `--lang=pt-BR` em `app.windows[0].additionalBrowserArgs` do `tauri.conf.json`, somado aos argumentos padrão do Tauri (`--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection`). Remover o botão e o fluxo "Excluir a partir do editor" do `TaskDialog` e do `DialogsProvider` (testes que o cobrem saem junto, com este motivo).
@@ -181,7 +181,7 @@
 ### Task 8: Fechamento da V5
 
 - [x] **Step 1:** `.agents/ui.md` atualizado (abas segmentadas, linhas de uma altura, busca de pré-requisitos, comando `estimate_minutes`, `--lang=pt-BR`, estado salvo v2, Excluir só no menu ⋯); seção 4 do design sem o que o mock já mostra.
-- [ ] **Step 2:** Critérios da E3 no app real com o exemplo de segunda-feira cadastrado pelo formulário, nos dois temas; banco real guardado antes e devolvido.
-- [ ] **Step 3:** Revisor frio da V5 inteira (spec, DoD da seção 8, os três PNGs, `git diff pre-v5..HEAD`, screenshots). Corrigir.
-- [ ] **Step 4:** `npm run bundle`; instalador novo gerado.
-- [ ] **Step 5:** Marcar a V5 na seção 9 do design, linha datada em "Onde paramos" dos dois specs, commit `docs: V5 concluída`.
+- [x] **Step 2:** Critérios da E3 no app real com o exemplo de segunda-feira cadastrado pelo formulário, nos dois temas; banco real guardado antes e devolvido.
+- [x] **Step 3:** Revisor frio da V5 inteira (spec, DoD da seção 8, os três PNGs, `git diff pre-v5..HEAD`, screenshots). Corrigir.
+- [x] **Step 4:** `npm run bundle`; instalador novo gerado.
+- [x] **Step 5:** Marcar a V5 na seção 9 do design, linha datada em "Onde paramos" dos dois specs, commit `docs: V5 concluída`.

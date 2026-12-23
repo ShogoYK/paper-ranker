@@ -112,7 +112,7 @@ Referência: `docs/superpowers/mocks/tarefas.html` (aprovado em 2026-12-23). O q
 - **Títulos** em Inter, como nas listas da Recomendação. Cabeçalho em caixa-alta pequena; a coluna ordenada mostra a seta (↑ ou ↓) em lavanda.
 - **Filtros** são pílulas com ▾; um filtro ativo ganha contorno forte e um contador com o número de opções marcadas. O filtro "Tag" mantém as opções de hoje (todas, só extras, sem extras).
 - **Concluídas não aparecem nesta tabela**, nunca; elas ficam em "Concluídas (n)" na Recomendação, onde dá para reabrir. Concluir não apaga a tarefa do banco.
-- As confirmações (excluir, importar) e o aviso de banco danificado mantêm o texto de hoje; título em Fraunces e o botão de confirmação em vermelho (a cor da urgência 5).
+- As confirmações (excluir, importar) usam o texto do mock, e o aviso de banco danificado mantém o de hoje; título em Fraunces e o botão de confirmação em vermelho (a cor da urgência 5).
 
 ## 5. Restrições
 
@@ -208,10 +208,21 @@ Cada V é uma entrega no sentido do `CLAUDE.md`: no fim de cada uma há revisor 
 - [x] Mock da barra e da Recomendação aprovado (`docs/superpowers/mocks/recomendacao.html`)
 - [x] Mock do formulário aprovado (`docs/superpowers/mocks/formulario.html`)
 - [x] Mock da visão Tarefas e dos diálogos aprovado (`docs/superpowers/mocks/tarefas.html`)
-- [ ] App ajustado aos mocks e conferido lado a lado nos dois temas
-- [ ] Instalador gerado de novo
+- [x] App ajustado aos mocks e conferido lado a lado nos dois temas
+- [x] Instalador gerado de novo
 
 ### Onde paramos
+- 2026-12-23: **V5 concluída** (commits `7a6381a`..HEAD na `main`; a tag `pre-v5` marca o commit anterior). Plano: `docs/superpowers/plans/2026-12-23-v5-alinhar-aos-mocks.md`, executado em modo nativo, com revisor frio em cada tarefa e na V5 inteira (aprovados).
+  - Evidência:
+    - `npm run check` com exit 0: 151 testes Rust e 204 de UI;
+    - cada tela conferida no app real lado a lado com o PNG do mock, nos dois temas (barra, Recomendação, linhas, formulário nos três estados, visão Tarefas, confirmação de exclusão). A confirmação de importação só abre depois do diálogo nativo de arquivo, que o CDP não alcança: conferida pelos testes;
+    - **critérios da E3 no app real**, com o exemplo de segunda-feira cadastrado pelo formulário (pré-requisito pela busca, extra, notas, "Mais detalhes", prazo digitado em dd/mm/aaaa): fila Artigo paralelo 1 → Artigo 1 → Relatório mensal → Assunto X → Assunto Y, "* herdado de Artigo 1" na Próxima tarefa, Livro Y em andamento, extra Curiosidade Foucault; concluir a Próxima subiu Artigo 1; na visão Tarefas, todos os atributos sem abrir nada, ordenação nos dois sentidos, urgência 1 e só extras → Curiosidade Foucault, começar Assunto Y o pôs no baralho e pausar o devolveu, concluir Relatório mensal o tirou da fila e da tabela; tabela sem rolagem lateral a 1250 px, também com um DOI e com dois pré-requisitos longos;
+    - instalador novo: `target/release/bundle/nsis/Paper Ranker_1.0.0_x64-setup.exe` (288 MiB). Banco real devolvido; o da verificação ficou como `paper-ranker.db.v5-verificacao`. As importações da verificação deixaram cópias prévias em `backups/` na pasta de dados.
+  - Achados no app real e corrigidos: num notebook com tela de toque, um toque na etiqueta de uma linha concluía a tarefa (o `:hover` revelava os botões antes do clique), agora `useRowReveal` decide e um toque em botão escondido só o mostra; no WebView2, Espaço num rádio marcado não gera clique, e a Dificuldade não desmarcava pelo teclado.
+  - Fechadas da V4: a Dificuldade apertada em "Mais detalhes" (grade `1fr 5.5em`) e o formato de data do WebView (`--lang=pt-BR` no `tauri.conf.json`).
+  - Escolhas do construtor para o usuário ver: desmarcar a Dificuldade com clique ou Espaço no nível escolhido; o formulário sem ✕ (fecha por Cancelar ou Esc); pré-requisitos pelo teclado (↑/↓, Enter, Esc, Backspace); o filtro Tag anunciado pela opção escolhida.
+  - Continuam abertas: o lampejo claro ao abrir no Escuro (V1), o foco que não vai ao campo com erro e a mensagem de campo sem região viva no formulário.
+  - **Próximo passo:** o usuário instala o instalador novo e confere as telas; depois, funcionalidades do `roadmap.md`.
 - 2026-12-23: **V5 aberta.** O usuário viu o app instalado e apontou que layout e formulário não seguiam os mockups aprovados. Causa: ao escrever este documento, troquei decisões dos mockups por versões minhas (por exemplo, urgência com o significado de cada nível, "Adicionar pré-requisito" no lugar da busca, linhas de duas ou três alturas), e V1–V4 foram conferidas contra este texto, não contra os mockups. Os mockups do brainstorm também misturavam rodadas: algumas decisões finais ("Próxima tarefa", baralho, linhas da opção B) vieram depois do último mockup, só por texto.
   - Mocks refeitos com cores e fontes reais e guardados em `docs/superpowers/mocks/` (fontes e licenças OFL junto, para abrir offline).
   - Aprovados em 2026-12-23: Recomendação no layout AB1 com rótulos em caixa-alta e linhas de uma altura; abas como controle segmentado (A); nome "PAPER RANKER" em Inter caixa-alta, "RANKER" em lavanda, com espaço maior entre as palavras (G1).

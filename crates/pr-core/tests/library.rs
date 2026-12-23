@@ -81,12 +81,22 @@ fn invalid_transition_is_refused_and_writes_nothing() {
 }
 
 #[test]
+fn task_returns_the_stored_task_without_writing() {
+    let (mut lib, store) = library();
+    let s = lib.create(draft("Artigo 1", 5, 4), at(0)).unwrap();
+    let stored = s.queue[0].task.clone();
+    assert_eq!(lib.task(stored.id).unwrap(), stored);
+    assert_eq!(commits(&store), 1);
+}
+
+#[test]
 fn unknown_id_is_not_found() {
     let (mut lib, store) = library();
     let ghost = TaskId::new();
     assert!(matches!(lib.start(ghost), Err(LibraryError::NotFound(id)) if id == ghost));
     assert!(matches!(lib.update(ghost, draft("x", 1, 1)), Err(LibraryError::NotFound(_))));
     assert!(matches!(lib.delete(ghost), Err(LibraryError::NotFound(_))));
+    assert!(matches!(lib.task(ghost), Err(LibraryError::NotFound(id)) if id == ghost));
     assert_eq!(commits(&store), 0);
 }
 

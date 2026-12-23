@@ -53,6 +53,10 @@ impl<S: Store> Library<S> {
         Ok(snapshot(&self.load()?))
     }
 
+    pub fn task(&self, id: TaskId) -> Result<Task, LibraryError<S::Error>> {
+        find(&self.load()?, id)
+    }
+
     pub fn create(&mut self, draft: TaskDraft, now: DateTime<Utc>) -> Outcome<S> {
         let tasks = self.load()?;
         let task = Task::create(draft, TaskId::new(), now)?;

@@ -1,12 +1,15 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use chrono::Utc;
-use pr_core::{BackupSummary, Snapshot, TaskDraft, TaskId};
+use pr_core::{classify_article, Article, BackupSummary, Snapshot, TaskDraft, TaskId, ARTICLE_EXTENSIONS};
 use tauri::State;
 
 use crate::backend::{AppLibrary, Backend, Outcome};
 use crate::backup_file;
+use crate::desktop::SharedDesktop;
+
+const ARTICLE_FILTER: &str = "Artigo";
 
 type Shared<'a> = State<'a, Mutex<Backend>>;
 
@@ -36,6 +39,29 @@ pub async fn update_task(state: Shared<'_>, id: TaskId, draft: TaskDraft) -> Res
 #[tauri::command]
 pub async fn estimate_minutes(pages: u32, difficulty: Option<u8>) -> Result<u32, String> {
     pr_core::page_estimate(pages, difficulty).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub async fn check_article(text: String) -> Result<Option<String>, String> {
+    pr_core::normalize_article(&text).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub async fn open_article(state: Shared<'_>, desktop: State<'_, SharedDesktop>, id: TaskId) -> Result<(), String> {
+    let task = backend(&state).run(|lib| lib.task(id))?;
+    let stored = task.article.ok_or_else(|| "Essa tarefa não tem artigo.".to_string())?;
+    match classify_article(&stored).map_err(|e| e.to_string())? {
+        Article::Link(url) => desktop.open_url(url),
+        Article::File(path) if Path::new(path).is_file() => desktop.open_path(Path::new(path)),
+        Article::File(path) => Err(format!(
+            "Arquivo não encontrado: {path}. Ele pode ter sido movido ou apagado. Edite a tarefa para apontar o novo lugar."
+        )),
+    }
+}
+
+#[tauri::command]
+pub async fn pick_article(desktop: State<'_, SharedDesktop>) -> Result<Option<PathBuf>, String> {
+    desktop.pick_file(ARTICLE_FILTER, &ARTICLE_EXTENSIONS)
 }
 
 #[tauri::command]

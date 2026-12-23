@@ -1,6 +1,7 @@
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
+use paper_ranker_lib::desktop::{Desktop, SharedDesktop};
 use paper_ranker_lib::{backend::Backend, with_commands};
 use serde_json::Value;
 use tauri::ipc::{CallbackFn, InvokeBody};
@@ -24,8 +25,38 @@ pub fn app() -> App {
     app_in(tempfile::tempdir().unwrap())
 }
 
+struct RefusingDesktop;
+
+impl RefusingDesktop {
+    fn refuse<T>(&self) -> Result<T, String> {
+        Err("Este teste não pede nada ao sistema.".to_string())
+    }
+}
+
+impl Desktop for RefusingDesktop {
+    fn open_url(&self, _url: &str) -> Result<(), String> {
+        self.refuse()
+    }
+
+    fn open_path(&self, _path: &Path) -> Result<(), String> {
+        self.refuse()
+    }
+
+    fn pick_file(&self, _filter: &str, _extensions: &[&str]) -> Result<Option<PathBuf>, String> {
+        self.refuse()
+    }
+}
+
 pub fn app_in(dir: tempfile::TempDir) -> App {
-    let app = with_commands(mock_builder()).manage(Mutex::new(Backend::open(dir.path()))).build(mock_context(noop_assets())).unwrap();
+    app_with(dir, Box::new(RefusingDesktop))
+}
+
+pub fn app_with(dir: tempfile::TempDir, desktop: SharedDesktop) -> App {
+    let app = with_commands(mock_builder())
+        .manage(Mutex::new(Backend::open(dir.path())))
+        .manage(desktop)
+        .build(mock_context(noop_assets()))
+        .unwrap();
     let window = WebviewWindowBuilder::new(&app, "main", Default::default()).build().unwrap();
     App { dir, _app: app, window }
 }

@@ -1,12 +1,14 @@
 pub mod backend;
 mod backup_file;
 mod commands;
+pub mod desktop;
 
 use std::sync::Mutex;
 
 use tauri::{AppHandle, Builder, Manager, Runtime};
 
 use crate::backend::Backend;
+use crate::desktop::{SharedDesktop, SystemDesktop};
 
 pub fn with_commands<R: Runtime>(builder: Builder<R>) -> Builder<R> {
     builder.invoke_handler(tauri::generate_handler![
@@ -14,6 +16,9 @@ pub fn with_commands<R: Runtime>(builder: Builder<R>) -> Builder<R> {
         commands::create_task,
         commands::update_task,
         commands::estimate_minutes,
+        commands::check_article,
+        commands::open_article,
+        commands::pick_article,
         commands::start_task,
         commands::pause_task,
         commands::complete_task,
@@ -36,7 +41,8 @@ fn focus_running_window(app: &AppHandle) {
 pub fn run() {
     let builder = Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| focus_running_window(app)))
-        .plugin(tauri_plugin_dialog::init());
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init());
     with_commands(builder)
         .setup(|app| {
             let backend = match app.path().app_local_data_dir() {
@@ -44,6 +50,7 @@ pub fn run() {
                 Err(e) => Backend::unavailable(format!("Não foi possível localizar a pasta de dados do Paper Ranker: {e}")),
             };
             app.manage(Mutex::new(backend));
+            app.manage::<SharedDesktop>(Box::new(SystemDesktop::new(app.handle().clone())));
             Ok(())
         })
         .run(tauri::generate_context!())

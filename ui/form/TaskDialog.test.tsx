@@ -131,9 +131,14 @@ test("prerequisites are chosen and removed with the keyboard alone", async () =>
   await user.keyboard("{Enter}");
   expect(screen.getByRole("dialog")).toBeInTheDocument();
   expect(dialog().getByRole("button", { name: `Remover “${secondTitle}”` })).toBeInTheDocument();
-  await user.keyboard("relat");
+  await user.keyboard("artigo");
   expect(screen.queryByRole("option", { name: secondTitle })).not.toBeInTheDocument();
-  await user.keyboard("{Enter}");
+  expect(screen.getAllByRole("option").length).toBeGreaterThan(0);
+  await user.clear(prerequisites());
+  await user.keyboard("rel{Backspace}");
+  expect(prerequisites()).toHaveValue("re");
+  expect(dialog().getByRole("button", { name: `Remover “${secondTitle}”` })).toBeInTheDocument();
+  await user.keyboard("lat{Enter}");
   expect(dialog().getByRole("button", { name: "Remover “Relatório mensal”" })).toBeInTheDocument();
   await user.keyboard("{Backspace}");
   expect(dialog().queryByRole("button", { name: "Remover “Relatório mensal”" })).not.toBeInTheDocument();
@@ -151,6 +156,7 @@ test("the task being edited is not offered as its own prerequisite and done task
   await chooseFromTaskMenu(user, "Assunto X", "Editar");
   await user.type(prerequisites(), "a");
   expect(screen.queryByRole("option", { name: "Assunto X" })).not.toBeInTheDocument();
+  expect(screen.getByRole("option", { name: "Assunto Y" })).toBeInTheDocument();
   await user.clear(prerequisites());
   await user.type(prerequisites(), "fichamento");
   expect(screen.getByRole("option", { name: "Fichamento antigo (concluída)" })).toBeInTheDocument();

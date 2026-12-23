@@ -90,7 +90,7 @@ export function PrerequisitePicker({ inputId, candidates, chosen, labelOf, onCha
             id={inputId}
             role="combobox"
             aria-expanded={open}
-            aria-controls={listId}
+            aria-controls={open ? listId : undefined}
             aria-autocomplete="list"
             aria-activedescendant={open && options[activeIndex] ? optionId(activeIndex) : undefined}
             placeholder="Buscar tarefa…"

@@ -39,7 +39,6 @@ function FieldMessage({ id, message }: { id: string; message?: string }) {
 type CheckedArticle = { article: string | null } | { message: string };
 
 async function checkArticle(text: string): Promise<CheckedArticle> {
-  if (text === "") return { article: null };
   try {
     return { article: await commands.checkArticle(text) };
   } catch (reason) {
@@ -68,6 +67,7 @@ export function TaskDialog({ task, onClose }: { task: Task | null; onClose: () =
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
+  const [checkingArticle, setCheckingArticle] = useState(false);
   const extraHintId = useId();
   const pageEstimate = usePageEstimate(values.pages, values.difficulty);
   const deadlineField = useRef<HTMLInputElement>(null);
@@ -81,7 +81,9 @@ export function TaskDialog({ task, onClose }: { task: Task | null; onClose: () =
       if ((DETAIL_FIELDS as readonly string[]).includes(result.field)) setDetailsOpen(true);
       return;
     }
+    setCheckingArticle(true);
     const checked = await checkArticle(values.article);
+    setCheckingArticle(false);
     if ("message" in checked) {
       setFieldErrors({ article: checked.message });
       return;
@@ -164,7 +166,7 @@ export function TaskDialog({ task, onClose }: { task: Task | null; onClose: () =
                 <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
                   <Input
                     id={id}
-                    className="text-ellipsis"
+                    className="text-ellipsis md:text-[13px] md:placeholder:text-sm"
                     placeholder="Cole o caminho ou o link"
                     title={values.article || undefined}
                     value={values.article}
@@ -233,7 +235,7 @@ export function TaskDialog({ task, onClose }: { task: Task | null; onClose: () =
             <Button type="button" variant="outline" onClick={onClose}>
               Cancelar
             </Button>
-            <Button type="submit" disabled={library.busy}>
+            <Button type="submit" disabled={library.busy || checkingArticle}>
               {task ? "Salvar" : "Criar tarefa"}
             </Button>
           </DialogFooter>

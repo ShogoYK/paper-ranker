@@ -283,7 +283,7 @@ impl Task {
             article: None,
         };
         task.update(draft)?;
-        task.article = stored_article;
+        task.article = stored_article.filter(|article| !article.trim().is_empty());
         Ok(task)
     }
 

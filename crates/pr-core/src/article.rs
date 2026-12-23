@@ -19,6 +19,7 @@ pub enum ArticleError {
     UnsupportedType,
     RelativePath,
     Unrecognized,
+    InvalidLink,
 }
 
 impl fmt::Display for ArticleError {
@@ -37,6 +38,7 @@ impl fmt::Display for ArticleError {
                 f,
                 "Isso não é um caminho de arquivo nem um link. Use o caminho completo do arquivo ou um link que comece com http:// ou https://."
             ),
+            Self::InvalidLink => write!(f, "Link inválido: ele não pode ter espaços nem barras invertidas. Copie o endereço inteiro do navegador."),
         }
     }
 }
@@ -57,13 +59,17 @@ pub fn classify_article(text: &str) -> Result<Article<'_>, ArticleError> {
     if text.chars().any(char::is_control) {
         Err(ArticleError::Unrecognized)
     } else if let Some(address) = link_address(text) {
-        if starts_with_host(address) {
-            Ok(Article::Link(text))
-        } else {
+        if !starts_with_host(address) {
             Err(ArticleError::Unrecognized)
+        } else if address.contains(is_forbidden_in_link) {
+            Err(ArticleError::InvalidLink)
+        } else {
+            Ok(Article::Link(text))
         }
     } else if is_absolute_path(text) {
-        if has_reading_extension(text) {
+        if has_stray_colon(text) {
+            Err(ArticleError::Unrecognized)
+        } else if has_reading_extension(text) {
             Ok(Article::File(text))
         } else {
             Err(ArticleError::UnsupportedType)
@@ -84,6 +90,14 @@ fn link_address(text: &str) -> Option<&str> {
 
 fn starts_with_host(address: &str) -> bool {
     address.chars().next().is_some_and(|first| !first.is_whitespace() && !['/', '?', '#'].contains(&first))
+}
+
+fn is_forbidden_in_link(character: char) -> bool {
+    character.is_whitespace() || character == '\\'
+}
+
+fn has_stray_colon(path: &str) -> bool {
+    path.strip_prefix(UNC_PREFIX).or_else(|| after_drive(path)).is_some_and(|rest| rest.contains(':'))
 }
 
 fn is_absolute_path(text: &str) -> bool {

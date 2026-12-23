@@ -62,6 +62,23 @@ fn control_characters_cannot_disguise_the_real_extension() {
 }
 
 #[test]
+fn links_with_whitespace_or_backslashes_are_refused() {
+    for link in [r"https://\\host\a.exe", r"https://example.org\a.pdf", "https://example.org x.exe", "http://example.org/a\u{a0}b"] {
+        assert_eq!(classify_article(link), Err(ArticleError::InvalidLink), "{link}");
+        assert_eq!(create(link), Err(ValidationError::InvalidArticle(ArticleError::InvalidLink)), "{link}");
+    }
+}
+
+#[test]
+fn windows_paths_with_a_colon_past_the_prefix_are_refused() {
+    for path in [r"C:\a.exe:x.pdf", "C:/a.exe:x.pdf", r"C:\pasta:x\a.pdf", r"\\servidor\pasta\a.exe:x.pdf"] {
+        assert_eq!(classify_article(path), Err(ArticleError::Unrecognized), "{path}");
+    }
+    let posix = "/home/ana/Aula 10:30.pdf";
+    assert_eq!(classify_article(posix), Ok(Article::File(posix)));
+}
+
+#[test]
 fn relative_paths_are_refused_as_incomplete() {
     for path in ["artigo.pdf", r"Artigos\a.pdf", "./a.pdf", r"..\a.exe", "C:artigo.pdf", "C:", r"\a.pdf", "www.example.org/a"] {
         assert_eq!(classify_article(path), Err(ArticleError::RelativePath), "{path}");
@@ -120,6 +137,10 @@ fn errors_explain_in_portuguese() {
         ArticleError::Unrecognized.to_string(),
         "Isso não é um caminho de arquivo nem um link. Use o caminho completo do arquivo ou um link que comece com http:// ou https://."
     );
+    assert_eq!(
+        ArticleError::InvalidLink.to_string(),
+        "Link inválido: ele não pode ter espaços nem barras invertidas. Copie o endereço inteiro do navegador."
+    );
     assert_eq!(ValidationError::InvalidArticle(ArticleError::UnsupportedType).to_string(), ArticleError::UnsupportedType.to_string());
 }
 
@@ -145,10 +166,19 @@ fn creating_and_editing_refuse_an_invalid_article() {
 
 #[test]
 fn validating_stored_data_keeps_the_article_as_it_came() {
-    for stored in [r"C:\a.exe", "  \"C:\\a.pdf\"  ", "", "qualquer coisa"] {
+    for stored in [r"C:\a.exe", "  \"C:\\a.pdf\"  ", "\"\"", "qualquer coisa"] {
         let mut task = make(draft("t", 1, 1), 0);
         task.article = Some(stored.to_string());
         assert_eq!(task.validated().unwrap().article.as_deref(), Some(stored));
+    }
+}
+
+#[test]
+fn validating_stored_data_drops_a_blank_article() {
+    for stored in ["", "   ", "\t\n"] {
+        let mut task = make(draft("t", 1, 1), 0);
+        task.article = Some(stored.to_string());
+        assert_eq!(task.validated().unwrap().article, None, "{stored:?}");
     }
 }
 

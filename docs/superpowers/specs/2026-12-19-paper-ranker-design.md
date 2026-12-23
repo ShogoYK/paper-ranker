@@ -128,22 +128,24 @@ Aparência (temas Papel e Escuro, cores, fontes, barra do topo e layout novo das
 
 ### Visão "Tarefas"
 
-Todas as tarefas numa tabela, com **todos os atributos em colunas**, sem precisar abrir nenhuma:
+As tarefas pendentes e em andamento numa tabela, com **todos os atributos em colunas**, sem precisar abrir nenhuma. Referência: `docs/superpowers/mocks/tarefas.html`.
 
 ```
- Filtros: [Urgência ▾] [Importância ▾] [Extra ▾] [Status ▾]            Busca: [______]
- Título ▲         │Urg│Imp│Extra│Pág│Dif.│Tempo │Prazo│Pré-requisitos   │Fila│Status      │Ações
- ─────────────────┼───┼───┼─────┼───┼────┼──────┼─────┼─────────────────┼────┼────────────┼──────────────────────
- Artigo paralelo 1│ 5*│ 4*│     │  8│    │~40min│     │                 │ 1º │pendente    │[Começar][Concluir][⋯]
- Artigo 1         │ 5 │ 4 │     │ 30│  3 │~4h   │sex  │Artigo paralelo 1│ 2º │pendente    │[Começar][Concluir][⋯]
- Livro Y          │ 1 │ 5 │     │   │    │      │     │                 │em andamento│em andamento│[Pausar][Concluir][⋯]
- Curiosidade Fouc.│ 1 │ 3 │extra│ 12│  3 │~1h30 │     │                 │ —  │pendente    │[Começar][Concluir][⋯]
-   * herdado (passar o mouse mostra de qual tarefa)
+ [Urgência ▾] [Importância ▾] [Tag ▾]                                [⌕ Buscar pelo título]
+ TÍTULO               URG  IMP ↓  TAG    PÁG  DIF.  TEMPO   PRAZO      PRÉ-REQUISITOS
+ Assunto X             1    5
+ Livro Y               1    5                       ~6h
+ Artigo 1              5    4            30   3     ~4h     sex 25/12  Artigo paralelo 1 (concluída)   [Começar][Concluir][⋯]
+ Assunto Y             1    4
+ Curiosidade Foucault  1    3     extra  12   3     ~1h30
 ```
 
-- Clicar no cabeçalho ordena por aquela coluna; filtros combinam entre si; a coluna **Fila** mostra a posição na recomendação.
-- Clicar numa linha abre o detalhe/edição, com pré-requisitos e notas.
-- Cada linha tem ações diretas: começar/pausar e concluir, com editar e excluir no menu ⋯. É assim que ela escolhe uma tarefa diferente da recomendada. Concluídas aparecem pelo filtro de status.
+- Colunas: Título, Urg, Imp, Tag, Pág, Dif., Tempo, Prazo e Pré-requisitos. Não há coluna de fila nem de status.
+- Filtros: Urgência, Importância e Tag, combinando entre si, e busca pelo título. Não há filtro de status.
+- **Concluídas não aparecem na tabela.** Elas continuam salvas e ficam em "Concluídas (n)" na Recomendação.
+- Clicar no cabeçalho ordena por aquela coluna.
+- Clicar no título abre a edição, com pré-requisitos e notas.
+- Cada linha tem ações diretas: começar/pausar e concluir, com editar e excluir no menu ⋯; elas aparecem ao passar o mouse sobre a linha (a linha "Artigo 1" acima). É assim que ela escolhe uma tarefa diferente da recomendada.
 - Ordenação e filtros escolhidos são lembrados entre aberturas do app (minha decisão).
 
 ### Comum às duas visões
@@ -214,7 +216,7 @@ Instalador Windows (`.msi` ou `.exe` do Tauri) instalado e testado no computador
 - **E0:** janela abre; todos os comandos acima rodam num projeto vazio.
 - **E1:** existe um teste para cada regra da seção 4 (topo U5, importância acima de urgência, cada desempate, herança direta e indireta, pré-requisito antes do dependente, recusa de ciclo, extra que é pré-requisito entra na fila, em andamento fixado no topo, transições de status); a ordenação vem de uma lista de critérios e trocar a lista muda a ordem; o exemplo de segunda-feira produz exatamente a ordem esperada.
 - **E2:** a tag "Conhecimento extra" existe após a migração e é aplicada e removida pela associação; dados sobrevivem a fechar e reabrir o app; migração roda em banco novo e em banco existente; nenhum comando perde dados em caso de erro.
-- **E3:** com o exemplo de segunda-feira cadastrado pela interface, a tela mostra a ordem esperada; todos os atributos aparecem em todas as tarefas; herança mostra a origem; criar uma tarefa só com título, urgência e importância funciona; concluir a "Próxima" sobe a seguinte. Na visão Tarefas: todos os atributos de todas as tarefas aparecem sem abrir nenhuma; ordenar por cada coluna e combinar filtros funciona; começar uma tarefa que não é a recomendada a fixa no topo da Recomendação, e pausar a devolve à fila; concluir qualquer tarefa funciona e a fila se atualiza; a coluna Fila bate com a visão Recomendação.
+- **E3:** com o exemplo de segunda-feira cadastrado pela interface, a tela mostra a ordem esperada; todos os atributos aparecem em todas as tarefas; herança mostra a origem; criar uma tarefa só com título, urgência e importância funciona; concluir a "Próxima" sobe a seguinte. Na visão Tarefas: todos os atributos de todas as tarefas aparecem sem abrir nenhuma; ordenar por cada coluna e combinar filtros funciona; começar uma tarefa que não é a recomendada a fixa no topo da Recomendação, e pausar a devolve à fila; concluir qualquer tarefa funciona, a fila se atualiza e a tarefa concluída sai da tabela.
 - **E4:** exportar → apagar dados → importar devolve exatamente o mesmo estado; arquivo inválido é recusado sem alterar nada.
 - **E5:** a amiga instala e usa o app sem ajuda técnica, num Windows 11 sem ferramentas de desenvolvimento.
 

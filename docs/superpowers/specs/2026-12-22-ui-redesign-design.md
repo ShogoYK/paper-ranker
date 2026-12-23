@@ -126,8 +126,13 @@ Referência: `docs/superpowers/mocks/formulario.html` (aprovado em 2026-12-23): 
 
 ### 4.6 Visão Tarefas e diálogos
 
-- A estrutura da tabela, os filtros, a busca e as colunas não mudam. Ela ganha os painéis arredondados, as etiquetas, as cores e as fontes novas.
-- As confirmações (excluir, importar) e o aviso de banco danificado ganham o estilo novo sem mudar o texto.
+Referência: `docs/superpowers/mocks/tarefas.html` (aprovado em 2026-12-23). O que a visão mostra está na seção 5 do spec principal, que segue o mock exatamente. O que o mock não mostra:
+
+- **Botões das linhas** (status e ⋯) só aparecem com o mouse sobre a linha ou com foco nela, numa coluna reservada no fim da tabela, sem cabeçalho. Fora disso a coluna fica vazia e não cobre nenhum dado.
+- **Títulos** em Inter, como nas listas da Recomendação. Cabeçalho em caixa-alta pequena; a coluna ordenada mostra a seta (↑ ou ↓) em lavanda.
+- **Filtros** são pílulas com ▾; um filtro ativo ganha contorno forte e um contador com o número de opções marcadas. O filtro "Tag" mantém as opções de hoje (todas, só extras, sem extras).
+- **Concluídas não aparecem nesta tabela**, nunca; elas ficam em "Concluídas (n)" na Recomendação, onde dá para reabrir. Concluir não apaga a tarefa do banco.
+- As confirmações (excluir, importar) e o aviso de banco danificado mantêm o texto de hoje; título em Fraunces e o botão de confirmação em vermelho (a cor da urgência 5).
 
 ## 5. Restrições
 
@@ -222,7 +227,7 @@ Cada V é uma entrega no sentido do `CLAUDE.md`: no fim de cada uma há revisor 
 ### V5 — Alinhar aos mocks
 - [x] Mock da barra e da Recomendação aprovado (`docs/superpowers/mocks/recomendacao.html`)
 - [x] Mock do formulário aprovado (`docs/superpowers/mocks/formulario.html`)
-- [ ] Mock da visão Tarefas e dos diálogos aprovado
+- [x] Mock da visão Tarefas e dos diálogos aprovado (`docs/superpowers/mocks/tarefas.html`)
 - [ ] App ajustado aos mocks e conferido lado a lado nos dois temas
 - [ ] Instalador gerado de novo
 
@@ -232,7 +237,8 @@ Cada V é uma entrega no sentido do `CLAUDE.md`: no fim de cada uma há revisor 
   - Aprovados em 2026-12-23: Recomendação no layout AB1 com rótulos em caixa-alta e linhas de uma altura; abas como controle segmentado (A); nome "PAPER RANKER" em Inter caixa-alta, "RANKER" em lavanda, com espaço maior entre as palavras (G1).
   - Decididos pelo usuário: urgência no formulário com os níveis 1, 3 e 5 do core, só com o número (sem mudar a regra de ranqueamento); largura do conteúdo mantida em ~1150 px.
   - Formulário aprovado em 2026-12-23 (`docs/superpowers/mocks/formulario.html`): base `formulario-v4` do brainstorm com seta ▸/▾, "Mais detalhes" em 2×2 com Páginas estreito e centralizado, urgência 1, 3 e 5 só com o número, busca de pré-requisitos com etiquetas, exemplos dentro dos campos e a dica "fora da fila principal". Confirmadas pelo usuário três escolhas minhas: botão escolhido na cor do texto, "Mais detalhes" listando os campos quando vazio e resumindo quando preenchido, e "Criar tarefa"/"Salvar". Escolha minha ainda não mostrada: desmarcar a Dificuldade clicando de novo no nível escolhido.
-  - **Próximo passo:** mock da visão Tarefas e dos diálogos; depois o plano da V5.
+  - Visão Tarefas e diálogos aprovados em 2026-12-23 (`docs/superpowers/mocks/tarefas.html`). Decididos pelo usuário: sem as colunas Fila e Status, com mais espaço para as outras; coluna e filtro "Extra" renomeados para "Tag"; sem filtro de status e sem marca de "em andamento" (só o título); concluídas nunca aparecem na tabela (continuam no banco e em "Concluídas (n)"); seção 5 do spec principal e critério da E3 exatamente como o mock. Confirmadas pelo usuário: botões das linhas só com o mouse ou foco, títulos em Inter, filtros como pílulas com contador, confirmação em vermelho.
+  - **Próximo passo:** escrever o plano da V5 a partir dos três mocks.
 - 2026-12-22: **V4 concluída; redesenho fechado** (commits `38101cd`..`a2e332b` na `main`; o redesenho inteiro vai de `d02bcae` até aqui, e a tag `pre-redesign-ui` marca o commit anterior a ele).
   - Evidência:
     - `npm run check` com exit 0: 148 testes Rust e 169 de UI;

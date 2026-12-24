@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import { renderApp } from "@/test/renderApp";
 import { chooseFromTaskMenu } from "@/test/menu";
-import { idOf, monday, mondayNextDone } from "@/test/fixtures";
+import { idOf, monday, mondayNextDone, tagIdOf } from "@/test/fixtures";
 import { DETAIL_FIELDS } from "./details";
 import type { Snapshot } from "@/api/types";
 import type { Call, Handlers } from "@/test/ipc";
@@ -86,7 +86,7 @@ test("editing loads every field and sends the full draft", async () => {
         title: "Artigo 1",
         urgency: 5,
         importance: 4,
-        tags: [],
+        tags: ["Metodologia", "Sociologia", "Fichamento"].map((name) => tagIdOf(monday, name)),
         pages: 32,
         difficulty: 3,
         minutes: null,

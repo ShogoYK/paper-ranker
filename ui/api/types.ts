@@ -1,4 +1,5 @@
 export type TaskId = string;
+export type TagId = string;
 export type Status = "pending" | "inProgress" | "done";
 export type Action = "start" | "pause" | "complete" | "reopen";
 
@@ -14,7 +15,7 @@ export interface Task {
   title: string;
   urgency: number;
   importance: number;
-  tags: string[];
+  tags: TagId[];
   pages: number | null;
   difficulty: number | null;
   minutes: number | null;
@@ -25,6 +26,17 @@ export interface Task {
   status: Status;
   createdAt: string;
   completedAt: string | null;
+}
+
+export interface Tag {
+  id: TagId;
+  name: string;
+  color: string;
+}
+
+export interface TagDraft {
+  name: string;
+  color: string;
 }
 
 export interface Effective {
@@ -46,6 +58,7 @@ export interface Snapshot {
   queue: RankedTask[];
   extras: RankedTask[];
   done: RankedTask[];
+  tags: Tag[];
 }
 
 export interface TaskDraft {
@@ -69,4 +82,4 @@ export interface BackupSummary {
 
 export const EXTRA_TAG_ID = "00000000-0000-0000-0000-000000000001";
 
-export const EMPTY_SNAPSHOT: Snapshot = { inProgress: [], queue: [], extras: [], done: [] };
+export const EMPTY_SNAPSHOT: Snapshot = { inProgress: [], queue: [], extras: [], done: [], tags: [] };

@@ -37,3 +37,9 @@ export function idOf(snapshot: Snapshot, title: string): TaskId {
   if (!found) throw new Error(`Tarefa "${title}" não está no retrato`);
   return found.task.id;
 }
+
+export function tagIdOf(snapshot: Snapshot, name: string): string {
+  const found = snapshot.tags.find((tag) => tag.name === name);
+  if (!found) throw new Error(`Tag "${name}" não está no retrato`);
+  return found.id;
+}

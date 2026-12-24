@@ -333,3 +333,38 @@ test("bringing a task to the front with the keyboard moves focus to its card", a
   await user.keyboard("{Enter}");
   expect(pinned().getByRole("article", { name: second })).toHaveFocus();
 });
+
+const queueItem = (title: string) => queueItems().find((li) => within(li).getByRole("heading").textContent === title)!;
+
+test("the next task block shows all its tags in full", async () => {
+  renderApp({ snapshot: monday });
+  await screen.findByRole("region", { name: "Próxima tarefa" });
+  expect(next().getByRole("img", { name: "Tag Metodologia" })).toHaveTextContent("Metodologia");
+  expect(next().getByRole("img", { name: "Tag Sociologia" })).toHaveTextContent("Sociologia");
+});
+
+test("a row shows two tags right after the title and +N with the rest in the hint", async () => {
+  renderApp({ snapshot: monday });
+  await screen.findByRole("list", { name: "Fila" });
+  const row = queueItem("Artigo 1");
+  const tags = row.querySelector("[data-row-tags]") as HTMLElement;
+  expect(within(tags).getAllByRole("img").map((badge) => badge.textContent)).toEqual(["Fichamento", "Metodologia", "+1"]);
+  expect(within(tags).getByRole("img", { name: "Mais 1 tags: Sociologia" })).toHaveAttribute("title", "Sociologia");
+  const order = [...row.querySelector("[data-task]")!.children].map((child) => child.tagName === "H3" ? "title" : child.hasAttribute("data-row-tags") ? "tags" : child.hasAttribute("data-row-note") ? "note" : null).filter(Boolean);
+  expect(order).toEqual(["title", "tags", "note"]);
+  expect(tags).toHaveClass("shrink-0");
+  expect(row.querySelector("[data-row-note]")).toHaveClass("flex-[1_1_0]");
+});
+
+test("a row without tags renders no tag strip", async () => {
+  renderApp({ snapshot: monday });
+  await screen.findByRole("list", { name: "Fila" });
+  expect(queueItem("Assunto X").querySelector("[data-row-tags]")).toBeNull();
+});
+
+test("the extras panel keeps the user tags but drops the extra tag itself", async () => {
+  renderApp({ snapshot: monday });
+  const extras = within(await screen.findByRole("region", { name: "Conhecimento extra" }));
+  expect(extras.queryByRole("img", { name: "Tag Conhecimento extra" })).not.toBeInTheDocument();
+  expect(extras.getByRole("img", { name: "Tag Teoria" })).toBeInTheDocument();
+});

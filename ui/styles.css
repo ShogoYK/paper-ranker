@@ -45,7 +45,6 @@
   --color-importance-4-foreground: var(--importance-4-ink);
   --color-importance-5: var(--importance-5);
   --color-importance-5-foreground: var(--importance-5-ink);
-  --color-extra: var(--ink-faded);
 }
 
 :root {

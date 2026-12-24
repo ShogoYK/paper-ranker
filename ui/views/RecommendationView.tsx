@@ -11,13 +11,13 @@ import { NextBlock } from "./recommendation/NextBlock";
 import { Panel } from "./recommendation/Panel";
 import { TaskRow } from "./recommendation/TaskRow";
 
-function TaskList({ tasks, numbered = false, label, showExtraBadge = true }: { tasks: RankedTask[]; numbered?: boolean; label?: string; showExtraBadge?: boolean }) {
+function TaskList({ tasks, numbered = false, label, hideExtra = false }: { tasks: RankedTask[]; numbered?: boolean; label?: string; hideExtra?: boolean }) {
   const List = numbered ? "ol" : "ul";
   return (
     <List aria-label={label} className="flex flex-col">
       {tasks.map((ranked) => (
         <li key={ranked.task.id} className="border-t border-muted first:border-t-0">
-          <TaskRow ranked={ranked} position={numbered ? (ranked.queuePosition ?? undefined) : undefined} showExtraBadge={showExtraBadge} />
+          <TaskRow ranked={ranked} position={numbered ? (ranked.queuePosition ?? undefined) : undefined} hideExtra={hideExtra} />
         </li>
       ))}
     </List>
@@ -52,7 +52,7 @@ export function RecommendationView() {
           )}
           {snapshot.extras.length > 0 && (
             <Panel title="Conhecimento extra">
-              <TaskList tasks={snapshot.extras} showExtraBadge={false} />
+              <TaskList tasks={snapshot.extras} hideExtra />
             </Panel>
           )}
         </div>

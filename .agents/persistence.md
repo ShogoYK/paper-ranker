@@ -35,6 +35,8 @@ A usuária só instala o `.exe`. Ela não tem servidor de banco, SQLite instalad
   - a cópia nunca sobrescreve: com o nome ocupado, vai para `.v{n}-AAAAMMDD-HHMMSS-mmm.bak`;
   - se a cópia falhar, nada é migrado e o erro é `StoreError::SafetyCopy`; um banco danificado descoberto na cópia continua saindo como `NotADatabase`;
   - uma queda no meio pode deixar uma cópia parcial: para recuperar, olhe a cópia mais nova.
+- A migração 3 cria `tags.color` (`#CDC3E6` por padrão, a cor inicial da Extra). Os nomes **não** têm `UNIQUE` no SQL: a unicidade vive em `pr-core`.
+- `SqliteStore::commit` aplica `Changes` numa transação, na ordem `tag_upserts` → `upserts` → `deletes` → `tag_deletes`; excluir uma tag apaga antes as linhas dela em `task_tags`.
 - A migração 2 cria a coluna `article` (texto; nula = sem artigo). A leitura **não** aplica a regra do artigo, ao contrário das faixas de "Formatos gravados" (o porquê: design do campo Artigo, seção 5).
 
 ## Quando o banco não abre
@@ -61,6 +63,7 @@ O `tauri-plugin-single-instance` faz com que abrir o app de novo só traga a jan
 - Todos são `async`, para não travar a janela durante o `busy_timeout` de 5 s.
 - Os que alteram dados devolvem `Result<Snapshot, String>`: o retrato completo, ou a mensagem em pt-BR. As exceções são `export_backup` e `open_article` (`()`), `check_article` (texto ou `null`), `pick_article` (caminho ou `null`), `inspect_backup` (`BackupSummary`) e `damaged_database` (caminho ou `null`).
 - Os argumentos chegam do JS em camelCase: `{ id }` e `{ draft: { title, urgency, importance, … } }`.
+- Tags: `create_tag { draft: { name, color } }`, `update_tag { id, draft }` e `delete_tag { id }` devolvem o retrato, como os de tarefa.
 - Os testes IPC (`src-tauri/tests/commands.rs`) invocam cada comando pelo `tauri::test`, com uma pasta temporária. Eles nunca tocam na pasta de dados real.
 
 ## Artigo
@@ -74,8 +77,8 @@ O `tauri-plugin-single-instance` faz com que abrir o app de novo só traga a jan
 
 ## Backup
 
-- **Formato:** `{ app: "paper-ranker", version, exportedAt, tasks }`, com as tarefas no mesmo JSON do retrato. O formato e toda a validação moram em `pr-core/src/backup.rs` (ver `.agents/core.md`).
-- **Fixture do formato:** cada versão tem uma fixture `crates/pr-core/tests/fixtures/backup-vN.json`, que nunca é regerada, e o teste não tem atalho para isso. Para mudar o formato, suba `BACKUP_VERSION`, adicione a fixture da versão nova com o teste dela e mantenha os testes que leem as anteriores. A versão 2 acrescentou `article`: um v1 importa sem artigo, e um app que só conhece o v1 recusa o v2 como versão mais nova.
+- **Formato:** `{ app: "paper-ranker", version, exportedAt, tags, tasks }`, com as tarefas no mesmo JSON do retrato. O formato e toda a validação moram em `pr-core/src/backup.rs` (ver `.agents/core.md`).
+- **Fixture do formato:** cada versão tem uma fixture `crates/pr-core/tests/fixtures/backup-vN.json`, que nunca é regerada, e o teste não tem atalho para isso. Para mudar o formato, suba `BACKUP_VERSION`, adicione a fixture da versão nova com o teste dela e mantenha os testes que leem as anteriores. A versão 2 acrescentou `article`: um v1 importa sem artigo, e um app que só conhece o v1 recusa o v2 como versão mais nova. A versão 3 acrescentou `tags` (`{ id, name, color }`, com a Extra): um v1/v2 importa com a Extra na cor padrão.
 - **Arquivos:** `src-tauri/src/backup_file.rs` lê e grava. Exportar grava em `<destino>.tmp`, faz `sync` e renomeia por cima, então um erro no meio deixa o arquivo antigo intacto.
 - **Importar:**
   - `inspect_backup` valida o arquivo para a tela de confirmação, e `import_backup` lê e valida de novo antes de gravar;

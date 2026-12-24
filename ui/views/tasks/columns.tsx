@@ -1,9 +1,9 @@
 import type { ColumnDef } from "@tanstack/react-table";
-import type { RankedTask, TaskId } from "@/api/types";
+import type { RankedTask, Tag, Task, TaskId } from "@/api/types";
 import { ArticleIconButton } from "@/components/ArticleLink";
-import { ExtraBadge, ImportanceBadge, UrgencyBadge } from "@/components/Badges";
+import { ImportanceBadge, UrgencyBadge } from "@/components/Badges";
+import { TagBadges } from "@/components/TagBadges";
 import { TaskActions } from "@/components/TaskActions";
-import { isExtra } from "@/api/snapshot";
 import { formatDeadline, formatMinutes } from "@/format";
 import type { ColumnId } from "./viewState";
 
@@ -11,11 +11,12 @@ interface ColumnContext {
   titleOf: (id: TaskId) => string;
   prerequisiteLabel: (id: TaskId) => string;
   onEdit: (id: TaskId) => void;
+  tagsOf: (task: Task) => Tag[];
 }
 
-type Column = ColumnDef<RankedTask, unknown> & { id: ColumnId | "prerequisites" | "actions"; header: string };
+type Column = ColumnDef<RankedTask, unknown> & { id: ColumnId | "tags" | "prerequisites" | "actions"; header: string };
 
-export function taskColumns({ titleOf, prerequisiteLabel, onEdit }: ColumnContext): Column[] {
+export function taskColumns({ titleOf, prerequisiteLabel, onEdit, tagsOf }: ColumnContext): Column[] {
   return [
     {
       id: "title",
@@ -48,10 +49,10 @@ export function taskColumns({ titleOf, prerequisiteLabel, onEdit }: ColumnContex
       cell: ({ row }) => <ImportanceBadge ranked={row.original} titleOf={titleOf} compact />,
     },
     {
-      id: "tag",
-      header: "Tag",
-      accessorFn: (r) => (isExtra(r.task) ? 1 : 0),
-      cell: ({ row }) => (isExtra(row.original.task) ? <ExtraBadge /> : null),
+      id: "tags",
+      header: "Tags",
+      enableSorting: false,
+      cell: ({ row }) => <TagBadges tags={tagsOf(row.original.task)} limit={2} />,
     },
     { id: "pages", header: "Pág", accessorFn: (r) => r.task.pages ?? undefined, sortUndefined: "last" },
     { id: "difficulty", header: "Dif.", accessorFn: (r) => r.task.difficulty ?? undefined, sortUndefined: "last" },
@@ -77,7 +78,7 @@ export function taskColumns({ titleOf, prerequisiteLabel, onEdit }: ColumnContex
       cell: ({ row }) => {
         const labels = row.original.task.prerequisites.map(prerequisiteLabel).join(", ");
         return (
-          <span title={labels || undefined} className="block max-w-[240px] truncate text-muted-foreground">
+          <span title={labels || undefined} className="block max-w-[130px] truncate text-muted-foreground">
             {labels}
           </span>
         );

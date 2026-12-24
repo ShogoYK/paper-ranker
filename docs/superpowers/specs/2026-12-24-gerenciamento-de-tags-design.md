@@ -53,7 +53,7 @@ Tudo nesta seção mora em `crates/pr-core`.
 - **Tarefa:** só aceita IDs de tags que existem. A regra de hoje ("só `TagId::EXTRA`", `task.rs`) passa a consultar as tags gravadas.
 - **Excluir tag:** tira a tag de todas as tarefas que a usam, inclusive concluídas, na mesma gravação. As tarefas não mudam em mais nada.
 - **Comandos novos da `Library`:** criar, editar (nome e cor) e excluir tag. Cada um devolve o retrato completo, como os demais (seção 7 do spec principal).
-- **Retrato:** passa a trazer a lista de tags (`tags: [{ id, name, color, isSystem }]`), ordenada por nome em pt-BR, com "Conhecimento extra" em separado ou marcada como sistema *(o formato exato fica para o builder)*. Cada tarefa continua com a lista de IDs.
+- **Retrato:** passa a trazer a lista de tags (`tags: [{ id, name, color }]`). A Conhecimento extra é reconhecida pelo ID fixo, como hoje (`EXTRA_TAG_ID` na UI). Cada tarefa continua com a lista de IDs. A ordem de exibição não vem do core (ver "Ordem das tags").
 - **Erros** em pt-BR, no `Display`, como os de hoje. Exemplos: "Já existe uma tag com esse nome.", "Dê um nome à tag.", "A cor precisa estar no formato #RRGGBB.", "A tag Conhecimento extra não pode ser renomeada nem excluída."
 
 ## 6. Interface
@@ -63,7 +63,7 @@ Tudo nesta seção mora em `crates/pr-core`.
 - **Forma:** pílula arredondada (as etiquetas U/I são quadradas), 20 px de altura, nome por extenso. "+N" é uma pílula contornada, sem fundo.
 - **Cores iniciais em rodízio:** `#7FA7D9`, `#8CC5A3`, `#E8A87C`, `#D98FB0`, `#E4CF7A`, `#9FD0D6`, `#B39DDB`, `#C9A27E`.
 - **Largura da tabela:** com a coluna Tags, a tabela continua cabendo a 1280 px sem rolagem lateral; para isso as células ficam mais justas e Pré-requisitos corta mais cedo (dica com o texto inteiro), como no `tarefas.png`.
-- **Ordem das tags** numa tarefa e nas listas: por nome em pt-BR *(minha decisão)*. A Conhecimento extra, quando aparece junto, vem primeiro.
+- **Ordem das tags** numa tarefa e nas listas: por nome em pt-BR, com `Intl.Collator("pt-BR")` numa função única da UI *(minha decisão no plano: é ordem de exibição, não regra de negócio, e o Rust sem ICU ordenaria "Ética" depois de "Zoologia")*. A Conhecimento extra, quando aparece junto, vem primeiro.
 - **Janela Tags** (menu ⋯ → "Tags"):
   - Conhecimento extra no topo, só com a cor editável;
   - abaixo, as tags do usuário, cada uma com a cor (`<input type="color">` nativo, que funciona offline no WebView2, com um campo de hex ao lado para colar um código), o nome editável e um botão vermelho com ícone de lixeira (pedido do usuário; nome acessível "Excluir tag <nome>", dica "Excluir");

@@ -13,9 +13,11 @@ import { DETAIL_FIELDS, detailsSummary } from "./details";
 import { emptyForm, formFromTask, toDraft, type FormValues } from "./draft";
 import { DURATION_PLACEHOLDER, maskDuration } from "./duration";
 import { FieldMark } from "./FieldMark";
+import { FieldMessage } from "./FieldMessage";
 import { MoreDetails } from "./MoreDetails";
 import { PrerequisitePicker } from "./PrerequisitePicker";
 import { SegmentedChoice, type SegmentChoice } from "./SegmentedChoice";
+import { TagPicker } from "./TagPicker";
 
 const URGENCY_MEANINGS: Record<UrgencyLevel, string> = { 1: "não é urgente", 3: "preciso para a próxima etapa", 5: "urgente imediato" };
 const DIFFICULTY_MEANINGS: Record<DifficultyLevel, string> = { 1: "simples ou conhecido", 2: "normal", 3: "denso ou novo" };
@@ -25,15 +27,6 @@ const IMPORTANCE_CHOICES: SegmentChoice[] = IMPORTANCE_LEVELS.map((level) => ({ 
 const DIFFICULTY_CHOICES: SegmentChoice[] = DIFFICULTY_LEVELS.map((level) => ({ value: String(level), label: String(level), meaning: DIFFICULTY_MEANINGS[level] }));
 
 type FieldErrors = Partial<Record<keyof FormValues, string>>;
-
-function FieldMessage({ id, message }: { id: string; message?: string }) {
-  if (!message) return null;
-  return (
-    <p id={id} className="text-sm text-destructive">
-      {message}
-    </p>
-  );
-}
 
 type CheckedArticle = { article: string | null } | { message: string };
 
@@ -206,6 +199,9 @@ export function TaskDialog({ task, onClose }: { task: Task | null; onClose: () =
               fora da fila principal
             </span>
           </div>
+          <Field label="Tags" mark="optional">
+            {(id) => <TagPicker inputId={id} chosen={values.otherTags} onChange={set("otherTags")} />}
+          </Field>
           <MoreDetails open={detailsOpen} onOpenChange={setDetailsOpen} summary={detailsSummary(values, new Date())}>
             <div className="grid grid-cols-[minmax(0,1fr)_5.5em] items-start gap-x-3.5">
               <SegmentedChoice

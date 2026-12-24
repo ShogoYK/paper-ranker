@@ -64,3 +64,17 @@ fn data_lives_in_the_given_data_folder() {
     assert!(app.data_dir().join("paper-ranker.db").is_file());
 }
 
+
+#[test]
+fn tag_commands_work_through_ipc() {
+    let app = app();
+    let created = invoke(&app, "create_tag", json!({ "draft": { "name": "Teoria", "color": "#b39ddb" } })).unwrap();
+    let teoria = created["tags"].as_array().unwrap().iter().find(|t| t["name"] == "Teoria").unwrap().clone();
+    assert_eq!(teoria["color"], "#B39DDB");
+    let updated = invoke(&app, "update_tag", json!({ "id": teoria["id"], "draft": { "name": "Teoria social", "color": "#B39DDB" } })).unwrap();
+    assert!(updated["tags"].as_array().unwrap().iter().any(|t| t["name"] == "Teoria social"));
+    let deleted = invoke(&app, "delete_tag", json!({ "id": teoria["id"] })).unwrap();
+    assert_eq!(deleted["tags"].as_array().unwrap().len(), 1);
+    let err = invoke(&app, "delete_tag", json!({ "id": "00000000-0000-0000-0000-000000000001" })).unwrap_err();
+    assert_eq!(err, json!("A tag Conhecimento extra não pode ser renomeada nem excluída."));
+}

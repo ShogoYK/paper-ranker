@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use chrono::Utc;
-use pr_core::{classify_article, Article, BackupSummary, Snapshot, TaskDraft, TaskId, ARTICLE_EXTENSIONS};
+use pr_core::{classify_article, Article, BackupSummary, Snapshot, TagDraft, TagId, TaskDraft, TaskId, ARTICLE_EXTENSIONS};
 use tauri::State;
 
 use crate::backend::{AppLibrary, Backend, Outcome};
@@ -82,6 +82,21 @@ pub async fn reopen_task(state: Shared<'_>, id: TaskId) -> Result<Snapshot, Stri
 #[tauri::command]
 pub async fn delete_task(state: Shared<'_>, id: TaskId) -> Result<Snapshot, String> {
     run(&state, |lib| lib.delete(id))
+}
+
+#[tauri::command]
+pub async fn create_tag(state: Shared<'_>, draft: TagDraft) -> Result<Snapshot, String> {
+    run(&state, |lib| lib.create_tag(draft))
+}
+
+#[tauri::command]
+pub async fn update_tag(state: Shared<'_>, id: TagId, draft: TagDraft) -> Result<Snapshot, String> {
+    run(&state, |lib| lib.update_tag(id, draft))
+}
+
+#[tauri::command]
+pub async fn delete_tag(state: Shared<'_>, id: TagId) -> Result<Snapshot, String> {
+    run(&state, |lib| lib.delete_tag(id))
 }
 
 #[tauri::command]

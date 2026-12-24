@@ -32,6 +32,9 @@ test("each command invokes its Tauri name with camelCase arguments", async () =>
     check_article: ({ text }) => text,
     pick_article: () => null,
     open_article: () => null,
+    create_tag: answer,
+    update_tag: answer,
+    delete_tag: answer,
   });
   const id = idOf(monday, "Artigo 1");
 
@@ -46,6 +49,11 @@ test("each command invokes its Tauri name with camelCase arguments", async () =>
   await expect(commands.checkArticle("https://exemplo.org/a")).resolves.toBe("https://exemplo.org/a");
   await expect(commands.pickArticle()).resolves.toBeNull();
   await expect(commands.openArticle(id)).resolves.toBeNull();
+  const tagDraft = { name: "Teoria", color: "#B39DDB" };
+  const tagId = monday.tags[1].id;
+  await commands.createTag(tagDraft);
+  await commands.updateTag(tagId, tagDraft);
+  await expect(commands.deleteTag(tagId)).resolves.toEqual(monday);
 
   expect(calls).toEqual([
     { cmd: "get_snapshot", args: {} },
@@ -59,6 +67,9 @@ test("each command invokes its Tauri name with camelCase arguments", async () =>
     { cmd: "check_article", args: { text: "https://exemplo.org/a" } },
     { cmd: "pick_article", args: {} },
     { cmd: "open_article", args: { id } },
+    { cmd: "create_tag", args: { draft: tagDraft } },
+    { cmd: "update_tag", args: { id: tagId, draft: tagDraft } },
+    { cmd: "delete_tag", args: { id: tagId } },
   ]);
 });
 
@@ -74,5 +85,6 @@ test("a rejected command surfaces the core message", async () => {
 test("fixtures match the TypeScript contract", () => {
   const typed = snapshotFromJson(mondayJson);
   expect(typed.extras[0].task.tags).toContain(EXTRA_TAG_ID);
+  expect(typed.tags.map((tag) => tag.name)).toContain("Sociologia");
   expect(() => snapshotFromJson({ ...mondayJson, done: [{ ...mondayJson.done[0], task: { ...mondayJson.done[0].task, status: "archived" } }] })).toThrow("archived");
 });

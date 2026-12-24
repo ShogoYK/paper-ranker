@@ -3,9 +3,34 @@ use std::path::PathBuf;
 use serde_json::Value;
 use pr_core::testing::*;
 use pr_core::*;
+use uuid::Uuid;
+
+const USER_TAGS: [(u128, &str, &str); 5] = [
+    (0x201, "Metodologia", "#8CC5A3"),
+    (0x202, "Sociologia", "#7FA7D9"),
+    (0x203, "Fichamento", "#E8A87C"),
+    (0x204, "Orientação", "#2F5D8A"),
+    (0x205, "Teoria", "#B39DDB"),
+];
 
 struct Monday {
     tasks: Vec<Task>,
+    tags: Vec<Tag>,
+}
+
+fn tag_id(name: &str) -> TagId {
+    let (n, _, _) = USER_TAGS.iter().find(|(_, tag_name, _)| *tag_name == name).unwrap();
+    TagId(Uuid::from_u128(*n))
+}
+
+fn monday_tags() -> Vec<Tag> {
+    let user = USER_TAGS.iter().map(|(n, name, color)| Tag::create(tag(name, color), TagId(Uuid::from_u128(*n))).unwrap());
+    std::iter::once(Tag::extra(EXTRA_TAG_COLOR).unwrap()).chain(user).collect()
+}
+
+fn tagged(names: &[&str]) -> impl FnOnce(&mut Task) {
+    let ids: Vec<TagId> = names.iter().map(|name| tag_id(name)).collect();
+    move |t| t.tags.extend(ids)
 }
 
 impl Monday {
@@ -15,13 +40,18 @@ impl Monday {
         let mut fichamento = fixed(6, draft("Fichamento antigo", 1, 2));
         fichamento.complete(at(50)).unwrap();
         tasks.extend([foucault, fichamento]);
-        Self { tasks }
+        Self { tasks, tags: monday_tags() }
             .with("Artigo 1", |t| t.notes = "Ler com o **caderno** ao *lado*".to_string())
             .with("Relatório mensal", |t| t.notes = "Mandar para a **orientadora** até *quarta*".to_string())
             .with("Artigo 1", |t| t.article = Some(r"C:\Users\Shogo\Downloads\artigo-1.pdf".to_string()))
             .with("Artigo paralelo 1", |t| t.article = Some("https://doi.org/10.1590/s0102-311x2024000101".to_string()))
             .with("Curiosidade Foucault", |t| t.article = Some(r"C:\Users\Shogo\Downloads\foucault-vigiar-e-punir.epub".to_string()))
             .with("Assunto Y", |t| t.minutes = Some(60))
+            .with("Artigo paralelo 1", tagged(&["Metodologia", "Sociologia"]))
+            .with("Artigo 1", tagged(&["Fichamento", "Metodologia", "Sociologia"]))
+            .with("Relatório mensal", tagged(&["Orientação"]))
+            .with("Curiosidade Foucault", tagged(&["Teoria"]))
+            .with("Fichamento antigo", tagged(&["Teoria"]))
     }
 
     fn with(mut self, title: &str, change: impl FnOnce(&mut Task)) -> Self {
@@ -30,7 +60,7 @@ impl Monday {
     }
 
     fn snapshot(&self) -> Snapshot {
-        snapshot(&self.tasks)
+        Snapshot { tags: self.tags.clone(), ..snapshot(&self.tasks) }
     }
 }
 

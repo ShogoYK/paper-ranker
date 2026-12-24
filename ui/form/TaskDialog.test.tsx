@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import { renderApp } from "@/test/renderApp";
 import { chooseFromTaskMenu } from "@/test/menu";
-import { idOf, monday, mondayNextDone } from "@/test/fixtures";
+import { idOf, monday, mondayNextDone, tagIdOf } from "@/test/fixtures";
 import { DETAIL_FIELDS } from "./details";
 import type { Snapshot } from "@/api/types";
 import type { Call, Handlers } from "@/test/ipc";
@@ -86,7 +86,7 @@ test("editing loads every field and sends the full draft", async () => {
         title: "Artigo 1",
         urgency: 5,
         importance: 4,
-        tags: [],
+        tags: ["Metodologia", "Sociologia", "Fichamento"].map((name) => tagIdOf(monday, name)),
         pages: 32,
         difficulty: 3,
         minutes: null,
@@ -258,10 +258,10 @@ test("o formulário fecha por Cancelar ou Esc, sem ✕ no canto, como no mock", 
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });
 
-const FIELD_ORDER = ["Título", "Urgência", "Importância", "Pré-requisitos", "Notas", "Artigo", "Conhecimento extra", "Mais detalhes"];
+const FIELD_ORDER = ["Título", "Urgência", "Importância", "Pré-requisitos", "Notas", "Artigo", "Conhecimento extra", "Tags", "Mais detalhes"];
 
 function fieldElement(name: string) {
-  if (name === "Título" || name === "Notas" || name === "Pré-requisitos" || name === "Artigo") return dialog().getByLabelText(name);
+  if (name === "Título" || name === "Notas" || name === "Pré-requisitos" || name === "Artigo" || name === "Tags") return dialog().getByLabelText(name);
   if (name === "Mais detalhes") return dialog().getByRole("button", { name: /^Mais detalhes/ });
   if (name === "Conhecimento extra") return dialog().getByRole("checkbox", { name });
   return dialog().getByRole("group", { name });
@@ -283,7 +283,7 @@ test("obrigatórios levam * fora do nome e opcionais dizem opcional", async () =
   expect(group("Importância").getAllByRole("radio")[0]).toBeRequired();
   expect(dialog().getAllByText("*")).toHaveLength(3);
   for (const star of dialog().getAllByText("*")) expect(star).toHaveAttribute("aria-hidden", "true");
-  expect(dialog().getAllByText("opcional")).toHaveLength(2);
+  expect(dialog().getAllByText("opcional")).toHaveLength(3);
   expect(dialog().getByText("opcional · arquivo no computador ou link")).toBeInTheDocument();
 });
 
@@ -832,4 +832,87 @@ test.each([
   pasteInto(notesEditor(), { "text/html": html });
   await user.click(dialog().getByRole("button", { name: "Criar tarefa" }));
   expect(sentNotes(calls, "create_task")).toBe(notes);
+});
+
+const tagField = () => dialog().getByRole("combobox", { name: "Tags" });
+const chipNames = () => [...dialog().getByLabelText("Tags").closest("[data-chip-field]")!.querySelectorAll("[role=img]")].map((chip) => chip.textContent);
+
+test("choosing Teoria with the keyboard and saving sends its id", async () => {
+  const { user, calls } = await openApp({ create_task: () => monday });
+  await startNewTask(user);
+  expect(tagField()).toHaveAttribute("placeholder", "Buscar ou criar tag…");
+  await user.click(tagField());
+  await user.keyboard("teo");
+  expect(screen.getByRole("listbox", { name: "Tags que combinam com a busca" })).toBeInTheDocument();
+  expect(tagField()).toHaveAttribute("aria-activedescendant", screen.getAllByRole("option")[0].id);
+  await user.keyboard("{Enter}");
+  expect(chipNames()).toEqual(["Teoria"]);
+  expect(tagField()).toHaveValue("");
+  await user.click(dialog().getByRole("button", { name: "Criar tarefa" }));
+  const sent = calls.find((c) => c.cmd === "create_task")!.args as { draft: { tags: string[] } };
+  expect(sent.draft.tags).toEqual([tagIdOf(monday, "Teoria")]);
+});
+
+test("editing Artigo 1 opens with its tags and Backspace takes the last one off", async () => {
+  const { user, calls } = await openApp({ update_task: () => monday });
+  await chooseFromTaskMenu(user, "Artigo 1", "Editar");
+  expect(chipNames()).toEqual(["Fichamento", "Metodologia", "Sociologia"]);
+  await user.click(tagField());
+  await user.keyboard("{Backspace}");
+  expect(chipNames()).toEqual(["Fichamento", "Metodologia"]);
+  await user.click(dialog().getByRole("button", { name: "Remover “Fichamento”" }));
+  expect(chipNames()).toEqual(["Metodologia"]);
+  await user.click(dialog().getByRole("button", { name: "Salvar" }));
+  const sent = calls.find((c) => c.cmd === "update_task")!.args as { draft: { tags: string[] } };
+  expect(sent.draft.tags).toEqual([tagIdOf(monday, "Metodologia")]);
+});
+
+test("the extra checkbox and the tags field build one tag list", async () => {
+  const { user, calls } = await openApp({ create_task: () => monday });
+  await startNewTask(user);
+  await user.click(dialog().getByRole("checkbox", { name: "Conhecimento extra" }));
+  await user.type(tagField(), "teoria{Enter}");
+  await user.click(dialog().getByRole("button", { name: "Criar tarefa" }));
+  const sent = calls.find((c) => c.cmd === "create_task")!.args as { draft: { tags: string[] } };
+  expect(sent.draft.tags).toEqual(["00000000-0000-0000-0000-000000000001", tagIdOf(monday, "Teoria")]);
+});
+
+test("typing an existing name in another case offers it and no Criar", async () => {
+  const { user } = await openApp();
+  await startNewTask(user);
+  await user.type(tagField(), "sociologia");
+  expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["Sociologia"]);
+  await user.clear(tagField());
+  await user.type(tagField(), "Fich");
+  expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["Fichamento", "+ Criar tag “Fich”"]);
+  await user.clear(tagField());
+  await user.type(tagField(), "conhecimento");
+  expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["+ Criar tag “conhecimento”"]);
+});
+
+test("typing a new name and Enter creates the tag with the next rotation color and puts it in the field", async () => {
+  const epistemologia = { id: "00000000-0000-0000-0000-000000000299", name: "Epistemologia", color: "#D98FB0" };
+  const created: Snapshot = { ...monday, tags: [...monday.tags, epistemologia] };
+  const { user, calls } = await openApp({ create_tag: () => created, create_task: () => created });
+  await startNewTask(user);
+  await user.type(tagField(), "  Epistemologia {Enter}");
+  expect(calls).toContainEqual({ cmd: "create_tag", args: { draft: { name: "Epistemologia", color: "#D98FB0" } } });
+  expect(await screen.findByRole("img", { name: "Tag Epistemologia" })).toBeInTheDocument();
+  expect(chipNames()).toEqual(["Epistemologia"]);
+  await user.click(dialog().getByRole("button", { name: "Criar tarefa" }));
+  const sent = calls.find((c) => c.cmd === "create_task")!.args as { draft: { tags: string[] } };
+  expect(sent.draft.tags).toEqual([epistemologia.id]);
+});
+
+test("a refused tag shows the core message in the field and nothing is added", async () => {
+  const { user } = await openApp({
+    create_tag: () => {
+      throw "Já existe uma tag com esse nome.";
+    },
+  });
+  await startNewTask(user);
+  await user.type(tagField(), "Nova{Enter}");
+  expect(await dialog().findByText("Já existe uma tag com esse nome.")).toBeInTheDocument();
+  expect(chipNames()).toEqual([]);
+  expect(screen.getByRole("dialog", { name: /tarefa$/ })).toBeInTheDocument();
 });

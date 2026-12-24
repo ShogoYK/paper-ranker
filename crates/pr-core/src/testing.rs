@@ -6,8 +6,9 @@ use chrono::{DateTime, Duration, NaiveDate, TimeZone, Utc};
 use uuid::Uuid;
 
 use crate::snapshot::{RankedTask, Snapshot};
-use crate::store::{Changes, Store};
-use crate::task::{TagId, Task, TaskDraft, TaskId};
+use crate::store::{Changes, Store, Stored};
+use crate::tag::{Tag, TagDraft, TagId, EXTRA_TAG_COLOR};
+use crate::task::{Task, TaskDraft, TaskId};
 
 pub fn draft(title: &str, urgency: u8, importance: u8) -> TaskDraft {
     TaskDraft { title: title.to_string(), urgency, importance, ..TaskDraft::default() }
@@ -15,6 +16,10 @@ pub fn draft(title: &str, urgency: u8, importance: u8) -> TaskDraft {
 
 pub fn extra(title: &str, urgency: u8, importance: u8) -> TaskDraft {
     TaskDraft { tags: [TagId::EXTRA].into(), ..draft(title, urgency, importance) }
+}
+
+pub fn tag(name: &str, color: &str) -> TagDraft {
+    TagDraft { name: name.to_string(), color: color.to_string() }
 }
 
 pub fn at(minute: i64) -> DateTime<Utc> {
@@ -74,13 +79,26 @@ pub fn id_of(snapshot: &Snapshot, title: &str) -> TaskId {
     every(snapshot).find(|r| r.task.title == title).unwrap().task.id
 }
 
-#[derive(Default)]
 pub struct MemoryState {
     pub tasks: Vec<Task>,
+    pub tags: Vec<Tag>,
     pub commits: usize,
     pub fail_next_commit: bool,
     pub fail_loads_after_next_commit: bool,
     failing_loads: bool,
+}
+
+impl Default for MemoryState {
+    fn default() -> Self {
+        Self {
+            tasks: Vec::new(),
+            tags: vec![Tag::extra(EXTRA_TAG_COLOR).expect("a cor padrão é válida")],
+            commits: 0,
+            fail_next_commit: false,
+            fail_loads_after_next_commit: false,
+            failing_loads: false,
+        }
+    }
 }
 
 #[derive(Clone, Default)]
@@ -108,12 +126,12 @@ impl MemoryStore {
 impl Store for MemoryStore {
     type Error = MemoryError;
 
-    fn load(&self) -> Result<Vec<Task>, MemoryError> {
+    fn load(&self) -> Result<Stored, MemoryError> {
         let state = self.state.borrow();
         if state.failing_loads {
             return Err(MemoryError);
         }
-        Ok(state.tasks.clone())
+        Ok(Stored { tasks: state.tasks.clone(), tags: state.tags.clone() })
     }
 
     fn commit(&mut self, changes: Changes) -> Result<(), MemoryError> {
@@ -121,8 +139,11 @@ impl Store for MemoryStore {
         if std::mem::take(&mut state.fail_next_commit) {
             return Err(MemoryError);
         }
+        state.tags.retain(|t| !changes.tag_upserts.iter().any(|u| u.id == t.id));
+        state.tags.extend(changes.tag_upserts);
         state.tasks.retain(|t| !changes.deletes.contains(&t.id) && !changes.upserts.iter().any(|u| u.id == t.id));
         state.tasks.extend(changes.upserts);
+        state.tags.retain(|t| !changes.tag_deletes.contains(&t.id));
         state.commits += 1;
         state.failing_loads = std::mem::take(&mut state.fail_loads_after_next_commit);
         Ok(())

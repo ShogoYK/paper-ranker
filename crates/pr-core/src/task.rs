@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::article::{normalize_article, ArticleError};
+use crate::tag::TagId;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(transparent)]
@@ -20,18 +21,6 @@ impl TaskId {
 impl Default for TaskId {
     fn default() -> Self {
         Self::new()
-    }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
-#[serde(transparent)]
-pub struct TagId(pub Uuid);
-
-impl TagId {
-    pub const EXTRA: TagId = TagId(Uuid::from_u128(1));
-
-    fn is_known(self) -> bool {
-        self == Self::EXTRA
     }
 }
 
@@ -193,9 +182,6 @@ impl TryFrom<TaskDraft> for ValidFields {
         let title = draft.title.trim();
         if title.is_empty() {
             return Err(ValidationError::EmptyTitle);
-        }
-        if let Some(unknown) = draft.tags.iter().find(|tag| !tag.is_known()) {
-            return Err(ValidationError::UnknownTag(*unknown));
         }
         Ok(Self {
             title: title.to_string(),

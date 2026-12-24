@@ -22,7 +22,7 @@ Pesquisadores acumulam leituras, entregas e assuntos novos ao mesmo tempo; artig
 
 **Objetivos da v1**
 - Ao abrir o app, ela vê de imediato **a próxima tarefa** e a fila completa em ordem.
-- Toda tarefa mostra visivelmente todos os seus atributos: grau de urgência, grau de importância e a tag de conhecimento extra (além de prazo, páginas, tempo estimado, dificuldade e pré-requisitos, quando preenchidos).
+- Toda tarefa mostra visivelmente todos os seus atributos: grau de urgência, grau de importância e as tags, inclusive a de conhecimento extra (além de prazo, páginas, tempo estimado, dificuldade e pré-requisitos, quando preenchidos).
 - Uma visão de **todas as tarefas** em que ela compara os atributos lado a lado, ordena e filtra por qualquer atributo e consegue começar ou concluir qualquer tarefa, não só a recomendada.
 - Criar, editar, concluir e excluir tarefas é rápido.
 - A ordem segue as regras da seção 4, de forma previsível.
@@ -48,7 +48,8 @@ Pesquisadores acumulam leituras, entregas e assuntos novos ao mesmo tempo; artig
 | Título | texto | sim | |
 | Urgência | 1, 3 ou 5 | sim | decisão do usuário |
 | Importância | 1 a 5 | sim | decisão do usuário |
-| Conhecimento extra | tag manual (aplicada ou não) | não | decisão do usuário; guardada como tag genérica, ver seção 7 |
+| Conhecimento extra | tag de sistema (aplicada ou não) | não | decisão do usuário; guardada como tag genérica, ver seção 7 |
+| Tags | lista de tags do usuário (nome e cor) | não | decisão do usuário (2026-12-24); não mudam a ordem; regras em `docs/superpowers/specs/2026-12-24-gerenciamento-de-tags-design.md` |
 | Páginas | inteiro > 0 | não | decisão do usuário |
 | Dificuldade | 1 (simples/conhecido), 2 (normal), 3 (denso/novo, ex.: Foucault) | não | manual, decisão do usuário; escala 1–3 é minha decisão |
 | Tempo estimado (min) | inteiro > 0; no formulário, digitado como `hh:mm` (03:00 = 3 horas) | não | decisão do usuário; formato `hh:mm` pedido em 2026-12-24 |
@@ -121,11 +122,12 @@ Referência: `docs/superpowers/mocks/recomendacao.html`, que é a fonte da verda
 
 - **"Próxima tarefa"** em destaque, com a tarefa nº 1, as notas inteiras e os botões Concluir e Começar. Ao lado, **Em andamento**, com as tarefas começadas; com duas ou mais, elas formam um baralho, e Pausar e Concluir agem sobre a da frente.
 - **Depois** (a fila, a partir do nº 2) e **Conhecimento extra** ficam lado a lado; sem extras, a fila ocupa a largura toda. Cada tarefa ocupa uma linha: título, pré-requisitos e notas cortados, e à direita as etiquetas e os atributos.
-- **Etiquetas** de urgência, importância e extra sempre visíveis, com cor por nível (no painel Conhecimento extra, o próprio painel diz que a tarefa é extra, e a etiqueta não se repete). Valores herdados aparecem marcados, com a origem.
+- **Etiquetas** de urgência e importância sempre visíveis, com cor por nível. Valores herdados aparecem marcados, com a origem.
+- **Tags** em pílulas com a cor de cada uma: por extenso no bloco e no cartão; nas linhas, logo depois do título, no máximo 2 e "+N". No painel Conhecimento extra, a própria tag não se repete.
 - **Notas** aparecem no cartão de cada tarefa, quando preenchidas (decidido pelo usuário em 2026-12-19): inteiras na Próxima tarefa e no cartão em andamento, cortadas numa linha nas listas, sempre com o negrito e o itálico que ela escreveu. Na tabela da visão Tarefas, ficam no editor.
 - **Editar e Excluir** ficam no menu ⋯ de cada tarefa.
 - **Artigo:** tarefa com artigo mostra "Abrir artigo" na Próxima tarefa e um ícone ao lado do título nas outras; um clique abre o link no navegador ou o arquivo no programa padrão. Avisos: `docs/superpowers/mocks/artigo.html`. Regras: `docs/superpowers/specs/2026-12-23-artigo-da-tarefa-design.md`.
-- **Formulário** de criar e editar, numa janela no centro (`docs/superpowers/mocks/formulario.html`): título, urgência e importância em destaque, pré-requisitos num campo de busca com as escolhidas em etiquetas, notas, artigo (caminho ou link, com "Escolher arquivo…"), Conhecimento extra, e os campos opcionais restantes em "Mais detalhes".
+- **Formulário** de criar e editar, numa janela no centro (`docs/superpowers/mocks/formulario.html`): título, urgência e importância em destaque, pré-requisitos num campo de busca com as escolhidas em etiquetas, notas, artigo (caminho ou link, com "Escolher arquivo…"), Conhecimento extra, Tags (buscar ou criar na hora), e os campos opcionais restantes em "Mais detalhes".
 - Como cada parte se parece: os mocks. Como se comporta (baralho, botões que aparecem ao passar o mouse, "Mais detalhes"): seção 4 do design novo.
 
 ### Visão "Tarefas"
@@ -133,17 +135,17 @@ Referência: `docs/superpowers/mocks/recomendacao.html`, que é a fonte da verda
 As tarefas pendentes e em andamento numa tabela, com **todos os atributos em colunas**, sem precisar abrir nenhuma. Referência: `docs/superpowers/mocks/tarefas.html`.
 
 ```
- [Urgência ▾] [Importância ▾] [Tag ▾]                                [⌕ Buscar pelo título]
- TÍTULO               URG  IMP ↓  TAG    PÁG  DIF.  TEMPO   PRAZO      PRÉ-REQUISITOS
+ [Urgência ▾] [Importância ▾] [Extras ▾] [Tag ▾]                      [⌕ Buscar pelo título]
+ TÍTULO               URG  IMP ↓  TAGS                          PÁG  DIF.  TEMPO   PRAZO      PRÉ-REQUISITOS
  Assunto X             1    5
- Livro Y               1    5                       ~6h
- Artigo 1              5    4            30   3     ~4h     sex 25/12  Artigo paralelo 1 (concluída)   [Começar][Concluir][⋯]
+ Livro Y               1    5     Fichamento Teoria                         ~6h
+ Artigo 1              5    4     Fichamento Metodologia +1     30   3     ~4h     sex 25/12  Artigo paralelo…   [Começar][Concluir][⋯]
  Assunto Y             1    4
- Curiosidade Foucault  1    3     extra  12   3     ~1h30
+ Curiosidade Foucault  1    3     Conhecimento extra Teoria     12   3     ~1h30
 ```
 
-- Colunas: Título, Urg, Imp, Tag, Pág, Dif., Tempo, Prazo e Pré-requisitos. Não há coluna de fila nem de status.
-- Filtros: Urgência, Importância e Tag, combinando entre si, e busca pelo título. Não há filtro de status.
+- Colunas: Título, Urg, Imp, Tags (não ordena), Pág, Dif., Tempo, Prazo e Pré-requisitos. Não há coluna de fila nem de status.
+- Filtros: Urgência, Importância, Extras (Todas / Só extras / Sem extras) e Tag (as tags do usuário, com "Qualquer uma (OU)" ou "Todas (E)"), combinando entre si, e busca pelo título. Não há filtro de status.
 - **Concluídas não aparecem na tabela.** Elas continuam salvas e ficam em "Concluídas (n)" na Recomendação.
 - Clicar no cabeçalho ordena por aquela coluna.
 - Clicar no título abre a edição, com pré-requisitos e notas.
@@ -155,6 +157,7 @@ As tarefas pendentes e em andamento numa tabela, com **todos os atributos em col
 - **Concluídas** ficam numa lista própria, com opção de reabrir.
 - **Excluir** pede confirmação dentro do app (não um diálogo nativo).
 - **Backup:** exportar e importar um arquivo JSON pelo menu Mais opções (⋯).
+- **Tags:** a janela Tags, no mesmo menu, cria, renomeia, troca a cor e exclui tags; da Conhecimento extra só muda a cor. Referência: `docs/superpowers/mocks/tags.html`.
 
 ## 6. Abordagens consideradas
 
@@ -177,7 +180,7 @@ Estrutura no estilo do `gray-matter-desktop`:
 - **Bibliotecas (minha decisão):** TanStack Table para a visão Tarefas (ordenação e filtros combinados sem código próprio para testar); shadcn/ui (Radix) para modal e menus; o seletor de pré-requisitos é um combobox próprio, acessível (padrão ARIA 1.2); `rusqlite` com migrações em SQL; Vitest + React Testing Library.
 
 **Preparações para o roadmap** (aprovadas; quase sem custo na v1):
-- **Tags genéricas.** Tags ficam numa tabela própria, ligada às tarefas por uma tabela de associação. "Conhecimento extra" é uma tag de sistema, criada pela migração inicial e identificada por um ID fixo, não pelo nome. Na v1 é a única tag e não há tela para gerenciar tags. Quando chegarem as tags personalizáveis, nada precisa ser migrado.
+- **Tags genéricas.** Tags ficam numa tabela própria, ligada às tarefas por uma tabela de associação. "Conhecimento extra" é uma tag de sistema, criada pela migração inicial e identificada por um ID fixo, não pelo nome. Desde 2026-12-24 a usuária cria as próprias tags (nome e cor); a migração 3 só acrescentou a cor. Regras: `docs/superpowers/specs/2026-12-24-gerenciamento-de-tags-design.md`.
 - **Ordenação por lista de critérios.** O `pr-core` ordena a partir de uma lista ordenada de critérios (ex.: urgência 5 no topo, importância, urgência, prazo, tempo, criação), em vez de uma comparação fixa no código. A v1 usa uma única lista padrão, que é exatamente a regra da seção 4. A futura configuração de pesos passa a ser trocar essa lista. A lista não é persistida nem exposta na UI na v1.
 
 ## 8. Restrições
@@ -312,6 +315,7 @@ Lista única do que falta e não é item de entrega. Ao resolver um item, tire-o
 - **Artigo, telas diferentes do mock, à espera da escolha do usuário** (ajustar o mock ou os componentes): o aviso de arquivo não encontrado usa o `Notice` do app (16px, botão "Fechar") e o erro do campo usa o `FieldMessage` (14px), e `artigo.html` desenha 13px sem botão. Na linha de Curiosidade Foucault do exemplo, o app corta o título e esconde a nota, que o mock mostra inteiros (a linha leva também páginas e dificuldade, que o mock não tem).
 - **Artigo no app instalado:** abrir um PDF e um link foi conferido só no modo dev.
 - **Menores adiados da E4:** `Backup` tem campos públicos e `Library::import` confia que ele veio de `parse`; o arquivo pode mudar entre a confirmação e a importação; não há teto de tamanho para o arquivo importado; exportar trunca um `<destino>.tmp` que já exista; o aviso de sucesso fica no cabeçalho até a próxima ação de backup; "Começar do zero" não tem trava contra duplo clique.
+- **Menores adiados das tags:** o filtro Tag poda um ID excluído num efeito, então um quadro pode filtrar pela tag morta; não há teste de ponta a ponta exportar→importar pelo SQLite no `src-tauri` (as partes têm testes, e o app real foi conferido); o `TagPicker` escreve "Conhecimento extra" em vez de ler `extraTag`; o collator da UI pode divergir do `to_lowercase` do Rust com texto em NFD; `ConfirmDeleteTag` é um segundo diálogo, e o design das tags pede o mesmo `ConfirmDelete`; `Library::import` confia num `Backup` sem a Extra (só `parse` o alimenta); sem teste de importar v1/v2 por cima de tags do usuário na `Library`.
 - **Conferir no app real:** títulos longos sem espaço no bloco "Próxima tarefa" e no baralho quebram a linha; o jsdom não mede layout. Nas linhas da Recomendação e na tabela de Tarefas, título e pré-requisitos cortam com reticências numa linha (conferido no app real na V5, com um DOI).
 
 ### Onde paramos
@@ -438,3 +442,4 @@ Lista única do que falta e não é item de entrega. Ao resolver um item, tire-o
 - 2026-12-24: **Notas com negrito e itálico: design e mock aprovados** (`docs/superpowers/specs/2026-12-24-notas-com-negrito-e-italico-design.md`; barra "B" + ícone de itálico no `formulario.html`, `formulario.png` gerado de novo). Editor Tiptap, notas guardadas como texto com marcadores `**`/`*`, core e backup sem mudança. **Próximo passo:** plano de implementação, depois executar.
 - 2026-12-24: **Notas com negrito e itálico concluídas** (branch `feat/notas-formatadas`; plano `docs/superpowers/plans/2026-12-24-notas-com-negrito-e-italico.md`). Evidência: `npm run check` com exit 0 e zero avisos (308 testes de UI, mais os do Rust); revisão por tarefa e revisão final fria, achados corrigidos (rótulo Notas foca o editor, teste de edição que não editava, PNG da Recomendação cortado, `<br>` colado vira linha nova). App real (`npm run tauri dev`, CDP, banco do usuário guardado e devolvido), nos dois temas: seleção parcial com Shift+setas + Ctrl+B e Ctrl+I funcionou, botões marcados (`aria-pressed`), clicar no rótulo foca o editor, Inter itálica real carregada, salvar gravou `Le**r seções 2 e** 3 …\nComparar com  *Vigiar e punir *…`, reabrir mostrou a formatação, bloco "Próxima tarefa" formatado. Não conferido: acento por tecla morta/IME de verdade (o texto foi inserido pelo CDP) e colar do Word no WebView2. Observado: dois espaços seguidos aparecem no editor, mas o bloco "Próxima tarefa" junta em um (`whitespace-pre-line`, como antes). **Próximo passo:** o usuário confere e decide o merge na `main`; instalador precisa ser gerado de novo.
 - 2026-12-24: **Gerenciamento de tags: design e mocks aprovados** (`docs/superpowers/specs/2026-12-24-gerenciamento-de-tags-design.md`; tags nos mocks `recomendacao`, `tarefas` e `formulario`, e o mock novo `tags.html` com a janela Tags). Os mocks são o DoD e a fonte da verdade visual (decisão do usuário). **Próximo passo:** plano detalhado e execução na branch `feat/tags`.
+- 2026-12-24: **Gerenciamento de tags concluído** na branch `feat/tags` (plano `docs/superpowers/plans/2026-12-24-gerenciamento-de-tags.md`). Core com tags de nome e cor, migração 3, backup v3, comandos de tag, pílulas nas duas telas, filtros Extras e Tag (OU/E), campo Tags com criação no formulário e janela Tags no menu ⋯. Evidência: `npm run check` com saída 0 (348 testes de UI); app real a 1280 px nos dois temas conferido contra `recomendacao.png`, `tarefas.png`, `formulario.png` e `tags.png`, com exportar v3, importar v2 e importar v3 pelos comandos; banco do usuário devolvido intacto (mesmo sha256). Revisor frio: 2 achados importantes corrigidos (cor do seletor perdida ao fechar rápido; comando de tag descartado durante outro). Menores adiados no fim da seção "Pendências abertas". **Próximo passo:** merge da branch (decisão do usuário) e gerar o instalador de novo.

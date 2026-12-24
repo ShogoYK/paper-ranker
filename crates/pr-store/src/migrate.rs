@@ -2,7 +2,10 @@ use rusqlite::Connection;
 
 use crate::error::StoreError;
 
-pub(crate) const MIGRATIONS: &[&str] = &[include_str!("../migrations/0001_initial.sql"), include_str!("../migrations/0002_article.sql")];
+pub(crate) const MIGRATIONS: &[&str] = &[
+    include_str!("../migrations/0001_initial.sql"), include_str!("../migrations/0002_article.sql"),
+    include_str!("../migrations/0003_tag_color.sql"),
+];
 
 pub const SCHEMA_VERSION: u32 = MIGRATIONS.len() as u32;
 

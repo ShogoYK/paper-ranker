@@ -21,9 +21,17 @@ const cell = (title: string, header: string) => rowOf(title).children[headerInde
 
 const filters = () => within(screen.getByRole("group", { name: "Filtros" }));
 
-async function chooseTag(user: UserEvent, option: string) {
-  await user.click(filters().getByRole("button", { name: /^Tag/ }));
+async function chooseExtras(user: UserEvent, option: string) {
+  await user.click(filters().getByRole("button", { name: /^Extras/ }));
   await user.click(within(screen.getByRole("dialog")).getByRole("radio", { name: option }));
+  await user.keyboard("{Escape}");
+}
+
+async function markTags(user: UserEvent, names: string[], mode?: string) {
+  await user.click(filters().getByRole("button", { name: /^Tag/ }));
+  const popover = within(screen.getByRole("dialog"));
+  if (mode) await user.click(popover.getByRole("radio", { name: mode }));
+  for (const name of names) await user.click(popover.getByRole("checkbox", { name }));
   await user.keyboard("{Escape}");
 }
 
@@ -36,7 +44,7 @@ async function toggle(user: UserEvent, filter: RegExp, option: string) {
 test("all attributes of every task appear without opening any", async () => {
   await openTasks();
   const headers = table().getAllByRole("columnheader").map((th) => th.textContent);
-  expect(headers).toEqual(["Título", "Urg", "Imp", "Tag", "Pág", "Dif.", "Tempo", "Prazo", "Pré-requisitos", "Ações"]);
+  expect(headers).toEqual(["Título", "Urg", "Imp", "Tags", "Pág", "Dif.", "Tempo", "Prazo", "Pré-requisitos", "Ações"]);
   expect(within(table().getAllByRole("columnheader")[9]).getByText("Ações")).toHaveClass("sr-only");
   const expected = { Urg: "5", Imp: "4", Pág: "30", "Dif.": "3", Tempo: "", Prazo: "sex 25/12", "Pré-requisitos": "Artigo paralelo 1" };
   for (const [header, text] of Object.entries(expected)) expect(cell("Artigo 1", header)).toHaveTextContent(new RegExp(`^${text}$`));
@@ -44,7 +52,9 @@ test("all attributes of every task appear without opening any", async () => {
   expect(cell("Artigo paralelo 1", "Urg")).toHaveTextContent(/^5\*$/);
   expect(within(cell("Artigo paralelo 1", "Urg")).getByRole("img", { name: "Urgência 5, herdada de Artigo 1" })).toBeInTheDocument();
   expect(within(cell("Artigo paralelo 1", "Imp")).getByRole("img", { name: "Importância 4, herdada de Artigo 1" })).toBeInTheDocument();
-  expect(cell("Curiosidade Foucault", "Tag")).toHaveTextContent("extra");
+  expect(within(cell("Curiosidade Foucault", "Tags")).getAllByRole("img").map((badge) => badge.textContent)).toEqual(["Conhecimento extra", "Teoria"]);
+  expect(within(cell("Artigo 1", "Tags")).getAllByRole("img").map((badge) => badge.textContent)).toEqual(["Fichamento", "Metodologia", "+1"]);
+  expect(within(table().getAllByRole("columnheader")[headerIndex("Tags")]).queryByRole("button")).not.toBeInTheDocument();
 });
 
 test("done tasks never appear in the table", async () => {
@@ -80,7 +90,6 @@ test.each([
   ["Título", "Artigo 1", "Relatório mensal"],
   ["Urg", "Assunto X", "Artigo paralelo 1"],
   ["Imp", "Curiosidade Foucault", "Relatório mensal"],
-  ["Tag", "Artigo paralelo 1", "Curiosidade Foucault"],
   ["Pág", "Artigo paralelo 1", "Artigo 1"],
   ["Prazo", "Artigo 1", "Relatório mensal"],
 ])("sorting by %s orders the rows both ways", async (header, ascendingFirst, descendingFirst) => {
@@ -149,9 +158,9 @@ test("filters combine with each other and with search", async () => {
   await user.type(screen.getByRole("searchbox", { name: "Buscar" }), "relatorio");
   expect(rowTitles()).toEqual(["Relatório mensal"]);
   await user.clear(screen.getByRole("searchbox", { name: "Buscar" }));
-  await chooseTag(user, "Só extras");
+  await chooseExtras(user, "Só extras");
   expect(rowTitles()).toEqual(["Curiosidade Foucault"]);
-  await chooseTag(user, "Sem extras");
+  await chooseExtras(user, "Sem extras");
   expect(rowTitles()).not.toContain("Curiosidade Foucault");
 });
 
@@ -162,9 +171,12 @@ test("an active filter shows how many options are chosen", async () => {
   await toggle(user, /^Urgência/, "5");
   const urgency = filters().getByRole("button", { name: "Urgência, 2 marcados" });
   expect(within(urgency).getByText("2")).toBeInTheDocument();
-  await chooseTag(user, "Só extras");
-  expect(filters().getByRole("button", { name: "Tag, Só extras" })).toBeInTheDocument();
-  expect(filters().getAllByRole("button").map((b) => b.textContent?.replace(/[▾\d]/g, "").trim())).toEqual(["Urgência", "Importância", "Tag"]);
+  await chooseExtras(user, "Sem extras");
+  expect(filters().getByRole("button", { name: "Extras, Sem extras" })).toBeInTheDocument();
+  await markTags(user, ["Fichamento", "Teoria"]);
+  const tags = filters().getByRole("button", { name: "Tag, 2 marcadas" });
+  expect(within(tags).getByText("2")).toBeInTheDocument();
+  expect(filters().getAllByRole("button").map((b) => b.textContent?.replace(/[▾\d]/g, "").trim())).toEqual(["Urgência", "Importância", "Sem extras", "Tag"]);
 });
 
 test("inherited values are what the filters see", async () => {
@@ -266,4 +278,58 @@ test("completing a task takes it out of the table", async () => {
   await user.click(within(rowOf("Artigo paralelo 1")).getByRole("button", { name: "Concluir “Artigo paralelo 1”" }));
   await vi.waitFor(() => expect(rowTitles()).not.toContain("Artigo paralelo 1"));
   expect(rowTitles()).toContain("Artigo 1");
+});
+
+test("OU shows tasks with any marked tag", async () => {
+  const { user } = await openTasks();
+  await markTags(user, ["Fichamento", "Teoria"]);
+  expect(rowTitles()).toEqual(["Artigo 1", "Curiosidade Foucault"]);
+});
+
+test("E shows only tasks with every marked tag", async () => {
+  const { user } = await openTasks();
+  await markTags(user, ["Fichamento", "Metodologia"], "Todas (E)");
+  expect(rowTitles()).toEqual(["Artigo 1"]);
+  await markTags(user, [], "Qualquer uma (OU)");
+  expect(rowTitles()).toEqual(["Artigo paralelo 1", "Artigo 1"]);
+});
+
+test("Sem extras with OU Teoria shows no extra", async () => {
+  const { user } = await openTasks();
+  await chooseExtras(user, "Sem extras");
+  await markTags(user, ["Teoria"]);
+  expect(table().queryAllByRole("rowheader")).toHaveLength(0);
+  expect(screen.getByText("Nenhuma tarefa com esses filtros.")).toBeInTheDocument();
+});
+
+test("the tag filter lists user tags in pt-BR order, without extra, and Limpar unmarks all", async () => {
+  const { user } = await openTasks();
+  await markTags(user, ["Teoria", "Sociologia"]);
+  await user.click(filters().getByRole("button", { name: /^Tag/ }));
+  const popover = within(screen.getByRole("dialog"));
+  expect(popover.getAllByRole("checkbox").map((box) => box.getAttribute("aria-label"))).toEqual(["Fichamento", "Metodologia", "Orientação", "Sociologia", "Teoria"]);
+  expect(popover.getByRole("img", { name: "Tag Orientação" })).toBeInTheDocument();
+  await user.click(popover.getByRole("button", { name: "Limpar" }));
+  await user.keyboard("{Escape}");
+  expect(filters().getByRole("button", { name: "Tag" })).toBeInTheDocument();
+  expect(rowTitles()).toHaveLength(6);
+});
+
+test("deleting a marked tag drops it from the filter and the table shows everything again", async () => {
+  const withoutTeoria: Snapshot = { ...monday, tags: monday.tags.filter((tag) => tag.name !== "Teoria") };
+  const { user } = await openTasks(monday, { complete_task: () => withoutTeoria });
+  await markTags(user, ["Teoria"]);
+  expect(rowTitles()).toEqual(["Curiosidade Foucault"]);
+  await user.click(within(rowOf("Curiosidade Foucault")).getByRole("button", { name: "Concluir “Curiosidade Foucault”" }));
+  expect(await screen.findByRole("button", { name: "Tag" })).toBeInTheDocument();
+  expect(rowTitles()).toHaveLength(6);
+  expect(JSON.parse(localStorage.getItem("paper-ranker:tasks-view")!).filters.tags).toEqual([]);
+});
+
+test("marked tags survive reopening", async () => {
+  const first = await openTasks();
+  await markTags(first.user, ["Fichamento", "Metodologia"], "Todas (E)");
+  first.unmount();
+  await openTasks();
+  expect(rowTitles()).toEqual(["Artigo 1"]);
 });

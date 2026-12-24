@@ -7,6 +7,7 @@ use crate::graph::{dependents_of, reachable_dependents};
 use crate::inherit::{effective_attributes, Effective};
 use crate::rank::{order_with_prerequisites_first, sort_by_criteria, Criterion, DEFAULT_CRITERIA, EXTRAS_CRITERIA};
 use crate::status::Action;
+use crate::tag::Tag;
 use crate::task::{Status, Task, TaskId};
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -25,6 +26,7 @@ pub struct Snapshot {
     pub queue: Vec<RankedTask>,
     pub extras: Vec<RankedTask>,
     pub done: Vec<RankedTask>,
+    pub tags: Vec<Tag>,
 }
 
 pub fn snapshot(tasks: &[Task]) -> Snapshot {

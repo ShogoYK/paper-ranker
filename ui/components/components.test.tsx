@@ -8,6 +8,8 @@ import { mockCommands, type Handlers } from "@/test/ipc";
 import { setPrimaryPointerCoarse } from "@/test/media";
 import { idOf, monday, mondayNextDone, mondayRelatorioStarted } from "@/test/fixtures";
 import { TaskRow } from "@/views/recommendation/TaskRow";
+import { TagBadges } from "./TagBadges";
+import type { Tag } from "@/api/types";
 import { chooseFromTaskMenu, openTaskMenu } from "@/test/menu";
 import { Notice } from "./Notice";
 import { Button } from "@/components/ui/button";
@@ -45,15 +47,15 @@ test("badges show effective values and mark inherited ones with their source", a
   expect(card("Artigo paralelo 1").getByLabelText("Importância 4, herdada de Artigo 1")).toHaveTextContent("I4*");
   expect(card("Artigo paralelo 1").queryByText(/herdad/)).not.toBeInTheDocument();
   expect(card("Artigo 1").getByLabelText("Urgência 5")).toHaveTextContent(/^U5$/);
-  expect(card("Curiosidade Foucault").getByLabelText("Conhecimento extra")).toHaveTextContent("extra");
-  expect(card("Artigo 1").queryByLabelText("Conhecimento extra")).not.toBeInTheDocument();
+  expect(card("Curiosidade Foucault").getByLabelText("Tag Conhecimento extra")).toHaveTextContent("Conhecimento extra");
+  expect(card("Artigo 1").queryByLabelText("Tag Conhecimento extra")).not.toBeInTheDocument();
 });
 
 test("a badge is an image named with its value and origin, so screen readers announce the origin", async () => {
   await renderBoard(monday);
   expect(card("Artigo paralelo 1").getByRole("img", { name: "Urgência 5, herdada de Artigo 1" })).toHaveTextContent("U5*");
   expect(card("Artigo paralelo 1").getByRole("img", { name: "Importância 4, herdada de Artigo 1" })).toBeInTheDocument();
-  expect(card("Curiosidade Foucault").getByRole("img", { name: "Conhecimento extra" })).toHaveTextContent("extra");
+  expect(card("Curiosidade Foucault").getByRole("img", { name: "Tag Conhecimento extra" })).toHaveTextContent("Conhecimento extra");
 });
 
 test("every filled attribute is visible", async () => {
@@ -207,4 +209,26 @@ test("with touch as the main pointer the buttons are always shown and one touch 
   fireEvent.pointerDown(button, { pointerType: "touch" });
   fireEvent.click(button);
   await vi.waitFor(() => expect(calls).toContainEqual({ cmd: "complete_task", args: { id: idOf(monday, "Assunto Y") } }));
+});
+
+test("TagBadges shows two and +N with the hidden names", () => {
+  const tags: Tag[] = [
+    { id: "a", name: "Fichamento", color: "#E8A87C" },
+    { id: "b", name: "Metodologia", color: "#8CC5A3" },
+    { id: "c", name: "Sociologia", color: "#7FA7D9" },
+    { id: "d", name: "Orientação", color: "#2F5D8A" },
+  ];
+  render(<TagBadges tags={tags} limit={2} />);
+  expect(screen.getAllByRole("img").map((badge) => badge.textContent)).toEqual(["Fichamento", "Metodologia", "+2"]);
+  const more = screen.getByRole("img", { name: "Mais 2 tags: Sociologia, Orientação" });
+  expect(more).toHaveAttribute("title", "Sociologia, Orientação");
+  const orientacao = render(<TagBadges tags={[tags[3]]} />).getByRole("img", { name: "Tag Orientação" });
+  expect(orientacao).toHaveStyle({ background: "#2F5D8A", color: "#FFFFFF" });
+  expect(orientacao).toHaveAttribute("title", "Tag Orientação");
+});
+
+test("TagBadges without a limit shows every tag and no +N", () => {
+  const tags: Tag[] = ["A", "B", "C"].map((name) => ({ id: name, name, color: "#CDC3E6" }));
+  render(<TagBadges tags={tags} />);
+  expect(screen.getAllByRole("img").map((badge) => badge.textContent)).toEqual(["A", "B", "C"]);
 });

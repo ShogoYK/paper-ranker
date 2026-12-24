@@ -186,7 +186,7 @@ fn reimporting_the_current_data_changes_nothing() {
 fn import_replaces_tasks_that_are_not_in_the_backup() {
     let (mut lib, _) = library_with(monday());
     let foucault = every_field().into_iter().find(|t| t.title == "Curiosidade Foucault").unwrap();
-    let s = lib.import(Backup { exported_at: at(60), tasks: vec![foucault] }).unwrap();
+    let s = lib.import(Backup { exported_at: at(60), tags: vec![Tag::extra(EXTRA_TAG_COLOR).unwrap()], tasks: vec![foucault] }).unwrap();
     assert!(s.queue.is_empty());
     assert_eq!(titles(&s.extras), ["Curiosidade Foucault"]);
 }
@@ -195,7 +195,7 @@ fn import_replaces_tasks_that_are_not_in_the_backup() {
 fn import_keeps_an_article_outside_the_rule_and_opening_still_refuses_it() {
     let mut foucault = every_field().into_iter().find(|t| t.title == "Curiosidade Foucault").unwrap();
     foucault.article = Some(r"C:\virus.exe".to_string());
-    let json = Backup { exported_at: at(60), tasks: vec![foucault] }.to_json();
+    let json = Backup { exported_at: at(60), tags: vec![Tag::extra(EXTRA_TAG_COLOR).unwrap()], tasks: vec![foucault] }.to_json();
     let (mut library, _) = library_with(vec![]);
     library.import(Backup::parse(&json).unwrap()).unwrap();
     let tasks = library.export(at(61)).unwrap().tasks;
@@ -206,7 +206,7 @@ fn import_keeps_an_article_outside_the_rule_and_opening_still_refuses_it() {
 #[test]
 fn import_is_a_single_commit() {
     let (mut lib, store) = library_with(monday());
-    lib.import(Backup { exported_at: at(60), tasks: every_field() }).unwrap();
+    lib.import(Backup { exported_at: at(60), tags: vec![Tag::extra(EXTRA_TAG_COLOR).unwrap()], tasks: every_field() }).unwrap();
     assert_eq!(commits(&store), 1);
 }
 
@@ -215,7 +215,7 @@ fn failed_import_commit_keeps_current_data() {
     let (mut lib, store) = library_with(monday());
     let stored_before = stored_by_id(&store);
     store.state.borrow_mut().fail_next_commit = true;
-    let result = lib.import(Backup { exported_at: at(60), tasks: every_field() });
+    let result = lib.import(Backup { exported_at: at(60), tags: vec![Tag::extra(EXTRA_TAG_COLOR).unwrap()], tasks: every_field() });
     assert!(matches!(result, Err(LibraryError::Storage(MemoryError))));
     assert_eq!(stored_by_id(&store), stored_before);
 }

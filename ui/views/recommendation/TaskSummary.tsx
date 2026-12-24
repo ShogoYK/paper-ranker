@@ -1,7 +1,8 @@
 import type { RankedTask } from "@/api/types";
-import { isExtra, prerequisiteLabelOf, titleOf } from "@/api/snapshot";
+import { prerequisiteLabelOf, tagsOfTask, titleOf } from "@/api/snapshot";
 import { ArticleIconButton } from "@/components/ArticleLink";
-import { ExtraBadge, ImportanceBadge, UrgencyBadge } from "@/components/Badges";
+import { ImportanceBadge, UrgencyBadge } from "@/components/Badges";
+import { TagBadges } from "@/components/TagBadges";
 import { inheritanceNote } from "@/components/inheritance";
 import { prerequisitesText, taskMeta } from "@/components/taskMeta";
 import { useLibrary } from "@/library/LibraryProvider";
@@ -27,7 +28,7 @@ function BlockMeta({ ranked }: { ranked: RankedTask }) {
     <div className="flex flex-wrap items-center gap-1.5">
       <UrgencyBadge ranked={ranked} titleOf={titles} />
       <ImportanceBadge ranked={ranked} titleOf={titles} />
-      {isExtra(ranked.task) && <ExtraBadge />}
+      <TagBadges tags={tagsOfTask(snapshot, ranked.task)} />
       {(facts.length > 0 || note) && (
         <span data-meta className="text-[12.5px] text-muted-foreground">
           {facts.join(" · ")}

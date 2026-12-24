@@ -1,7 +1,9 @@
 import type { RankedTask } from "@/api/types";
-import { isExtra, prerequisiteLabelOf, titleOf } from "@/api/snapshot";
+import { prerequisiteLabelOf, tagsOfTask, titleOf } from "@/api/snapshot";
+import { EXTRA_TAG_ID } from "@/api/types";
 import { ArticleIconButton } from "@/components/ArticleLink";
-import { ExtraBadge, ImportanceBadge, UrgencyBadge } from "@/components/Badges";
+import { ImportanceBadge, UrgencyBadge } from "@/components/Badges";
+import { TagBadges } from "@/components/TagBadges";
 import { TaskActions } from "@/components/TaskActions";
 import { prerequisitesText, taskMeta } from "@/components/taskMeta";
 import { useLibrary } from "@/library/LibraryProvider";
@@ -11,13 +13,14 @@ import { ROW_ACTIONS_HIDDEN_UNTIL_REVEALED, useRowReveal } from "@/components/us
 
 const CONCEALED = "group-data-[layout=overlay]:group-data-[revealed=true]:invisible group-data-[layout=overlay]:group-has-[[data-state=open]]:invisible";
 
-export function TaskRow({ ranked, position, showExtraBadge = true }: { ranked: RankedTask; position?: number; showExtraBadge?: boolean }) {
+export function TaskRow({ ranked, position, hideExtra = false }: { ranked: RankedTask; position?: number; hideExtra?: boolean }) {
   const { snapshot } = useLibrary();
   const titles = titleOf(snapshot);
   const prerequisites = prerequisitesText(ranked.task, prerequisiteLabelOf(snapshot));
   const notes = plainNotes(ranked.task.notes).trim();
   const plainRowNote = [prerequisites, notes].filter(Boolean).join(" · ");
   const meta = taskMeta(ranked, new Date()).join(" · ");
+  const tags = tagsOfTask(snapshot, ranked.task).filter((tag) => !hideExtra || tag.id !== EXTRA_TAG_ID);
   const { rowProps, actionsProps } = useRowReveal<HTMLElement>();
   return (
     <article
@@ -32,10 +35,15 @@ export function TaskRow({ ranked, position, showExtraBadge = true }: { ranked: R
       )}
       <h3 title={ranked.task.title} className="max-w-[60%] min-w-0 truncate text-sm font-medium">{ranked.task.title}</h3>
       <ArticleIconButton ranked={ranked} />
+      {tags.length > 0 && (
+        <span data-row-tags className="flex shrink-0">
+          <TagBadges tags={tags} limit={2} />
+        </span>
+      )}
       {plainRowNote === "" ? (
         <span className="flex-1" />
       ) : (
-        <span data-row-note title={plainRowNote} className="min-w-0 flex-1 truncate text-[12.5px] text-muted-foreground">
+        <span data-row-note title={plainRowNote} className="min-w-0 flex-[1_1_0] truncate text-[12.5px] text-muted-foreground">
           {prerequisites}
           {prerequisites && notes && " · "}
           {notes && <FormattedNotes text={ranked.task.notes} />}
@@ -44,7 +52,6 @@ export function TaskRow({ ranked, position, showExtraBadge = true }: { ranked: R
       <div data-row-trailing className={`ml-auto flex shrink-0 items-center gap-1.5 ${CONCEALED}`}>
         <UrgencyBadge ranked={ranked} titleOf={titles} />
         <ImportanceBadge ranked={ranked} titleOf={titles} />
-        {showExtraBadge && isExtra(ranked.task) && <ExtraBadge />}
         {meta && <span className="text-[12.5px] whitespace-nowrap text-muted-foreground">{meta}</span>}
       </div>
       <div

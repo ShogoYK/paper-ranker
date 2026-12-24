@@ -1,7 +1,7 @@
-import { IMPORTANCE_LEVELS, URGENCY_LEVELS } from "@/api/types";
-import { TAG_OPTIONS, type TaskFilters } from "./filters";
+import { IMPORTANCE_LEVELS, URGENCY_LEVELS, type TagId } from "@/api/types";
+import { EXTRA_OPTIONS, TAG_MODES, type TaskFilters } from "./filters";
 
-export const SORTABLE_COLUMNS = ["title", "urgency", "importance", "tag", "pages", "difficulty", "time", "deadline"] as const;
+export const SORTABLE_COLUMNS = ["title", "urgency", "importance", "pages", "difficulty", "time", "deadline"] as const;
 
 export type ColumnId = (typeof SORTABLE_COLUMNS)[number];
 
@@ -11,11 +11,12 @@ export interface TasksViewState {
 }
 
 const STORAGE_KEY = "paper-ranker:tasks-view";
-const VERSION = 2;
+const VERSION = 3;
+const VERSION_WITH_EXTRA_AS_TAG = 2;
 
 export const DEFAULT_VIEW_STATE: TasksViewState = {
   sorting: [],
-  filters: { urgency: [], importance: [], tag: "all" },
+  filters: { urgency: [], importance: [], extra: "all", tags: [], tagMode: "any" },
 };
 
 type Unknown = Record<string, unknown>;
@@ -35,13 +36,16 @@ function sortingFrom(value: unknown): TasksViewState["sorting"] {
     .map((entry) => ({ id: entry.id as ColumnId, desc: entry.desc as boolean }));
 }
 
-function filtersFrom(value: unknown): TaskFilters {
+function filtersFrom(value: unknown, version: number, knownTags: readonly TagId[]): TaskFilters {
   const defaults = DEFAULT_VIEW_STATE.filters;
   if (!isObject(value)) return defaults;
+  const extra = version === VERSION_WITH_EXTRA_AS_TAG ? value.tag : value.extra;
   return {
     urgency: kept<number>(value.urgency, URGENCY_LEVELS, defaults.urgency),
     importance: kept<number>(value.importance, IMPORTANCE_LEVELS, defaults.importance),
-    tag: TAG_OPTIONS.find((option) => option === value.tag) ?? defaults.tag,
+    extra: EXTRA_OPTIONS.find((option) => option === extra) ?? defaults.extra,
+    tags: kept<TagId>(value.tags, knownTags, defaults.tags),
+    tagMode: TAG_MODES.find((mode) => mode === value.tagMode) ?? defaults.tagMode,
   };
 }
 
@@ -54,10 +58,10 @@ function parse(text: string | null): unknown {
   }
 }
 
-export function loadViewState(storage: Storage): TasksViewState {
+export function loadViewState(storage: Storage, knownTags: readonly TagId[]): TasksViewState {
   const stored = parse(storage.getItem(STORAGE_KEY));
-  if (!isObject(stored) || stored.version !== VERSION) return DEFAULT_VIEW_STATE;
-  return { sorting: sortingFrom(stored.sorting), filters: filtersFrom(stored.filters) };
+  if (!isObject(stored) || (stored.version !== VERSION && stored.version !== VERSION_WITH_EXTRA_AS_TAG)) return DEFAULT_VIEW_STATE;
+  return { sorting: sortingFrom(stored.sorting), filters: filtersFrom(stored.filters, stored.version, knownTags) };
 }
 
 export function saveViewState(storage: Storage, state: TasksViewState): void {

@@ -11,6 +11,7 @@ type SegmentedChoiceProps = {
   value: string;
   required?: boolean;
   deselectable?: boolean;
+  hideLegend?: boolean;
   error?: string;
   onChange: (value: string) => void;
 };
@@ -19,11 +20,11 @@ const accessibleNameOf = (choice: SegmentChoice) => (choice.meaning ? `${choice.
 
 const SPACE = " ";
 
-export function SegmentedChoice({ legend, name, choices, value, required = false, deselectable = false, error, onChange }: SegmentedChoiceProps) {
+export function SegmentedChoice({ legend, name, choices, value, required = false, deselectable = false, hideLegend = false, error, onChange }: SegmentedChoiceProps) {
   const errorId = useId();
   return (
     <fieldset className="flex min-w-0 flex-col gap-1.5" aria-describedby={error ? errorId : undefined}>
-      <legend className="mb-1.5 text-[13px] font-semibold">
+      <legend className={hideLegend ? "sr-only" : "mb-1.5 text-[13px] font-semibold"}>
         {legend}
         {required && (
           <>

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type MouseEvent } from "react";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { flexRender, getCoreRowModel, getSortedRowModel, useReactTable, type Row } from "@tanstack/react-table";
-import { openTasks, prerequisiteLabelOf, tagsOfTask, titleOf } from "@/api/snapshot";
+import { openTasks, prerequisiteLabelOf, tagsOfTask, titleOf, userTags } from "@/api/snapshot";
 import type { RankedTask, TaskId } from "@/api/types";
 import { ROW_ACTIONS_HIDDEN_UNTIL_REVEALED, useRowReveal } from "@/components/useRowReveal";
 import { useDialogs } from "@/dialogs/DialogsProvider";
@@ -9,7 +9,7 @@ import { useLibrary } from "@/library/LibraryProvider";
 import { cn } from "@/lib/utils";
 import { taskColumns } from "./columns";
 import { FilterBar } from "./FilterBar";
-import { matchesFilters } from "./filters";
+import { matchesFilters, withoutUnknownTags } from "./filters";
 import { loadViewState, saveViewState, type TasksViewState } from "./viewState";
 
 const ARIA_SORT = { asc: "ascending", desc: "descending" } as const;
@@ -17,8 +17,17 @@ const ARIA_SORT = { asc: "ascending", desc: "descending" } as const;
 export function TasksView() {
   const { snapshot } = useLibrary();
   const dialogs = useDialogs();
-  const [view, setView] = useState<TasksViewState>(() => loadViewState(localStorage));
+  const tags = useMemo(() => userTags(snapshot), [snapshot]);
+  const [view, setView] = useState<TasksViewState>(() => loadViewState(localStorage, tags.map((tag) => tag.id)));
   const [search, setSearch] = useState("");
+
+  useEffect(() => {
+    const known = tags.map((tag) => tag.id);
+    setView((current) => {
+      const filters = withoutUnknownTags(current.filters, known);
+      return filters === current.filters ? current : { ...current, filters };
+    });
+  }, [tags]);
 
   useEffect(() => saveViewState(localStorage, view), [view]);
 
@@ -51,6 +60,7 @@ export function TasksView() {
     <div className="flex flex-col gap-4">
       <FilterBar
         filters={view.filters}
+        tags={tags}
         search={search}
         onFilters={(filters) => setView((current) => ({ ...current, filters }))}
         onSearch={setSearch}

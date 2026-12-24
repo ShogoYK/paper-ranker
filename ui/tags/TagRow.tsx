@@ -7,7 +7,6 @@ import { FieldMessage } from "@/form/FieldMessage";
 import { useLibrary } from "@/library/LibraryProvider";
 import { cn } from "@/lib/utils";
 
-const PICKER_SETTLE_MS = 300;
 const HEX = /^#[0-9a-f]{6}$/i;
 
 export const EDITING_FIELD = "[data-editing=true]";
@@ -75,8 +74,7 @@ export function TagRow({ tag, system, onDelete }: TagRowProps) {
   const [name, setName] = useState<string | null>(null);
   const [color, setColor] = useState<string | null>(null);
   const [failed, setFailed] = useState<"name" | "color" | null>(null);
-  const settle = useRef<number | undefined>(undefined);
-  useEffect(() => () => window.clearTimeout(settle.current), []);
+  const swatch = useRef<HTMLInputElement>(null);
 
   const errorId = `tag-${tag.id}-error`;
   const commit = async (field: "name" | "color", draft: TagDraft) => {
@@ -97,20 +95,28 @@ export function TagRow({ tag, system, onDelete }: TagRowProps) {
   };
   const shownColor = color ?? tag.color;
 
+  const commitPicked = useRef(commit);
+  useEffect(() => {
+    commitPicked.current = commit;
+  });
+  useEffect(() => {
+    const input = swatch.current;
+    if (!input) return;
+    const onPickerClosed = () => void commitPicked.current("color", { name: tag.name, color: input.value });
+    input.addEventListener("change", onPickerClosed);
+    return () => input.removeEventListener("change", onPickerClosed);
+  }, [tag.name]);
+
   return (
     <div className="flex flex-col">
       <div className="flex items-center gap-2 py-1.5">
         <input
+          ref={swatch}
           type="color"
           aria-label={`Cor de ${tag.name}`}
           className={SWATCH}
           value={(HEX.test(shownColor) ? shownColor : tag.color).toLowerCase()}
-          onChange={(event) => {
-            const picked = event.target.value;
-            setColor(picked);
-            window.clearTimeout(settle.current);
-            settle.current = window.setTimeout(() => void commit("color", { name: tag.name, color: picked }), PICKER_SETTLE_MS);
-          }}
+          onChange={(event) => setColor(event.target.value)}
         />
         <EditableField
           label={`Código da cor de ${tag.name}`}

@@ -53,12 +53,15 @@ function requestSnapshot(setLoad: Setters["setLoad"]) {
 
 function createActions({ setLoad, setBusy, setError }: Setters): Actions {
   let inFlight = false;
+  let running: Promise<unknown> = Promise.resolve();
   const exclusiveSnapshot = async (command: () => Promise<Snapshot>): Promise<SnapshotOutcome> => {
     if (inFlight) return { kind: "ignored" };
     inFlight = true;
     setBusy(true);
+    const pending = command();
+    running = pending.catch(() => undefined);
     try {
-      const snapshot = await command();
+      const snapshot = await pending;
       setLoad({ kind: "ready", snapshot });
       return { kind: "done", snapshot };
     } catch (reason) {
@@ -68,8 +71,12 @@ function createActions({ setLoad, setBusy, setError }: Setters): Actions {
       setBusy(false);
     }
   };
-  const exclusive = async (command: () => Promise<Snapshot>): Promise<Outcome> => {
-    const outcome = await exclusiveSnapshot(command);
+  const afterRunning = async (command: () => Promise<Snapshot>): Promise<SnapshotOutcome> => {
+    while (inFlight) await running;
+    return exclusiveSnapshot(command);
+  };
+  const exclusive = async (command: () => Promise<Snapshot>, wait = false): Promise<Outcome> => {
+    const outcome = await (wait ? afterRunning : exclusiveSnapshot)(command);
     return outcome.kind === "done" ? { kind: "done" } : outcome;
   };
   const act = async (command: () => Promise<Snapshot>) => {
@@ -86,9 +93,9 @@ function createActions({ setLoad, setBusy, setError }: Setters): Actions {
     openArticle: (id) => commands.openArticle(id).then(() => setError(null), (reason) => setError(messageOf(reason))),
     save: (id, draft) => exclusive(() => (id === null ? commands.createTask(draft) : commands.updateTask(id, draft))),
     importBackup: (path) => exclusive(() => commands.importBackup(path)),
-    createTag: (draft) => exclusiveSnapshot(() => commands.createTag(draft)),
-    updateTag: (id, draft) => exclusive(() => commands.updateTag(id, draft)),
-    deleteTag: (id) => exclusive(() => commands.deleteTag(id)),
+    createTag: (draft) => afterRunning(() => commands.createTag(draft)),
+    updateTag: (id, draft) => exclusive(() => commands.updateTag(id, draft), true),
+    deleteTag: (id) => exclusive(() => commands.deleteTag(id), true),
     reportError: (message) => setError(message),
     dismissError: () => setError(null),
   };

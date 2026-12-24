@@ -88,13 +88,43 @@ test("leaving a field unchanged sends nothing", async () => {
   expect(calls.some((c) => c.cmd === "update_tag")).toBe(false);
 });
 
-test("the swatch opens the native picker and its color is saved", async () => {
+test("dragging in the native picker only previews; the color is saved once, when the picker closes", async () => {
   const { calls } = await openTags({ update_tag: () => recolored("Teoria", "#123456") });
-  fireEvent.change(tagsDialog().getByLabelText("Cor de Teoria"), { target: { value: "#123456" } });
+  const swatch = tagsDialog().getByLabelText("Cor de Teoria");
+  fireEvent.input(swatch, { target: { value: "#654321" } });
+  fireEvent.input(swatch, { target: { value: "#123456" } });
+  expect(hexField("Teoria")).toHaveValue("#123456");
+  expect(calls.some((c) => c.cmd === "update_tag")).toBe(false);
+  fireEvent.change(swatch, { target: { value: "#123456" } });
   await waitFor(() =>
     expect(calls).toContainEqual({ cmd: "update_tag", args: { id: tagIdOf(monday, "Teoria"), draft: { name: "Teoria", color: "#123456" } } }),
   );
-  expect(hexField("Teoria")).toHaveValue("#123456");
+  expect(calls.filter((c) => c.cmd === "update_tag")).toHaveLength(1);
+});
+
+test("a color picked right before Fechar is still saved", async () => {
+  const { user, calls } = await openTags({ update_tag: () => recolored("Teoria", "#123456") });
+  fireEvent.change(tagsDialog().getByLabelText("Cor de Teoria"), { target: { value: "#123456" } });
+  await user.click(tagsDialog().getByRole("button", { name: "Fechar" }));
+  await waitFor(() => expect(calls.some((c) => c.cmd === "update_tag")).toBe(true));
+});
+
+test("+ Nova tag clicked while a rename is still saving waits for it instead of being dropped", async () => {
+  let finishRename: (snapshot: Snapshot) => void = () => {};
+  const renamed: Snapshot = { ...monday, tags: monday.tags.map((tag) => (tag.name === "Teoria" ? { ...tag, name: "Teoria social" } : tag)) };
+  const novaTag: Tag = { id: "00000000-0000-0000-0000-000000000298", name: "Nova tag", color: "#D98FB0" };
+  const { user, calls } = await openTags({
+    update_tag: () => new Promise<Snapshot>((resolve) => (finishRename = resolve)),
+    create_tag: () => ({ ...renamed, tags: [...renamed.tags, novaTag] }),
+  });
+  await user.clear(nameField("Teoria"));
+  await user.type(nameField("Teoria"), "Teoria social");
+  await user.click(tagsDialog().getByRole("button", { name: "+ Nova tag" }));
+  expect(calls.some((c) => c.cmd === "create_tag")).toBe(false);
+  finishRename(renamed);
+  await waitFor(() => expect(calls.some((c) => c.cmd === "create_tag")).toBe(true));
+  expect(await screen.findByRole("textbox", { name: "Nome de Nova tag" })).toBeInTheDocument();
+  expect(tagsDialog().getByRole("textbox", { name: "Nome de Teoria social" })).not.toHaveAttribute("aria-invalid");
 });
 
 test("recoloring extra sends its fixed name", async () => {

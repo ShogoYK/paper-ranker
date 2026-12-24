@@ -11,7 +11,7 @@ test("nada preenchido mostra quais campos a seção guarda", () => {
 });
 
 test("lista os campos preenchidos na ordem da grade", () => {
-  expect(detailsSummary(filled({ deadline: "2026-12-25", pages: "8", difficulty: "3", minutes: "90" }), today)).toBe(
+  expect(detailsSummary(filled({ deadline: "2026-12-25", pages: "8", difficulty: "3", minutes: "01:30" }), today)).toBe(
     "dificuldade 3, 8 páginas, ~1h30, prazo sex 25/12",
   );
 });
@@ -20,8 +20,8 @@ test("uma página no singular", () => {
   expect(detailsSummary(filled({ pages: "1" }), today)).toBe("1 página");
 });
 
-test("texto que não é número inteiro aparece como foi digitado", () => {
-  expect(detailsSummary(filled({ pages: "2,5", minutes: "meia hora" }), today)).toBe("2,5 páginas, meia hora min");
+test("texto que não é número inteiro nem hh:mm aparece como foi digitado", () => {
+  expect(detailsSummary(filled({ pages: "2,5", minutes: "03:6" }), today)).toBe("2,5 páginas, 03:6");
 });
 
 test("prazo incompleto fica fora do resumo", () => {

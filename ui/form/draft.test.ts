@@ -27,10 +27,22 @@ test("a number field must hold a whole number", () => {
   for (const text of ["2,5", "-1", "abc", "1e3"]) {
     expect(toDraft(filled({ pages: text }))).toEqual({ field: "pages", message: "Use um número inteiro, sem vírgula." });
   }
-  expect(toDraft(filled({ minutes: " 45 " }))).toMatchObject({ draft: { minutes: 45 } });
   expect(toDraft(filled({ pages: "0" }))).toMatchObject({ draft: { pages: 0 } });
   expect(toDraft(filled({ pages: "4294967295" }))).toMatchObject({ draft: { pages: 4294967295 } });
-  expect(toDraft(filled({ minutes: "4294967296" }))).toEqual({ field: "minutes", message: "Número grande demais." });
+});
+
+test("Tempo estimado is hours and minutes, sent as minutes", () => {
+  expect(toDraft(filled({ minutes: "03:00" }))).toMatchObject({ draft: { minutes: 180 } });
+  expect(toDraft(filled({ minutes: " 00:45 " }))).toMatchObject({ draft: { minutes: 45 } });
+  expect(toDraft(filled({ minutes: "00:00" }))).toMatchObject({ draft: { minutes: 0 } });
+  for (const text of ["45", "03:0", "03:60", "03:"]) {
+    expect(toDraft(filled({ minutes: text }))).toEqual({ field: "minutes", message: "Use horas e minutos, como 03:00 para 3 horas." });
+  }
+});
+
+test("a saved time opens as hh:mm", () => {
+  expect(formFromTask(task("Assunto Y")).minutes).toBe("01:00");
+  expect(formFromTask(task("Artigo 1")).minutes).toBe("");
 });
 
 test("urgency and importance must be chosen", () => {

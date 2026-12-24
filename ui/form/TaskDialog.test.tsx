@@ -470,10 +470,43 @@ test("Tempo estimado stays empty when only Páginas and Dificuldade are filled",
   await user.click(group("Dificuldade").getByRole("radio", { name: "2 · normal" }));
   const minutes = dialog().getByLabelText("Tempo estimado");
   expect(minutes).toHaveValue("");
-  expect(minutes).toHaveAttribute("placeholder", "em minutos");
+  expect(minutes).toHaveAttribute("placeholder", "hh:mm");
   await user.click(dialog().getByRole("button", { name: "Criar tarefa" }));
   const created = calls.find((c) => c.cmd === "create_task");
   expect((created!.args as { draft: object }).draft).toMatchObject({ pages: 8, difficulty: 2, minutes: null });
+});
+
+test("Tempo estimado takes hh:mm through a mask and saves minutes", async () => {
+  const { user, calls } = await openApp({ create_task: () => monday });
+  await user.click(screen.getAllByRole("button", { name: "+ Nova tarefa" })[0]);
+  await user.type(dialog().getByLabelText("Título"), "Ler capítulo");
+  await user.click(group("Urgência").getByRole("radio", { name: "1 · não é urgente" }));
+  await user.click(group("Importância").getByRole("radio", { name: "2" }));
+  await user.click(details());
+  const minutes = dialog().getByLabelText("Tempo estimado");
+  await user.type(minutes, "0300");
+  expect(minutes).toHaveValue("03:00");
+  await user.click(details());
+  expect(details()).toHaveAccessibleName("Mais detalhes · ~3h");
+  await user.click(dialog().getByRole("button", { name: "Criar tarefa" }));
+  expect((calls.find((c) => c.cmd === "create_task")!.args as { draft: object }).draft).toMatchObject({ minutes: 180 });
+});
+
+test("a half-typed Tempo estimado is caught before sending", async () => {
+  const { user, calls } = await openApp();
+  await chooseFromTaskMenu(user, "Artigo 1", "Editar");
+  await user.click(details());
+  await user.type(dialog().getByLabelText("Tempo estimado"), "3:6");
+  await user.click(dialog().getByRole("button", { name: "Salvar" }));
+  expect(dialog().getByLabelText("Tempo estimado")).toHaveAccessibleDescription("Use horas e minutos, como 03:00 para 3 horas.");
+  expect(calls.some((c) => c.cmd === "update_task")).toBe(false);
+});
+
+test("editing a task shows its saved time as hh:mm", async () => {
+  const { user } = await openApp();
+  await chooseFromTaskMenu(user, "Assunto Y", "Editar");
+  await user.click(details());
+  expect(dialog().getByLabelText("Tempo estimado")).toHaveValue("01:00");
 });
 
 test("the editor has no delete button; deleting lives in the ⋯ menu", async () => {

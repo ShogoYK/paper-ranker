@@ -1,5 +1,6 @@
 import { formatDeadline, formatMinutes } from "@/format";
 import { COMPLETE_DATE, WHOLE_NUMBER, type FormValues } from "./draft";
+import { minutesOfDuration } from "./duration";
 
 export const DETAILS_PLACEHOLDER = "dificuldade, páginas, tempo, prazo";
 
@@ -10,7 +11,10 @@ function pagesSummary(text: string): string {
   return Number(text) === 1 ? "1 página" : `${Number(text)} páginas`;
 }
 
-const minutesSummary = (text: string) => (WHOLE_NUMBER.test(text) ? formatMinutes(Number(text)) : `${text} min`);
+function minutesSummary(text: string): string {
+  const minutes = minutesOfDuration(text);
+  return minutes === null ? text : formatMinutes(minutes);
+}
 
 export function detailsSummary(values: FormValues, today: Date): string {
   const difficulty = values.difficulty.trim();

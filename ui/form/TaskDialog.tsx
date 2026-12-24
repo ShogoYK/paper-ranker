@@ -11,6 +11,7 @@ import { commands } from "@/api/commands";
 import { messageOf, useLibrary } from "@/library/LibraryProvider";
 import { DETAIL_FIELDS, detailsSummary } from "./details";
 import { emptyForm, formFromTask, toDraft, type FormValues } from "./draft";
+import { DURATION_PLACEHOLDER, maskDuration } from "./duration";
 import { FieldMark } from "./FieldMark";
 import { MoreDetails } from "./MoreDetails";
 import { PrerequisitePicker } from "./PrerequisitePicker";
@@ -106,7 +107,7 @@ export function TaskDialog({ task, onClose }: { task: Task | null; onClose: () =
     }
   };
 
-  const numberField = (key: "pages" | "minutes", label: string, inputClassName?: string, placeholder?: string) => (
+  const numberField = (key: "pages" | "minutes", label: string, mask: (typed: string) => string = (typed) => typed, inputClassName?: string, placeholder?: string) => (
     <Field label={label}>
       {(id) => (
         <>
@@ -118,7 +119,7 @@ export function TaskDialog({ task, onClose }: { task: Task | null; onClose: () =
             value={values[key]}
             aria-invalid={Boolean(fieldErrors[key])}
             aria-describedby={fieldErrors[key] ? `${id}-error` : undefined}
-            onChange={(event) => set(key)(event.target.value)}
+            onChange={(event) => set(key)(mask(event.target.value))}
           />
           <FieldMessage id={`${id}-error`} message={fieldErrors[key]} />
         </>
@@ -211,10 +212,10 @@ export function TaskDialog({ task, onClose }: { task: Task | null; onClose: () =
                 error={fieldErrors.difficulty}
                 onChange={set("difficulty")}
               />
-              {numberField("pages", "Páginas", "text-center")}
+              {numberField("pages", "Páginas", undefined, "text-center")}
             </div>
             <div className="grid grid-cols-2 items-start gap-x-3.5">
-              {numberField("minutes", "Tempo estimado", undefined, "em minutos")}
+              {numberField("minutes", "Tempo estimado", maskDuration, undefined, DURATION_PLACEHOLDER)}
               <Field label="Prazo">
                 {(id) => (
                   <>

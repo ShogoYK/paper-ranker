@@ -1,5 +1,6 @@
 import { EXTRA_TAG_ID, type Task, type TaskDraft, type TaskId } from "@/api/types";
 import { isExtra } from "@/api/snapshot";
+import { DURATION_MESSAGE, durationText, minutesOfDuration } from "./duration";
 
 export interface FormValues {
   title: string;
@@ -50,7 +51,7 @@ export function formFromTask(task: Task): FormValues {
     otherTags: task.tags.filter((tag) => tag !== EXTRA_TAG_ID),
     pages: textOf(task.pages),
     difficulty: textOf(task.difficulty),
-    minutes: textOf(task.minutes),
+    minutes: task.minutes === null ? "" : durationText(task.minutes),
     deadline: task.deadline ?? "",
     prerequisites: task.prerequisites,
     notes: task.notes,
@@ -68,13 +69,22 @@ class FieldError {
 export const WHOLE_NUMBER = /^\d+$/;
 export const COMPLETE_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-function wholeNumber(values: FormValues, field: "pages" | "minutes" | "difficulty"): number | null {
+function wholeNumber(values: FormValues, field: "pages" | "difficulty"): number | null {
   const text = values[field].trim();
   if (text === "") return null;
   if (!WHOLE_NUMBER.test(text)) throw new FieldError(field, NOT_A_WHOLE_NUMBER);
   const value = Number(text);
   if (value > LARGEST_STORED_NUMBER) throw new FieldError(field, "Número grande demais.");
   return value;
+}
+
+function duration(values: FormValues): number | null {
+  const text = values.minutes.trim();
+  if (text === "") return null;
+  const minutes = minutesOfDuration(text);
+  if (minutes === null) throw new FieldError("minutes", DURATION_MESSAGE);
+  if (minutes > LARGEST_STORED_NUMBER) throw new FieldError("minutes", "Número grande demais.");
+  return minutes;
 }
 
 function calendarDate(values: FormValues, dateFieldIncomplete: boolean): string | null {
@@ -98,7 +108,7 @@ export function toDraft(values: FormValues, dateFieldIncomplete = false): DraftR
         tags: values.extra ? [EXTRA_TAG_ID, ...values.otherTags] : values.otherTags,
         pages: wholeNumber(values, "pages"),
         difficulty: wholeNumber(values, "difficulty"),
-        minutes: wholeNumber(values, "minutes"),
+        minutes: duration(values),
         deadline: calendarDate(values, dateFieldIncomplete),
         prerequisites: values.prerequisites,
         notes: values.notes,

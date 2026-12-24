@@ -65,16 +65,3 @@ export function ImportanceBadge({ ranked, titleOf, compact = false }: BadgeProps
     />
   );
 }
-
-export function ExtraBadge() {
-  return (
-    <span
-      role="img"
-      aria-label="Conhecimento extra"
-      title="Conhecimento extra"
-      className="inline-flex h-5 items-center rounded-[4px] border border-extra px-1.5 text-[11.5px] font-semibold text-extra"
-    >
-      extra
-    </span>
-  );
-}

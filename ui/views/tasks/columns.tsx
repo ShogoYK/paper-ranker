@@ -1,7 +1,8 @@
 import type { ColumnDef } from "@tanstack/react-table";
-import type { RankedTask, TaskId } from "@/api/types";
+import type { RankedTask, Tag, Task, TaskId } from "@/api/types";
 import { ArticleIconButton } from "@/components/ArticleLink";
-import { ExtraBadge, ImportanceBadge, UrgencyBadge } from "@/components/Badges";
+import { ImportanceBadge, UrgencyBadge } from "@/components/Badges";
+import { TagBadges } from "@/components/TagBadges";
 import { TaskActions } from "@/components/TaskActions";
 import { isExtra } from "@/api/snapshot";
 import { formatDeadline, formatMinutes } from "@/format";
@@ -11,11 +12,12 @@ interface ColumnContext {
   titleOf: (id: TaskId) => string;
   prerequisiteLabel: (id: TaskId) => string;
   onEdit: (id: TaskId) => void;
+  tagsOf: (task: Task) => Tag[];
 }
 
 type Column = ColumnDef<RankedTask, unknown> & { id: ColumnId | "prerequisites" | "actions"; header: string };
 
-export function taskColumns({ titleOf, prerequisiteLabel, onEdit }: ColumnContext): Column[] {
+export function taskColumns({ titleOf, prerequisiteLabel, onEdit, tagsOf }: ColumnContext): Column[] {
   return [
     {
       id: "title",
@@ -51,7 +53,7 @@ export function taskColumns({ titleOf, prerequisiteLabel, onEdit }: ColumnContex
       id: "tag",
       header: "Tag",
       accessorFn: (r) => (isExtra(r.task) ? 1 : 0),
-      cell: ({ row }) => (isExtra(row.original.task) ? <ExtraBadge /> : null),
+      cell: ({ row }) => <TagBadges tags={tagsOf(row.original.task)} limit={2} />,
     },
     { id: "pages", header: "Pág", accessorFn: (r) => r.task.pages ?? undefined, sortUndefined: "last" },
     { id: "difficulty", header: "Dif.", accessorFn: (r) => r.task.difficulty ?? undefined, sortUndefined: "last" },

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type MouseEvent } from "react";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { flexRender, getCoreRowModel, getSortedRowModel, useReactTable, type Row } from "@tanstack/react-table";
-import { openTasks, prerequisiteLabelOf, titleOf } from "@/api/snapshot";
+import { openTasks, prerequisiteLabelOf, tagsOfTask, titleOf } from "@/api/snapshot";
 import type { RankedTask, TaskId } from "@/api/types";
 import { ROW_ACTIONS_HIDDEN_UNTIL_REVEALED, useRowReveal } from "@/components/useRowReveal";
 import { useDialogs } from "@/dialogs/DialogsProvider";
@@ -27,7 +27,7 @@ export function TasksView() {
     [snapshot, view.filters, search],
   );
   const columns = useMemo(
-    () => taskColumns({ titleOf: titleOf(snapshot), prerequisiteLabel: prerequisiteLabelOf(snapshot), onEdit: dialogs.edit }),
+    () => taskColumns({ titleOf: titleOf(snapshot), prerequisiteLabel: prerequisiteLabelOf(snapshot), onEdit: dialogs.edit, tagsOf: (task) => tagsOfTask(snapshot, task) }),
     [snapshot, dialogs],
   );
 

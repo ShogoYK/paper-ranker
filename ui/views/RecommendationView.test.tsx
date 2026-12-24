@@ -82,7 +82,8 @@ test("every task shows urgency and importance; the extras panel does not repeat 
   }
   const extras = within(screen.getByRole("region", { name: "Conhecimento extra" }));
   expect(extras.getByRole("heading", { name: "Curiosidade Foucault" })).toBeInTheDocument();
-  expect(extras.queryByLabelText("Conhecimento extra")).not.toBeInTheDocument();
+  expect(extras.queryByLabelText("Tag Conhecimento extra")).not.toBeInTheDocument();
+  expect(extras.getByRole("img", { name: "Tag Teoria" })).toBeInTheDocument();
   expect(extras.getByText("12 pág. · dif. 3")).toBeInTheDocument();
 });
 

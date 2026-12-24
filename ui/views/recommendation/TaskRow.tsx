@@ -1,7 +1,9 @@
 import type { RankedTask } from "@/api/types";
-import { isExtra, prerequisiteLabelOf, titleOf } from "@/api/snapshot";
+import { prerequisiteLabelOf, tagsOfTask, titleOf } from "@/api/snapshot";
+import { EXTRA_TAG_ID } from "@/api/types";
 import { ArticleIconButton } from "@/components/ArticleLink";
-import { ExtraBadge, ImportanceBadge, UrgencyBadge } from "@/components/Badges";
+import { ImportanceBadge, UrgencyBadge } from "@/components/Badges";
+import { TagBadges } from "@/components/TagBadges";
 import { TaskActions } from "@/components/TaskActions";
 import { prerequisitesText, taskMeta } from "@/components/taskMeta";
 import { useLibrary } from "@/library/LibraryProvider";
@@ -18,6 +20,7 @@ export function TaskRow({ ranked, position, showExtraBadge = true }: { ranked: R
   const notes = plainNotes(ranked.task.notes).trim();
   const plainRowNote = [prerequisites, notes].filter(Boolean).join(" · ");
   const meta = taskMeta(ranked, new Date()).join(" · ");
+  const tags = tagsOfTask(snapshot, ranked.task).filter((tag) => showExtraBadge || tag.id !== EXTRA_TAG_ID);
   const { rowProps, actionsProps } = useRowReveal<HTMLElement>();
   return (
     <article
@@ -44,7 +47,7 @@ export function TaskRow({ ranked, position, showExtraBadge = true }: { ranked: R
       <div data-row-trailing className={`ml-auto flex shrink-0 items-center gap-1.5 ${CONCEALED}`}>
         <UrgencyBadge ranked={ranked} titleOf={titles} />
         <ImportanceBadge ranked={ranked} titleOf={titles} />
-        {showExtraBadge && isExtra(ranked.task) && <ExtraBadge />}
+        {tags.length > 0 && <TagBadges tags={tags} limit={2} />}
         {meta && <span className="text-[12.5px] whitespace-nowrap text-muted-foreground">{meta}</span>}
       </div>
       <div

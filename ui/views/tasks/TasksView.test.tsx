@@ -44,7 +44,7 @@ test("all attributes of every task appear without opening any", async () => {
   expect(cell("Artigo paralelo 1", "Urg")).toHaveTextContent(/^5\*$/);
   expect(within(cell("Artigo paralelo 1", "Urg")).getByRole("img", { name: "Urgência 5, herdada de Artigo 1" })).toBeInTheDocument();
   expect(within(cell("Artigo paralelo 1", "Imp")).getByRole("img", { name: "Importância 4, herdada de Artigo 1" })).toBeInTheDocument();
-  expect(cell("Curiosidade Foucault", "Tag")).toHaveTextContent("extra");
+  expect(cell("Curiosidade Foucault", "Tag")).toHaveTextContent("Conhecimento extra");
 });
 
 test("done tasks never appear in the table", async () => {

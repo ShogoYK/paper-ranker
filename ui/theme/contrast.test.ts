@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { blend, contrastRatio } from "./contrast";
+import { blend, contrastRatio, readableTextOn } from "./contrast";
 
 type Theme = "light" | "dark";
 
@@ -151,4 +151,16 @@ test("contrastRatio confere com valores conhecidos", () => {
 
 test("os dois temas definem as mesmas variáveis", () => {
   expect(Object.keys(vars.dark).sort()).toEqual(Object.keys(vars.light).sort());
+});
+
+const ROTATION = ["#7FA7D9", "#8CC5A3", "#E8A87C", "#D98FB0", "#E4CF7A", "#9FD0D6", "#B39DDB", "#C9A27E"];
+const GRAYS = Array.from({ length: 16 }, (_, step) => `#${(step * 17).toString(16).padStart(2, "0").repeat(3)}`);
+
+test("readable text clears 4.5:1 on any color", () => {
+  const sample = ["#000000", "#FFFFFF", "#777777", "#808080", "#CDC3E6", "#2F5D8A", "#FF0000", "#00FF00", "#0000FF", ...ROTATION, ...GRAYS, "#FFFFFF"];
+  for (const color of sample) {
+    expect.soft(contrastRatio(readableTextOn(color), color), color).toBeGreaterThanOrEqual(4.5);
+  }
+  expect(readableTextOn("#2F5D8A")).toBe("#FFFFFF");
+  expect(readableTextOn("#CDC3E6")).toBe("#000000");
 });

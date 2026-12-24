@@ -72,6 +72,11 @@ body { margin: 0; padding: 24px; background: #1f1e1c; color: #e8e4dc; font-famil
 .lbl .opt { font-weight:400; font-size:12px; color:var(--ink-faded); }
 .inp { min-height:36px; border:1px solid var(--rule); border-radius:8px; background:var(--paper); padding:7px 10px; display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
 .inp.area { min-height:64px; align-items:flex-start; }
+.inp.rich { flex-direction:column; align-items:stretch; gap:0; padding:0; }
+.inp.rich .tb { display:flex; gap:2px; padding:3px 4px; border-bottom:1px solid var(--rule-soft); }
+.inp.rich .tb span { width:24px; height:22px; border-radius:5px; display:flex; align-items:center; justify-content:center; font-size:13px; color:var(--ink-faded); }
+.inp.rich .tb span.on { background:var(--rule-soft); color:var(--ink); font-weight:600; }
+.inp.rich .txt { padding:7px 10px; }
 .inp.focus { border-color:var(--lavender-text); box-shadow:0 0 0 1px var(--lavender-text); }
 .ph { color:var(--ink-faded); }
 .chip { display:inline-flex; gap:6px; align-items:center; background:var(--rule-soft); border:1px solid var(--rule); border-radius:6px; padding:1px 4px 1px 8px; font-size:12.5px; font-weight:500; }

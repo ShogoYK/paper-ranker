@@ -44,7 +44,7 @@ fn every_field_covers_each_status_and_optional_field() {
     let foucault = tasks.iter().find(|t| t.title == "Curiosidade Foucault").unwrap();
     assert!(foucault.is_extra());
     assert_eq!((foucault.pages, foucault.difficulty, foucault.minutes), (Some(12), Some(Difficulty::Dense), Some(90)));
-    assert_eq!(foucault.notes, "Ler com calma");
+    assert_eq!(foucault.notes, r"Ler com **calma** e \*cuidado\*");
 }
 
 #[test]

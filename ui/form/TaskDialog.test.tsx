@@ -820,3 +820,16 @@ test("colar texto puro mantém linhas em branco e asteriscos literais", async ()
   await user.click(dialog().getByRole("button", { name: "Criar tarefa" }));
   expect(sentNotes(calls, "create_task")).toBe("um\n\ndois \\*x\\*");
 });
+
+test.each([
+  ["a<br><b>b</b>", "a\n**b**"],
+  ["<p><b>um<br>\n  dois</b> <i>três</i><br></p><p>quatro</p>", "**um**\n**dois** *três*\nquatro"],
+  ["<div>um</div><br><div>dois<br><br>três</div>", "um\n\ndois\n\ntrês"],
+])("colar HTML com <br> quebra a linha: %j", async (html, notes) => {
+  const { user, calls } = await openApp({ create_task: () => monday });
+  await openNewTask(user);
+  await user.click(notesEditor());
+  pasteInto(notesEditor(), { "text/html": html });
+  await user.click(dialog().getByRole("button", { name: "Criar tarefa" }));
+  expect(sentNotes(calls, "create_task")).toBe(notes);
+});

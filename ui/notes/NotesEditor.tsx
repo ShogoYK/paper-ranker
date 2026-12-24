@@ -6,11 +6,9 @@ import Text from "@tiptap/extension-text";
 import Bold from "@tiptap/extension-bold";
 import Italic from "@tiptap/extension-italic";
 import { Placeholder, UndoRedo } from "@tiptap/extensions";
-import { Fragment, Slice, type ResolvedPos } from "@tiptap/pm/model";
 import { Italic as ItalicIcon } from "lucide-react";
 import { BOLD_MARK, ITALIC_MARK, docFromNotes, notesFromDoc } from "./editorDoc";
-
-const PASTED_LINE_BREAK = /\r\n?|\n/;
+import { htmlBreaksAsSeparators, plainTextAsLines, separatorsAsLines } from "./paste";
 
 const ShiftEnterSplitsLine = Extension.create({
   name: "shiftEnterSplitsLine",
@@ -18,13 +16,6 @@ const ShiftEnterSplitsLine = Extension.create({
     return { "Shift-Enter": ({ editor }) => editor.commands.keyboardShortcut("Enter") };
   },
 });
-
-function plainTextAsLines(text: string, $context: ResolvedPos): Slice {
-  const { schema } = $context.doc.type;
-  const marks = $context.marks();
-  const paragraphs = text.split(PASTED_LINE_BREAK).map((line) => schema.nodes.paragraph.create(null, line ? schema.text(line, marks) : null));
-  return Slice.maxOpen(Fragment.from(paragraphs));
-}
 
 export type NotesEditorHandle = { focus: () => void };
 
@@ -64,6 +55,8 @@ export function NotesEditor({ ref, id, labelledBy, placeholder, defaultValue, on
         class: "notes-editor flex-1 px-3 py-2 text-base outline-none md:text-sm",
       },
       clipboardTextParser: plainTextAsLines,
+      transformPastedHTML: htmlBreaksAsSeparators,
+      transformPasted: (slice, view) => separatorsAsLines(slice, view.state.schema),
     },
     onUpdate: ({ editor: current }) => onChange(notesFromDoc(current.state.doc)),
   });

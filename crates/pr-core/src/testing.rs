@@ -46,7 +46,7 @@ pub fn every_field() -> Vec<Task> {
     let mut tasks = monday();
     let foucault = fixed(
         5,
-        TaskDraft { pages: Some(12), difficulty: Some(3), minutes: Some(90), notes: "Ler com calma".to_string(), ..extra("Curiosidade Foucault", 1, 3) },
+        TaskDraft { pages: Some(12), difficulty: Some(3), minutes: Some(90), notes: r"Ler com **calma** e \*cuidado\*".to_string(), ..extra("Curiosidade Foucault", 1, 3) },
     );
     let mut livro = fixed(6, draft("Livro Y", 1, 5));
     livro.start().unwrap();

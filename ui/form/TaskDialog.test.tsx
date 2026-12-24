@@ -696,7 +696,9 @@ test("o editor de notas é uma caixa de texto de várias linhas chamada Notas, c
     expect(pressed(name)).toHaveAttribute("type", "button");
     expect(pressed(name)).toHaveAttribute("tabindex", "-1");
   }
-  await user.click(notesEditor());
+  expect(pressed("Negrito")).toHaveAttribute("title", "Negrito (Ctrl+B)");
+  expect(pressed("Itálico")).toHaveAttribute("title", "Itálico (Ctrl+I)");
+  await user.click(dialog().getByText("Notas", { selector: "label" }));
   expect(notesEditor()).toHaveFocus();
   await user.tab();
   expect(article()).toHaveFocus();
@@ -783,16 +785,18 @@ test("Ctrl+Z desfaz o que foi digitado", async () => {
   expect(sentNotes(calls, "create_task")).toBe("");
 });
 
-test("editar uma nota de várias linhas abre cada linha com a formatação e salva o mesmo texto", async () => {
-  const notes = "Primeira **linha**\n\n*Vigiar e punir* com \\* literal\n***as duas***";
+test("editar uma nota de várias linhas abre cada linha com a formatação e, ao digitar, grava a forma canônica", async () => {
+  const notes = "nota **a****b**\n\n*Vigiar e punir* com \\* literal\n***as duas***";
   const { user, calls } = await openApp({ update_task: () => monday }, withArtigo1Notes(notes));
   await chooseFromTaskMenu(user, "Artigo 1", "Editar");
   const lines = [...notesEditor().querySelectorAll("p")].map((paragraph) => paragraph.textContent);
-  expect(lines).toEqual(["Primeira linha", "", "Vigiar e punir com * literal", "as duas"]);
-  expect(marked(notesEditor(), "strong")).toEqual(["linha", "as duas"]);
+  expect(lines).toEqual(["nota ab", "", "Vigiar e punir com * literal", "as duas"]);
+  expect(marked(notesEditor(), "strong")).toEqual(["ab", "as duas"]);
   expect(marked(notesEditor(), "em")).toEqual(["Vigiar e punir", "as duas"]);
+  await user.click(dialog().getByText("Notas", { selector: "label" }));
+  await user.keyboard("Uma ");
   await user.click(dialog().getByRole("button", { name: "Salvar" }));
-  expect(sentNotes(calls, "update_task")).toBe(notes);
+  expect(sentNotes(calls, "update_task")).toBe("Uma nota **ab**\n\n*Vigiar e punir* com \\* literal\n***as duas***");
 });
 
 test("colar HTML guarda só o texto, o negrito e o itálico", async () => {

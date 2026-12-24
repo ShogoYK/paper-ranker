@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useImperativeHandle, type ReactNode, type Ref } from "react";
 import { EditorContent, Extension, useEditor, useEditorState, type Editor } from "@tiptap/react";
 import Document from "@tiptap/extension-document";
 import Paragraph from "@tiptap/extension-paragraph";
@@ -26,13 +26,16 @@ function plainTextAsLines(text: string, $context: ResolvedPos): Slice {
   return Slice.maxOpen(Fragment.from(paragraphs));
 }
 
-function MarkButton({ editor, mark, label, onToggle, children }: { editor: Editor; mark: string; label: string; onToggle: () => void; children: ReactNode }) {
+export type NotesEditorHandle = { focus: () => void };
+
+function MarkButton({ editor, mark, label, shortcut, onToggle, children }: { editor: Editor; mark: string; label: string; shortcut: string; onToggle: () => void; children: ReactNode }) {
   const active = useEditorState({ editor, selector: ({ editor: current }) => current.isActive(mark) });
   return (
     <button
       type="button"
       tabIndex={-1}
       aria-label={label}
+      title={`${label} (${shortcut})`}
       aria-pressed={active}
       className="flex h-[22px] w-6 items-center justify-center rounded-[5px] text-[13px] text-muted-foreground hover:text-foreground aria-pressed:bg-muted aria-pressed:font-semibold aria-pressed:text-foreground"
       onMouseDown={(event) => event.preventDefault()}
@@ -43,7 +46,9 @@ function MarkButton({ editor, mark, label, onToggle, children }: { editor: Edito
   );
 }
 
-export function NotesEditor({ id, labelledBy, placeholder, defaultValue, onChange }: { id: string; labelledBy: string; placeholder: string; defaultValue: string; onChange: (notes: string) => void }) {
+type NotesEditorProps = { ref: Ref<NotesEditorHandle>; id: string; labelledBy: string; placeholder: string; defaultValue: string; onChange: (notes: string) => void };
+
+export function NotesEditor({ ref, id, labelledBy, placeholder, defaultValue, onChange }: NotesEditorProps) {
   const editor = useEditor({
     extensions: [Document, Paragraph, Text, Bold, Italic, UndoRedo, Placeholder.configure({ placeholder }), ShiftEnterSplitsLine],
     content: docFromNotes(defaultValue),
@@ -62,14 +67,15 @@ export function NotesEditor({ id, labelledBy, placeholder, defaultValue, onChang
     },
     onUpdate: ({ editor: current }) => onChange(notesFromDoc(current.state.doc)),
   });
+  useImperativeHandle(ref, () => ({ focus: () => editor.view.focus() }), [editor]);
 
   return (
     <div className="flex min-h-16 w-full flex-col rounded-lg border border-input bg-background transition-[color,box-shadow] focus-within:border-ring focus-within:ring-1 focus-within:ring-ring">
       <div className="flex gap-0.5 border-b border-muted px-1 py-[3px]">
-        <MarkButton editor={editor} mark={BOLD_MARK} label="Negrito" onToggle={() => editor.chain().focus().toggleBold().run()}>
+        <MarkButton editor={editor} mark={BOLD_MARK} label="Negrito" shortcut="Ctrl+B" onToggle={() => editor.chain().focus().toggleBold().run()}>
           <b>B</b>
         </MarkButton>
-        <MarkButton editor={editor} mark={ITALIC_MARK} label="Itálico" onToggle={() => editor.chain().focus().toggleItalic().run()}>
+        <MarkButton editor={editor} mark={ITALIC_MARK} label="Itálico" shortcut="Ctrl+I" onToggle={() => editor.chain().focus().toggleItalic().run()}>
           <ItalicIcon size={14} strokeWidth={2.25} aria-hidden />
         </MarkButton>
       </div>

@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { commands } from "@/api/commands";
 import { messageOf, useLibrary } from "@/library/LibraryProvider";
-import { NotesEditor } from "@/notes/NotesEditor";
+import { NotesEditor, type NotesEditorHandle } from "@/notes/NotesEditor";
 import { DETAIL_FIELDS, detailsSummary } from "./details";
 import { emptyForm, formFromTask, toDraft, type FormValues } from "./draft";
 import { DURATION_PLACEHOLDER, maskDuration } from "./duration";
@@ -47,12 +47,14 @@ async function checkArticle(text: string): Promise<CheckedArticle> {
 
 const labelIdOf = (fieldId: string) => `${fieldId}-label`;
 
-function Field({ label, mark, hint, children }: { label: string; mark?: "required" | "optional"; hint?: string; children: (id: string) => ReactNode }) {
+type FieldProps = { label: string; mark?: "required" | "optional"; hint?: string; focusOnLabelClick?: () => void; children: (id: string) => ReactNode };
+
+function Field({ label, mark, hint, focusOnLabelClick, children }: FieldProps) {
   const id = useId();
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-baseline gap-1.5">
-        <Label id={labelIdOf(id)} htmlFor={id} className="text-[13px] font-semibold">
+        <Label id={labelIdOf(id)} htmlFor={focusOnLabelClick ? undefined : id} onClick={focusOnLabelClick} className="text-[13px] font-semibold">
           {label}
         </Label>
         {mark && <FieldMark kind={mark} hint={hint} />}
@@ -76,6 +78,7 @@ export function TaskDialog({ task, onClose }: { task: Task | null; onClose: () =
   };
   const extraHintId = useId();
   const deadlineField = useRef<HTMLInputElement>(null);
+  const notesEditor = useRef<NotesEditorHandle>(null);
   const set = <K extends keyof FormValues>(key: K) => (value: FormValues[K]) => setValues((current) => ({ ...current, [key]: value }));
   const candidates = allTasks(library.snapshot).filter((ranked) => ranked.task.id !== task?.id);
 
@@ -163,8 +166,8 @@ export function TaskDialog({ task, onClose }: { task: Task | null; onClose: () =
               />
             )}
           </Field>
-          <Field label="Notas" mark="optional">
-            {(id) => <NotesEditor id={id} labelledBy={labelIdOf(id)} placeholder="O que lembrar sobre esta tarefa" defaultValue={values.notes} onChange={set("notes")} />}
+          <Field label="Notas" mark="optional" focusOnLabelClick={() => notesEditor.current?.focus()}>
+            {(id) => <NotesEditor ref={notesEditor} id={id} labelledBy={labelIdOf(id)} placeholder="O que lembrar sobre esta tarefa" defaultValue={values.notes} onChange={set("notes")} />}
           </Field>
           <Field label="Artigo" mark="optional" hint="arquivo no computador ou link">
             {(id) => (

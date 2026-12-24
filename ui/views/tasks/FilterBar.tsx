@@ -9,7 +9,7 @@ import { EXTRA_LABELS, EXTRA_OPTIONS, TAG_MODE_LABELS, TAG_MODES, type TagMode, 
 const markedOptions = (count: number) => (count === 1 ? "1 marcado" : `${count} marcados`);
 const markedTags = (count: number) => (count === 1 ? "1 marcada" : `${count} marcadas`);
 
-const CHECKBOX = "size-4 accent-primary";
+const CHECKBOX = "size-4 accent-foreground";
 
 interface FilterPopoverProps {
   label: string;
@@ -42,7 +42,7 @@ function FilterPopover({ label, active, chosenName, count, shownLabel, width = "
       </PopoverTrigger>
       <PopoverContent align="start" className={width} aria-label={label}>
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1 text-sm font-semibold">{label}</legend>
+          <legend className="sr-only">{label}</legend>
           {children}
         </fieldset>
       </PopoverContent>
@@ -85,7 +85,7 @@ function LevelFilter({ label, levels, chosen, onChange }: { label: string; level
 function ExtrasFilter({ filters, onChange }: { filters: TaskFilters; onChange: (extra: TaskFilters["extra"]) => void }) {
   const chosen = EXTRA_LABELS[filters.extra];
   return (
-    <FilterPopover label="Extras" active={filters.extra !== "all"} chosenName={chosen} shownLabel={chosen}>
+    <FilterPopover label="Extras" active={filters.extra !== "all"} chosenName={chosen} shownLabel={chosen} width="w-[170px]">
       {EXTRA_OPTIONS.map((option) => (
         <label key={option} className="flex items-center gap-2 text-sm">
           <input type="radio" name="extra-filter" className={CHECKBOX} checked={filters.extra === option} onChange={() => onChange(option)} />

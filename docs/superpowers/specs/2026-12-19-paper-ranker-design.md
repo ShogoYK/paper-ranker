@@ -54,7 +54,7 @@ Pesquisadores acumulam leituras, entregas e assuntos novos ao mesmo tempo; artig
 | Tempo estimado (min) | inteiro > 0; no formulário, digitado como `hh:mm` (03:00 = 3 horas) | não | decisão do usuário; formato `hh:mm` pedido em 2026-12-24 |
 | Prazo | data | não | informativo na v1 |
 | Pré-requisitos | lista de outras tarefas | não | |
-| Notas | texto livre | não | minha decisão |
+| Notas | texto livre, com negrito e itálico, guardado com marcadores | não | minha decisão; formatação pedida em 2026-12-24, regras em `docs/superpowers/specs/2026-12-24-notas-com-negrito-e-italico-design.md` |
 | Artigo | um caminho de arquivo no computador ou um link `http(s)` | não | decisão do usuário (2026-12-23); regras em `docs/superpowers/specs/2026-12-23-artigo-da-tarefa-design.md` |
 | Status | `pendente`, `em andamento` ou `concluída` | nada a preencher | muda só pelas ações: criar → pendente · **Começar** → em andamento · **Pausar** → pendente · **Concluir** → concluída · **Reabrir** → pendente |
 | Criada em / concluída em | data e hora | nada a preencher | registrado em silêncio pelo app; não aparece no formulário nem na tabela por padrão; usado só como último desempate |
@@ -122,7 +122,7 @@ Referência: `docs/superpowers/mocks/recomendacao.html`, que é a fonte da verda
 - **"Próxima tarefa"** em destaque, com a tarefa nº 1, as notas inteiras e os botões Concluir e Começar. Ao lado, **Em andamento**, com as tarefas começadas; com duas ou mais, elas formam um baralho, e Pausar e Concluir agem sobre a da frente.
 - **Depois** (a fila, a partir do nº 2) e **Conhecimento extra** ficam lado a lado; sem extras, a fila ocupa a largura toda. Cada tarefa ocupa uma linha: título, pré-requisitos e notas cortados, e à direita as etiquetas e os atributos.
 - **Etiquetas** de urgência, importância e extra sempre visíveis, com cor por nível (no painel Conhecimento extra, o próprio painel diz que a tarefa é extra, e a etiqueta não se repete). Valores herdados aparecem marcados, com a origem.
-- **Notas** aparecem no cartão de cada tarefa, quando preenchidas (decidido pelo usuário em 2026-12-19): inteiras na Próxima tarefa e no cartão em andamento, cortadas numa linha nas listas. Na tabela da visão Tarefas, ficam no editor.
+- **Notas** aparecem no cartão de cada tarefa, quando preenchidas (decidido pelo usuário em 2026-12-19): inteiras na Próxima tarefa e no cartão em andamento, cortadas numa linha nas listas, sempre com o negrito e o itálico que ela escreveu. Na tabela da visão Tarefas, ficam no editor.
 - **Editar e Excluir** ficam no menu ⋯ de cada tarefa.
 - **Artigo:** tarefa com artigo mostra "Abrir artigo" na Próxima tarefa e um ícone ao lado do título nas outras; um clique abre o link no navegador ou o arquivo no programa padrão. Avisos: `docs/superpowers/mocks/artigo.html`. Regras: `docs/superpowers/specs/2026-12-23-artigo-da-tarefa-design.md`.
 - **Formulário** de criar e editar, numa janela no centro (`docs/superpowers/mocks/formulario.html`): título, urgência e importância em destaque, pré-requisitos num campo de busca com as escolhidas em etiquetas, notas, artigo (caminho ou link, com "Escolher arquivo…"), Conhecimento extra, e os campos opcionais restantes em "Mais detalhes".

@@ -17,6 +17,7 @@ A UI só exibe o `Snapshot` que os comandos devolvem. Fila, posição (`queuePos
 | `components/` | Etiquetas, linha de atributos e "depois de …" (`taskMeta.ts`), revelar os botões de uma linha (`useRowReveal.ts`), abrir o artigo (`ArticleLink.tsx`), ações de status, menu ⋯ da tarefa (Editar, Excluir), confirmação de exclusão e `Notice` (o aviso de erro único: faixa do app, recusa do formulário, dados danificados), comuns às duas visões; `ui/` são os componentes shadcn |
 | `views/` | Visão Recomendação (`recommendation/`: bloco Próxima tarefa, baralho de tarefas em andamento, painéis e linhas) e visão Tarefas (`tasks/`: colunas, filtros, estado salvo) |
 | `theme/` | Tema claro e escuro (`theme.ts`), botão de tema e cálculo de contraste |
+| `notes/` | Formato, exibição e editor das notas (ver "Notas") |
 | `form/` | Formulário (`TaskDialog`), botões segmentados (`SegmentedChoice`), marca de obrigatório e "opcional" (`FieldMark`), seção "Mais detalhes" (`MoreDetails`) e seu resumo (`details.ts`), conversão do rascunho (`draft.ts`), a máscara e a conversão `hh:mm` ⇄ minutos do Tempo estimado (`duration.ts`) e busca de pré-requisitos (`PrerequisitePicker`) |
 | `fixtures/` | Retratos gerados pelo core (ver abaixo); nunca editados à mão |
 | `test/` | Helpers de teste: fixtures tipadas, `mockCommands`, `renderApp` |
@@ -43,7 +44,7 @@ A visão Tarefas guarda a ordenação e os filtros em `localStorage`, na chave `
 - **Campo de data:** o `<input type="date">` aceita ano com mais de 4 dígitos; `toDraft` recusa antes de enviar. O formato `dd/mm/aaaa` vem do idioma do WebView2: `--lang=pt-BR` em `app.windows[0].additionalBrowserArgs` do `tauri.conf.json`, junto com os argumentos padrão do Tauri, que essa chave substitui.
 - **Confirmação do Radix:** o `AlertDialogAction` também dispara `onOpenChange(false)`, o mesmo sinal do Cancelar. Para Excluir não disparar também o `onCancel`, o botão Excluir do `ConfirmDelete` chama `preventDefault()`, e quem fecha os diálogos é o estado do `DialogsProvider`.
 - **Lint:** `react-hooks/incompatible-library` está desligado porque o projeto não usa o React Compiler e a regra só avisa sobre o `useReactTable`.
-- **Fonte:** Fraunces (títulos, `font-title`) e Inter (resto, `font-sans`) entram no bundle pelos pacotes `@fontsource-variable/*`, importados em `main.tsx`. Nada vem da rede; o gate confere isso no build.
+- **Fonte:** Fraunces (títulos, `font-title`) e Inter (resto, `font-sans`) entram no bundle pelos pacotes `@fontsource-variable/*`, importados em `main.tsx` (a Inter também no itálico, usado pelas notas). Nada vem da rede; o gate confere isso no build.
 - **Fim de linha:** os arquivos são LF (`.gitattributes`). Um script Python no Windows que escreve em modo texto gera CRLF; use `newline=""`.
 
 ## Tema
@@ -61,6 +62,14 @@ A visão Tarefas guarda a ordenação e os filtros em `localStorage`, na chave `
 - Artigo: "Escolher arquivo…" (`pick_article`) só preenche o campo. Ao salvar, `check_article` roda antes: a recusa aparece embaixo do campo, o botão de salvar fica desabilitado durante a checagem e fechar o formulário nesse meio-tempo não salva nada. O `FormDraft` não tem `article`, então só o texto normalizado pelo core entra no rascunho enviado.
 - Pré-requisitos (`PrerequisitePicker`) é um combobox próprio (padrão ARIA 1.2), não o cmdk: o foco fica sempre no campo, e a opção ativa é apontada por `aria-activedescendant`. A lista abre ao digitar ou com ↓, num Popover do Radix ancorado no campo (`onOpenAutoFocus` cancelado, clique no campo não conta como clique fora). Enter escolhe a opção ativa sem enviar o formulário, Esc fecha só a lista (com ela fechada, Esc fecha o diálogo), e Backspace com o campo vazio remove a última etiqueta. As opções usam `onMouseDown` com `preventDefault` para o clique não tirar o foco do campo.
 - "Mais detalhes" fechado mostra o resumo de `detailsSummary` (ou `DETAILS_PLACEHOLDER`, "dificuldade, páginas, tempo, prazo", sem nada preenchido); aberto, só o nome.
+
+## Notas
+
+- `notes/format.ts` é o único lugar que conhece o formato guardado (spec das notas, seção 5): `parseNotes`, `serializeNotes` e `plainNotes`. `FormattedNotes` desenha `<strong>` e `<em>` no bloco, no cartão e nas linhas; a dica da linha cortada usa o texto puro.
+- `NotesEditor` é o editor Tiptap do formulário, e `editorDoc.ts` converte entre o texto guardado e o documento. O esquema só tem parágrafo, texto, negrito e itálico, e é ele que descarta o resto do que se cola. O texto puro colado mantém as linhas em branco.
+- O editor não é controlado (`defaultValue`), e uma nota salva sem ser tocada é reenviada como está guardada: um texto fora da forma canônica só a ganha quando editado.
+- Os botões da barra ficam fora da ordem de Tab; pelo teclado, Ctrl+B e Ctrl+I. A caixa não é um controle de formulário, então `htmlFor` não a foca: o clique no rótulo "Notas" foca o editor por `NotesEditorHandle`.
+- O jsdom não tem geometria: `setupTests.ts` traz `getClientRects`, `getBoundingClientRect` e `elementFromPoint` para o ProseMirror. Seleção parcial (mouse ou Shift+setas) não é dirigível nele; confira no app real. Nos testes, a seleção é com Ctrl+A e a colagem com `fireEvent.paste`.
 
 ## Recomendação
 

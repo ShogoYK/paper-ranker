@@ -113,13 +113,17 @@ impl<S: Store> Library<S> {
     }
 
     pub fn export(&self, now: DateTime<Utc>) -> Result<Backup, LibraryError<S::Error>> {
-        Ok(Backup { exported_at: now, tasks: self.load()?.tasks })
+        let stored = self.load()?;
+        Ok(Backup { exported_at: now, tags: stored.tags, tasks: stored.tasks })
     }
 
     pub fn import(&mut self, backup: Backup) -> Outcome<S> {
-        let kept: HashSet<TaskId> = backup.tasks.iter().map(|t| t.id).collect();
-        let deletes = self.load()?.tasks.into_iter().map(|t| t.id).filter(|id| !kept.contains(id)).collect();
-        self.save(Changes { upserts: backup.tasks, deletes, ..Changes::default() })
+        let stored = self.load()?;
+        let kept_tasks: HashSet<TaskId> = backup.tasks.iter().map(|t| t.id).collect();
+        let kept_tags: HashSet<TagId> = backup.tags.iter().map(|t| t.id).collect();
+        let deletes = stored.tasks.into_iter().map(|t| t.id).filter(|id| !kept_tasks.contains(id)).collect();
+        let tag_deletes = stored.tags.into_iter().map(|t| t.id).filter(|id| !kept_tags.contains(id)).collect();
+        self.save(Changes { tag_upserts: backup.tags, upserts: backup.tasks, deletes, tag_deletes })
     }
 
     pub fn create_tag(&mut self, draft: TagDraft) -> Outcome<S> {

@@ -224,4 +224,26 @@ mod library {
             .collect();
         assert_eq!(titles(&lib.snapshot().unwrap().queue), titles(&plain.queue));
     }
+
+    #[test]
+    fn import_replaces_tags_in_one_commit() {
+        let (mut lib, store) = library();
+        let antiga = with_tag(&mut lib, "Antiga");
+        let nova = Tag::create(tag("Nova", "#8CC5A3"), TagId::new()).unwrap();
+        let task = Task::create(TaskDraft { tags: [nova.id].into(), ..draft("A", 1, 1) }, TaskId::new(), at(0)).unwrap();
+        let backup = Backup { exported_at: at(5), tags: vec![Tag::extra("#2F5D8A").unwrap(), nova.clone()], tasks: vec![task] };
+        let before = commits(&store);
+        let s = lib.import(backup).unwrap();
+        assert_eq!(commits(&store), before + 1);
+        assert_eq!(s.tags.len(), 2);
+        assert!(s.tags.contains(&nova) && s.tags.contains(&Tag::extra("#2F5D8A").unwrap()));
+        assert!(s.tags.iter().all(|t| t.id != antiga));
+    }
+
+    #[test]
+    fn export_carries_the_tags() {
+        let (mut lib, _) = library();
+        let s = lib.create_tag(tag("Teoria", "#B39DDB")).unwrap();
+        assert_eq!(lib.export(at(5)).unwrap().tags, s.tags);
+    }
 }

@@ -1,0 +1,169 @@
+{
+  "app": "paper-ranker",
+  "version": 3,
+  "exportedAt": "2026-12-21T09:00:00Z",
+  "tags": [
+    {
+      "id": "00000000-0000-0000-0000-000000000001",
+      "name": "Conhecimento extra",
+      "color": "#2F5D8A"
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000301",
+      "name": "Teoria",
+      "color": "#B39DDB"
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000302",
+      "name": "Metodologia",
+      "color": "#8CC5A3"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "00000000-0000-0000-0000-000000000101",
+      "title": "Artigo paralelo 1",
+      "urgency": 1,
+      "importance": 3,
+      "tags": [],
+      "pages": 8,
+      "difficulty": null,
+      "minutes": null,
+      "deadline": null,
+      "prerequisites": [],
+      "notes": "",
+      "article": null,
+      "status": "pending",
+      "createdAt": "2026-12-21T08:00:00Z",
+      "completedAt": null
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000102",
+      "title": "Artigo 1",
+      "urgency": 5,
+      "importance": 4,
+      "tags": [
+        "00000000-0000-0000-0000-000000000302"
+      ],
+      "pages": 30,
+      "difficulty": 3,
+      "minutes": null,
+      "deadline": "2026-12-25",
+      "prerequisites": [
+        "00000000-0000-0000-0000-000000000101"
+      ],
+      "notes": "",
+      "article": "C:\\Artigos\\Artigo 1.pdf",
+      "status": "pending",
+      "createdAt": "2026-12-21T08:01:00Z",
+      "completedAt": null
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000103",
+      "title": "Relatório mensal",
+      "urgency": 3,
+      "importance": 5,
+      "tags": [],
+      "pages": null,
+      "difficulty": null,
+      "minutes": null,
+      "deadline": "2026-12-30",
+      "prerequisites": [],
+      "notes": "",
+      "article": null,
+      "status": "pending",
+      "createdAt": "2026-12-21T08:02:00Z",
+      "completedAt": null
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000104",
+      "title": "Assunto X",
+      "urgency": 1,
+      "importance": 5,
+      "tags": [],
+      "pages": null,
+      "difficulty": null,
+      "minutes": null,
+      "deadline": null,
+      "prerequisites": [],
+      "notes": "",
+      "article": null,
+      "status": "pending",
+      "createdAt": "2026-12-21T08:03:00Z",
+      "completedAt": null
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000105",
+      "title": "Assunto Y",
+      "urgency": 1,
+      "importance": 4,
+      "tags": [],
+      "pages": null,
+      "difficulty": null,
+      "minutes": null,
+      "deadline": null,
+      "prerequisites": [],
+      "notes": "",
+      "article": null,
+      "status": "pending",
+      "createdAt": "2026-12-21T08:04:00Z",
+      "completedAt": null
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000106",
+      "title": "Curiosidade Foucault",
+      "urgency": 1,
+      "importance": 3,
+      "tags": [
+        "00000000-0000-0000-0000-000000000001",
+        "00000000-0000-0000-0000-000000000301"
+      ],
+      "pages": 12,
+      "difficulty": 3,
+      "minutes": 90,
+      "deadline": null,
+      "prerequisites": [],
+      "notes": "Ler com **calma** e \\*cuidado\\*",
+      "article": "https://example.org/foucault",
+      "status": "pending",
+      "createdAt": "2026-12-21T08:05:00Z",
+      "completedAt": null
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000107",
+      "title": "Livro Y",
+      "urgency": 1,
+      "importance": 5,
+      "tags": [],
+      "pages": null,
+      "difficulty": null,
+      "minutes": null,
+      "deadline": null,
+      "prerequisites": [],
+      "notes": "",
+      "article": null,
+      "status": "inProgress",
+      "createdAt": "2026-12-21T08:06:00Z",
+      "completedAt": null
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000108",
+      "title": "Leitura antiga",
+      "urgency": 1,
+      "importance": 2,
+      "tags": [
+        "00000000-0000-0000-0000-000000000301"
+      ],
+      "pages": null,
+      "difficulty": null,
+      "minutes": null,
+      "deadline": null,
+      "prerequisites": [],
+      "notes": "",
+      "article": null,
+      "status": "done",
+      "createdAt": "2026-12-21T08:07:00Z",
+      "completedAt": "2026-12-21T08:30:00Z"
+    }
+  ]
+}

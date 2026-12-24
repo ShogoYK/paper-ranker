@@ -4,12 +4,33 @@ use pr_core::testing::*;
 use pr_core::*;
 use serde_json::{json, Value};
 
+fn fixed_tag(n: u128, name: &str, color: &str) -> Tag {
+    Tag::create(tag(name, color), TagId(uuid::Uuid::from_u128(n))).unwrap()
+}
+
+fn sample_v2() -> Backup {
+    Backup { exported_at: at(60), tags: vec![Tag::extra(EXTRA_TAG_COLOR).unwrap()], tasks: every_field() }
+}
+
+fn sample_v2_with_articles() -> Backup {
+    with_articles(sample_v2())
+}
+
 fn sample() -> Backup {
-    Backup { exported_at: at(60), tasks: every_field() }
+    let teoria = fixed_tag(0x301, "Teoria", "#B39DDB");
+    let metodologia = fixed_tag(0x302, "Metodologia", "#8CC5A3");
+    let mut backup = Backup { tags: vec![Tag::extra("#2F5D8A").unwrap(), teoria.clone(), metodologia.clone()], ..sample_v2() };
+    for (title, tag) in [("Curiosidade Foucault", &teoria), ("Leitura antiga", &teoria), ("Artigo 1", &metodologia)] {
+        backup.tasks.iter_mut().find(|t| t.title == title).unwrap().tags.insert(tag.id);
+    }
+    backup
 }
 
 fn sample_with_articles() -> Backup {
-    let mut backup = sample();
+    with_articles(sample())
+}
+
+fn with_articles(mut backup: Backup) -> Backup {
     for (title, article) in [("Artigo 1", r"C:\Artigos\Artigo 1.pdf"), ("Curiosidade Foucault", "https://example.org/foucault")] {
         backup.tasks.iter_mut().find(|t| t.title == title).unwrap().article = Some(article.to_string());
     }
@@ -54,8 +75,8 @@ fn round_trip_keeps_every_field() {
 }
 
 #[test]
-fn format_2_fixture_matches_export() {
-    let path = fixture_path(2);
+fn format_3_fixture_matches_export() {
+    let path = fixture_path(3);
     let actual = sample_with_articles().to_json() + "\n";
     let stored = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{} não pôde ser lido ({e})", path.display()));
     assert_eq!(actual.replace("\r\n", "\n"), stored.replace("\r\n", "\n"));
@@ -64,21 +85,92 @@ fn format_2_fixture_matches_export() {
 #[test]
 fn format_1_fixture_still_parses() {
     let parsed = Backup::parse(&std::fs::read_to_string(fixture_path(1)).unwrap()).unwrap();
-    assert_eq!(parsed, sample());
+    assert_eq!(parsed, sample_v2());
     assert!(parsed.tasks.iter().all(|t| t.article.is_none()));
 }
 
 #[test]
 fn format_2_fixture_parses_with_articles() {
     let parsed = Backup::parse(&std::fs::read_to_string(fixture_path(2)).unwrap()).unwrap();
+    assert_eq!(parsed, sample_v2_with_articles());
+}
+
+#[test]
+fn format_3_fixture_parses_with_tags() {
+    let parsed = Backup::parse(&std::fs::read_to_string(fixture_path(3)).unwrap()).unwrap();
     assert_eq!(parsed, sample_with_articles());
+}
+
+#[test]
+fn v3_round_trip_keeps_tags_colors_and_done_tasks() {
+    let parsed = Backup::parse(&sample().to_json()).unwrap();
+    assert_eq!(parsed.tags[0], Tag::extra("#2F5D8A").unwrap());
+    let antiga = parsed.tasks.iter().find(|t| t.title == "Leitura antiga").unwrap();
+    assert_eq!(antiga.status, Status::Done);
+    assert_eq!(antiga.tags, [TagId(uuid::Uuid::from_u128(0x301))].into());
+    assert_eq!(parsed, sample());
+}
+
+fn with_tags(tags: Value) -> Value {
+    let mut backup = sample_json();
+    backup["tags"] = tags;
+    backup
+}
+
+#[test]
+fn task_with_tag_missing_from_file_is_refused() {
+    let without_teoria = with_tags(json!([sample_json()["tags"][0], sample_json()["tags"][2]]));
+    assert!(matches!(parse_value(&without_teoria), Err(BackupError::InvalidTask { reason: Some(ValidationError::UnknownTag(_)), .. })));
+}
+
+#[test]
+fn repeated_tag_name_is_refused() {
+    let mut tags = sample_json()["tags"].clone();
+    tags[2]["name"] = json!("TEORIA");
+    assert_eq!(parse_value(&with_tags(tags)), Err(BackupError::DuplicateTag { number: 3 }));
+}
+
+#[test]
+fn user_tag_with_extra_id_is_refused() {
+    let mut tags = sample_json()["tags"].clone();
+    tags[1]["id"] = json!(TagId::EXTRA);
+    assert_eq!(parse_value(&with_tags(tags)), Err(BackupError::DuplicateTag { number: 2 }));
+}
+
+#[test]
+fn invalid_tag_is_named_by_position() {
+    let mut tags = sample_json()["tags"].clone();
+    tags[1]["color"] = json!("#abc");
+    assert_eq!(parse_value(&with_tags(tags.clone())), Err(BackupError::InvalidTag { number: 2, reason: Some(TagError::InvalidColor) }));
+    tags[1] = json!("não é uma tag");
+    assert_eq!(parse_value(&with_tags(tags)), Err(BackupError::InvalidTag { number: 2, reason: None }));
+}
+
+#[test]
+fn file_without_extra_is_refused() {
+    let tags = json!([sample_json()["tags"][1], sample_json()["tags"][2]]);
+    let mut backup = with_tags(tags);
+    for task in backup["tasks"].as_array_mut().unwrap() {
+        let kept: Vec<Value> = task["tags"].as_array().unwrap().iter().filter(|id| **id != json!(TagId::EXTRA)).cloned().collect();
+        task["tags"] = json!(kept);
+    }
+    assert_eq!(parse_value(&backup), Err(BackupError::MissingExtraTag));
+}
+
+#[test]
+fn extra_name_from_file_is_ignored() {
+    let mut tags = sample_json()["tags"].clone();
+    tags[0]["name"] = json!("Outro nome");
+    assert_eq!(parse_value(&with_tags(tags)).unwrap().tags[0], Tag::extra("#2F5D8A").unwrap());
 }
 
 #[test]
 fn envelope_names_app_and_version() {
     let value = sample_json();
     assert_eq!(value["app"], json!("paper-ranker"));
-    assert_eq!(value["version"], json!(2));
+    assert_eq!(value["version"], json!(3));
+    assert_eq!(value["tags"].as_array().unwrap().len(), 3);
+    assert_eq!(value["tags"][0], json!({ "id": TagId::EXTRA, "name": "Conhecimento extra", "color": "#2F5D8A" }));
     assert!(value["exportedAt"].is_string());
     assert_eq!(value["tasks"].as_array().unwrap().len(), 8);
     assert_eq!(value["tasks"][0]["urgency"], json!(1));
@@ -105,8 +197,8 @@ fn refuses_what_is_not_a_backup() {
 
 #[test]
 fn refuses_newer_version_even_with_unknown_shape() {
-    let newer = json!({ "app": "paper-ranker", "version": 3, "coisas": [] });
-    assert_eq!(parse_value(&newer), Err(BackupError::NewerVersion { found: 3 }));
+    let newer = json!({ "app": "paper-ranker", "version": 4, "coisas": [] });
+    assert_eq!(parse_value(&newer), Err(BackupError::NewerVersion { found: 4 }));
 }
 
 #[test]
@@ -164,9 +256,16 @@ fn messages_are_portuguese() {
     let cases = [
         (BackupError::NotABackup, "Este arquivo não é um backup do Paper Ranker, ou está danificado."),
         (
-            BackupError::NewerVersion { found: 3 },
-            "Este backup foi criado por uma versão mais nova do Paper Ranker (formato 3; esta aceita até 2). Instale a versão mais recente.",
+            BackupError::NewerVersion { found: 4 },
+            "Este backup foi criado por uma versão mais nova do Paper Ranker (formato 4; esta aceita até 3). Instale a versão mais recente.",
         ),
+        (BackupError::InvalidTag { number: 2, reason: None }, "A tag nº 2 do backup tem dados inválidos."),
+        (
+            BackupError::InvalidTag { number: 2, reason: Some(TagError::EmptyName) },
+            "A tag nº 2 do backup tem dados inválidos. Dê um nome à tag.",
+        ),
+        (BackupError::DuplicateTag { number: 3 }, "A tag nº 3 do backup repete o nome ou o identificador de outra tag."),
+        (BackupError::MissingExtraTag, "O backup não traz a tag Conhecimento extra."),
         (BackupError::InvalidTask { number: 3, reason: None }, "A tarefa nº 3 do backup tem dados inválidos."),
         (
             BackupError::InvalidTask { number: 3, reason: Some(ValidationError::EmptyTitle) },

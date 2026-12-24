@@ -4,7 +4,7 @@ mod recording;
 
 use std::path::{Path, PathBuf};
 
-use pr_core::{ArticleError, Backup};
+use pr_core::{ArticleError, Backup, Tag, EXTRA_TAG_COLOR};
 use recording::recorded;
 use serde_json::{json, Value};
 use support::{app, app_in, invoke, titles, App};
@@ -191,7 +191,7 @@ fn import_first_saves_the_current_data() {
     let app = populated();
     let path = backup_path(&app);
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-    std::fs::write(&path, Backup { exported_at: chrono::Utc::now(), tasks: vec![] }.to_json()).unwrap();
+    std::fs::write(&path, Backup { exported_at: chrono::Utc::now(), tags: vec![Tag::extra(EXTRA_TAG_COLOR).unwrap()], tasks: vec![] }.to_json()).unwrap();
     invoke(&app, "import_backup", json!({ "path": path })).unwrap();
     assert!(every_id(&snapshot(&app)).is_empty());
     let copies = safety_copies(&app);

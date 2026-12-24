@@ -6,7 +6,8 @@ Rust puro, sem Tauri nem banco. As regras de negócio estão no spec (seções 3
 
 | Módulo | Responsabilidade |
 |---|---|
-| `task.rs` | `Task`, `TaskDraft`, IDs (`TaskId`, `TagId::EXTRA`), valores validados (`Urgency`, `Importance`, `Difficulty`), `ValidationError` |
+| `task.rs` | `Task`, `TaskDraft`, `TaskId`, valores validados (`Urgency`, `Importance`, `Difficulty`), `ValidationError` |
+| `tag.rs` | `Tag`, `TagDraft`, `TagId` (`TagId::EXTRA` fixo), `EXTRA_TAG_NAME`, `EXTRA_TAG_COLOR`, a regra de nome (`normalize_name`, `refuse_duplicate_name`) e de cor (`normalize_color`), `refuse_unknown_tags` e `TagError`, com as mensagens em pt-BR |
 | `backup.rs` | `Backup` (envelope JSON versionado, `to_json`, `parse`), `BackupSummary`, `BackupError` |
 | `article.rs` | o campo Artigo: `ARTICLE_EXTENSIONS`, `normalize_article` (salvar), `classify_article` (abrir; diz se é `Article::Link` ou `Article::File`) e `ArticleError`, com as mensagens em pt-BR |
 | `status.rs` | `Action`, a tabela de transições (`start`, `pause`, `complete`, `reopen`), `available_actions` e `TransitionError` |
@@ -14,15 +15,19 @@ Rust puro, sem Tauri nem banco. As regras de negócio estão no spec (seções 3
 | `inherit.rs` | `effective_attributes`: valores efetivos e a tarefa de origem de cada um |
 | `rank.rs` | `Criterion`, `DEFAULT_CRITERIA`, `EXTRAS_CRITERIA` e a ordenação com pré-requisito antes do dependente |
 | `snapshot.rs` | `snapshot` / `snapshot_with`: monta o retrato (em andamento, fila, extras, concluídas) |
-| `store.rs` | trait `Store` (`load`, `commit` atômico) e `Changes` |
-| `library.rs` | `Library`: o que cada comando faz (criar, editar, começar, pausar, concluir, reabrir, excluir, exportar, importar), `task(id)` (uma tarefa gravada) e `LibraryError` |
+| `store.rs` | trait `Store` (`load` devolve `Stored { tasks, tags }`, `commit` atômico) e `Changes` (`tag_upserts`, `upserts`, `deletes`, `tag_deletes`, aplicados nessa ordem) |
+| `library.rs` | `Library`: o que cada comando faz (criar, editar, começar, pausar, concluir, reabrir, excluir, criar/editar/excluir tag, exportar, importar), `task(id)` (uma tarefa gravada) e `LibraryError` |
 | `testing.rs` | Só com a feature `testing`: helpers de teste, o cenário de segunda-feira e o `MemoryStore` |
 
 ## Fluxo
 
 `TaskDraft` → `Task::create` / `Task::update` (validação) → `validate_prerequisites` (antes de gravar) → `snapshot_with`, que chama `effective_attributes` e a ordenação. O tempo estimado é só `Task::minutes`, o que ela informou; o core nunca o deriva das páginas.
 
-Cada comando da `Library`: `Store::load` → mudança numa cópia → validação → um único `Store::commit` → `load` de novo → `snapshot`. Um erro antes do commit não grava nada. Se o commit deu certo e a releitura falhou, o erro é `SavedButNotReloaded`, cuja mensagem diz que a alteração foi gravada. Excluir uma tarefa também a tira dos pré-requisitos das dependentes, no mesmo commit.
+Cada comando da `Library`: `Store::load` → mudança numa cópia → validação → um único `Store::commit` → `load` de novo → `snapshot`. Um erro antes do commit não grava nada. Se o commit deu certo e a releitura falhou, o erro é `SavedButNotReloaded`, cuja mensagem diz que a alteração foi gravada. Excluir uma tarefa também a tira dos pré-requisitos das dependentes, no mesmo commit. Excluir uma tag a tira de todas as tarefas, concluídas inclusive, no mesmo commit.
+
+## Tags
+
+As regras estão no design das tags (`docs/superpowers/specs/2026-12-24-gerenciamento-de-tags-design.md`, seção 5) e inteiras em `tag.rs` e `library.rs`. Nome: sem espaços nas pontas, 1 a 40 caracteres, único sem diferenciar maiúsculas (comparação por `to_lowercase`, a própria tag não conta), contra todas as tags, a Extra inclusive. Cor: `#RRGGBB`, gravada em maiúsculas. A Extra só troca a cor: `update_tag` recusa outro nome e `delete_tag` a recusa (`TagError::SystemTag`). O retrato leva `tags` na ordem do banco; quem ordena para mostrar é a UI. As tags não entram no ranqueamento.
 
 ## Artigo
 
@@ -37,10 +42,11 @@ A regra está no design do campo (`docs/superpowers/specs/2026-12-23-artigo-da-t
 - O retrato que um comando da `Library` devolve vem sempre do que foi gravado, porque ela recarrega depois do commit.
 - Urgência, importância e dificuldade serializam como números (1–5); o JSON usa camelCase.
 - Cada `RankedTask` traz `actions`, as transições que o status atual permite. A UI desenha os botões a partir dele.
-- Uma tarefa só aceita tags conhecidas; na v1, só `TagId::EXTRA`.
+- Uma tarefa só aceita tags conhecidas: `Library` chama `refuse_unknown_tags` ao criar e editar, e `Backup::parse` confere as tarefas contra as tags do arquivo (no v1/v2, só a Extra).
 - Só existe `Backup` válido: `Backup::parse` passa cada tarefa por `Task::validated`, que é a mesma regra do formulário (menos a do artigo, ver "Artigo") mais "concluída ⇔ tem data de conclusão". Depois recusa IDs repetidos e roda `validate_prerequisites` em todas. Um erro aponta a posição da tarefa no arquivo.
 - Um artigo que passa na regra é um link `http(s)` ou o caminho absoluto de um arquivo com extensão de `ARTICLE_EXTENSIONS`, nunca um texto que começa com dois separadores (caminho de rede). Uma unidade de rede mapeada (`Z:\`) não se distingue de um disco local e é aceita.
-- `Library::import` substitui tudo num único commit: grava as tarefas do backup e exclui só as atuais que não estão nele.
+- `Library::import` substitui tudo num único commit: grava as tags e as tarefas do backup e exclui só as atuais (tarefas e tags) que não estão nele.
+- O backup v3 leva `tags`. `Backup::parse` recusa tag inválida (`InvalidTag`, pela posição), nome ou ID repetido (`DuplicateTag`), arquivo sem a Extra (`MissingExtraTag`) e ignora o nome da Extra que vier no arquivo. Um v1/v2 importa com a Extra na cor padrão e sem tags do usuário.
 
 ## Testes
 

@@ -13,7 +13,7 @@ Funcionalidades depois da v1. O escopo da v1 e o progresso dela ficam no spec (`
 - [ ] Prazos e notificações avançados
 
 ## Organização
-- [ ] Tags totalmente personalizáveis pelo usuário; "Conhecimento extra" passa a ser uma delas
+- [x] Tags personalizáveis pelo usuário (nome e cor); "Conhecimento extra" continua tag de sistema, só com a cor editável (2026-12-24, `docs/superpowers/specs/2026-12-24-gerenciamento-de-tags-design.md`)
 - [ ] Links entre tarefas, além dos pré-requisitos
 - [ ] Quadro kanban, com personalização do quadro
 

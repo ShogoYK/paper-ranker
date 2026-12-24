@@ -7,7 +7,8 @@ use uuid::Uuid;
 
 use crate::snapshot::{RankedTask, Snapshot};
 use crate::store::{Changes, Store};
-use crate::task::{TagId, Task, TaskDraft, TaskId};
+use crate::tag::TagId;
+use crate::task::{Task, TaskDraft, TaskId};
 
 pub fn draft(title: &str, urgency: u8, importance: u8) -> TaskDraft {
     TaskDraft { title: title.to_string(), urgency, importance, ..TaskDraft::default() }

@@ -38,6 +38,17 @@ Só o NSIS está em `bundle.targets`; em macOS ou Linux, gere o pacote com `npm 
 
 O guia de quem usa e o roteiro de conferência num computador novo estão em `docs/instalacao.md`.
 
+## Versões e releases
+
+Versionamento semântico (`MAJOR.MINOR.PATCH`), com a versão em `src-tauri/Cargo.toml`. Cada release é uma tag anotada `v<versão>` no commit da `main` e uma release no GitHub com o instalador NSIS anexado. Para lançar:
+
+1. suba a versão em `src-tauri/Cargo.toml` e faça o commit;
+2. `npm run check` e `npm run bundle`;
+3. `git tag -a v<versão> -m "Paper Ranker <versão>"` e `git push origin v<versão>`;
+4. `gh release create v<versão> <instalador> --title "Paper Ranker <versão>" --notes "..."`. Anexe o instalador com um nome sem espaço (`PaperRanker_<versão>_x64-setup.exe`), porque o GitHub troca espaços por pontos.
+
+A primeira release é a `v1.0.0`.
+
 ## Windows
 
 `.gitattributes` força LF no repositório. Os ícones em `src-tauri/icons/` são provisórios (cor sólida), gerados por `npx tauri icon <png 1024×1024>`; troque o PNG de origem e gere de novo quando houver um ícone real.

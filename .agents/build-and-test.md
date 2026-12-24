@@ -6,7 +6,7 @@ Um único comando é o critério de pronto de toda tarefa e entrega: o script `c
 
 Ele inclui o build de produção do frontend (`vite build`) para que problemas de bundling apareçam já, e não só no instalador (E5). Depois do build, `scripts/check-offline-bundle.mjs dist` recusa o bundle se um CSS ou o `index.html` apontar para a rede (`url(`, `@import`, `src`, `href` com `http:`, `https:` ou `//`) ou se faltar o `.woff2` da Fraunces ou da Inter. Ele não olha o JS, que tem strings de URL legítimas (namespaces do w3.org); lá quem barra a rede é a CSP.
 
-O `vite.config.ts` separa o editor de notas (Tiptap e ProseMirror) no chunk `notes-editor`, carregado junto com o principal: sem isso o `vite build` avisa que um chunk passa de 500 kB, e aviso não é aceito. O chunk principal está em cerca de 456 kB, então uma dependência nova pode estourar o limite.
+O `vite.config.ts` separa o editor de notas (Tiptap e ProseMirror) no chunk `notes-editor`, carregado junto com o principal: sem isso o `vite build` avisa que um chunk passa de 500 kB, e aviso não é aceito. O chunk principal está perto do limite, então uma dependência nova pode estourar o limite.
 
 Avisos do Rust falham o gate: clippy roda com `-D warnings`, e dependência declarada sem uso é erro pelo lint `unused_dependencies = "deny"` no `Cargo.toml` da raiz (o `-D warnings` não cobre lints do manifesto). Toda crate nova do workspace precisa de `[lints] workspace = true`. Uma dependência entra no `Cargo.toml` só na tarefa que a usa.
 

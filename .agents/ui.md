@@ -65,7 +65,7 @@ A visão Tarefas guarda a ordenação e os filtros em `localStorage`, na chave `
 
 ## Notas
 
-- `notes/format.ts` é o único lugar que conhece o formato guardado (spec das notas, seção 5): `parseNotes`, `serializeNotes` e `plainNotes`. `FormattedNotes` desenha `<strong>` e `<em>` no bloco, no cartão e nas linhas; a dica da linha cortada usa o texto puro.
+- `notes/format.ts` é o único lugar que conhece o formato guardado (`docs/superpowers/specs/2026-12-24-notas-com-negrito-e-italico-design.md`, seção 5): `parseNotes`, `serializeNotes` e `plainNotes`. `FormattedNotes` desenha `<strong>` e `<em>` no bloco, no cartão e nas linhas; a dica da linha cortada usa o texto puro.
 - `NotesEditor` é o editor Tiptap do formulário, e `editorDoc.ts` converte entre o texto guardado e o documento. O esquema só tem parágrafo, texto, negrito e itálico, e é ele que descarta o resto do que se cola. O texto puro colado mantém as linhas em branco.
 - O editor não é controlado (`defaultValue`), e uma nota salva sem ser tocada é reenviada como está guardada: um texto fora da forma canônica só a ganha quando editado.
 - Os botões da barra ficam fora da ordem de Tab; pelo teclado, Ctrl+B e Ctrl+I. A caixa não é um controle de formulário, então `htmlFor` não a foca: o clique no rótulo "Notas" foca o editor por `NotesEditorHandle`.

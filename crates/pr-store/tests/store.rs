@@ -233,6 +233,29 @@ fn v2_database_loads_exactly() {
     file.start().unwrap();
     let none = fixed("Sem artigo", TaskDraft { minutes: Some(45), ..draft("", 3, 5) }, 203, 2);
     assert_eq!(store.load().unwrap().tasks, vec![base, file, none]);
+    assert_eq!(store.load().unwrap().tags, vec![Tag::extra(EXTRA_TAG_COLOR).unwrap()]);
+}
+
+#[test]
+fn v3_database_loads_exactly() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::copy("tests/fixtures/v3.db", db_path(&dir)).unwrap();
+    let store = SqliteStore::open(&db_path(&dir)).unwrap();
+    assert_eq!(store.schema_version().unwrap(), pr_store::SCHEMA_VERSION);
+    let teoria = Tag::create(tag("Teoria", "#B39DDB"), TagId(uuid::Uuid::from_u128(0x311))).unwrap();
+    let orientacao = Tag::create(tag("Orientação", "#2F5D8A"), TagId(uuid::Uuid::from_u128(0x312))).unwrap();
+    let stored = store.load().unwrap();
+    assert_eq!(stored.tags.len(), 3);
+    for expected in [Tag::extra("#E0D4F5").unwrap(), teoria.clone(), orientacao.clone()] {
+        assert!(stored.tags.contains(&expected), "{expected:?}");
+    }
+    let id = |n| TaskId(uuid::Uuid::from_u128(n));
+    let fixed = |title: &str, draft: TaskDraft, n, minute| Task::create(TaskDraft { title: title.into(), ..draft }, id(n), at(minute)).unwrap();
+    let mut done = fixed("Concluída com tag", TaskDraft { tags: [TagId::EXTRA, teoria.id].into(), pages: Some(10), ..draft("", 1, 2) }, 301, 0);
+    done.complete(at(10)).unwrap();
+    let both = fixed("Com duas tags", TaskDraft { tags: [teoria.id, orientacao.id].into(), deadline: NaiveDate::from_ymd_opt(2026, 12, 30), ..draft("", 3, 5) }, 302, 1);
+    let none = fixed("Sem tag", draft("", 1, 4), 303, 2);
+    assert_eq!(stored.tasks, vec![done, both, none]);
 }
 
 #[test]

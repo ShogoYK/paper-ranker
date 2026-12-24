@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { countTasks } from "@/format";
 import { messageOf, useLibrary } from "@/library/LibraryProvider";
+import { useDialogs } from "@/dialogs/DialogsProvider";
 import { ConfirmImport } from "./ConfirmImport";
 
 interface PendingImport {
@@ -17,6 +18,7 @@ interface PendingImport {
 
 export function BackupMenu() {
   const library = useLibrary();
+  const dialogs = useDialogs();
   const [notice, setNotice] = useState<string | null>(null);
   const [pending, setPending] = useState<PendingImport | null>(null);
   const [importing, setImporting] = useState(false);
@@ -72,6 +74,7 @@ export function BackupMenu() {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
+          <DropdownMenuItem onSelect={dialogs.openTags}>Tags…</DropdownMenuItem>
           <DropdownMenuItem onSelect={() => void exportData()}>Exportar dados…</DropdownMenuItem>
           <DropdownMenuItem onSelect={() => void chooseImport()}>Importar dados…</DropdownMenuItem>
         </DropdownMenuContent>

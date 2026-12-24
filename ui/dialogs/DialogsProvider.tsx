@@ -3,18 +3,21 @@ import type { TaskId } from "@/api/types";
 import { allTasks, dependentsOf } from "@/api/snapshot";
 import { ConfirmDelete } from "@/components/ConfirmDelete";
 import { TaskDialog } from "@/form/TaskDialog";
+import { TagsDialog } from "@/tags/TagsDialog";
 import { useLibrary } from "@/library/LibraryProvider";
 
 type OpenDialog =
   | { kind: "none" }
   | { kind: "create" }
   | { kind: "edit"; id: TaskId }
-  | { kind: "delete"; id: TaskId };
+  | { kind: "delete"; id: TaskId }
+  | { kind: "tags" };
 
 export interface Dialogs {
   create(): void;
   edit(id: TaskId): void;
   confirmDelete(id: TaskId): void;
+  openTags(): void;
 }
 
 const DialogsContext = createContext<Dialogs | null>(null);
@@ -29,6 +32,7 @@ export function DialogsProvider({ children }: { children: ReactNode }) {
       create: () => setOpen({ kind: "create" }),
       edit: (id) => setOpen({ kind: "edit", id }),
       confirmDelete: (id) => setOpen({ kind: "delete", id }),
+      openTags: () => setOpen({ kind: "tags" }),
     }),
     [],
   );
@@ -36,6 +40,7 @@ export function DialogsProvider({ children }: { children: ReactNode }) {
     <DialogsContext.Provider value={dialogs}>
       {children}
       {open.kind === "create" && <TaskDialog task={null} onClose={close} />}
+      {open.kind === "tags" && <TagsDialog onClose={close} />}
       {open.kind === "edit" && target && <TaskDialog key={target.task.id} task={target.task} onClose={close} />}
       {open.kind === "delete" && target && (
         <ConfirmDelete

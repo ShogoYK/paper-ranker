@@ -1,10 +1,12 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { commands } from "@/api/commands";
-import type { Snapshot, TaskDraft, TaskId } from "@/api/types";
+import type { Snapshot, TagDraft, TagId, TaskDraft, TaskId } from "@/api/types";
 import { Notice } from "@/components/Notice";
 import { Button } from "@/components/ui/button";
 
 export type Outcome = { kind: "done" } | { kind: "ignored" } | { kind: "failed"; message: string };
+
+export type SnapshotOutcome = { kind: "done"; snapshot: Snapshot } | { kind: "ignored" } | { kind: "failed"; message: string };
 
 interface Actions {
   start(id: TaskId): Promise<void>;
@@ -15,6 +17,9 @@ interface Actions {
   openArticle(id: TaskId): Promise<void>;
   save(id: TaskId | null, draft: TaskDraft): Promise<Outcome>;
   importBackup(path: string): Promise<Outcome>;
+  createTag(draft: TagDraft): Promise<SnapshotOutcome>;
+  updateTag(id: TagId, draft: TagDraft): Promise<Outcome>;
+  deleteTag(id: TagId): Promise<Outcome>;
   reportError(message: string): void;
   dismissError(): void;
 }
@@ -48,19 +53,24 @@ function requestSnapshot(setLoad: Setters["setLoad"]) {
 
 function createActions({ setLoad, setBusy, setError }: Setters): Actions {
   let inFlight = false;
-  const exclusive = async (command: () => Promise<Snapshot>): Promise<Outcome> => {
+  const exclusiveSnapshot = async (command: () => Promise<Snapshot>): Promise<SnapshotOutcome> => {
     if (inFlight) return { kind: "ignored" };
     inFlight = true;
     setBusy(true);
     try {
-      setLoad({ kind: "ready", snapshot: await command() });
-      return { kind: "done" };
+      const snapshot = await command();
+      setLoad({ kind: "ready", snapshot });
+      return { kind: "done", snapshot };
     } catch (reason) {
       return { kind: "failed", message: messageOf(reason) };
     } finally {
       inFlight = false;
       setBusy(false);
     }
+  };
+  const exclusive = async (command: () => Promise<Snapshot>): Promise<Outcome> => {
+    const outcome = await exclusiveSnapshot(command);
+    return outcome.kind === "done" ? { kind: "done" } : outcome;
   };
   const act = async (command: () => Promise<Snapshot>) => {
     const outcome = await exclusive(command);
@@ -76,6 +86,9 @@ function createActions({ setLoad, setBusy, setError }: Setters): Actions {
     openArticle: (id) => commands.openArticle(id).then(() => setError(null), (reason) => setError(messageOf(reason))),
     save: (id, draft) => exclusive(() => (id === null ? commands.createTask(draft) : commands.updateTask(id, draft))),
     importBackup: (path) => exclusive(() => commands.importBackup(path)),
+    createTag: (draft) => exclusiveSnapshot(() => commands.createTag(draft)),
+    updateTag: (id, draft) => exclusive(() => commands.updateTag(id, draft)),
+    deleteTag: (id) => exclusive(() => commands.deleteTag(id)),
     reportError: (message) => setError(message),
     dismissError: () => setError(null),
   };

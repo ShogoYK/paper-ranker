@@ -15,7 +15,10 @@ A estudante quer organizar as tarefas por área de conhecimento, tipo de tarefa 
   - no formulário ela continua sendo um checkbox próprio, separado do campo das outras tags;
   - continua mudando o ranqueamento (tira a tarefa da fila principal e manda para o painel de extras, seção 4 do spec principal). As tags do usuário **não mudam** o ranqueamento.
 - **Cor:** escolhida num seletor livre e guardada em hexadecimal.
-- **Onde aparecem:** na Recomendação (bloco "Próxima tarefa", cartão em andamento, linhas de Depois, Conhecimento extra e Concluídas) e na visão Tarefas. Como elas cabem nas linhas é decidido nos mocks (seção 8).
+- **Onde aparecem:** na Recomendação (bloco "Próxima tarefa", cartão em andamento, linhas de Depois, Conhecimento extra e Concluídas) e na visão Tarefas.
+  - No bloco e no cartão, por extenso, na linha das etiquetas, depois de U/I.
+  - Nas linhas, logo depois do título (opção escolhida pelo usuário entre três), no máximo 2 e "+N". Sem espaço, a nota cinza encolhe primeiro e pode sumir; depois o título corta com reticências. As tags não encolhem. No painel Conhecimento extra, a própria tag Conhecimento extra não aparece (o painel já diz).
+  - Na coluna Tags da visão Tarefas, no máximo 2 e "+N"; a dica mostra todas.
 - **Onde se gerenciam:** em dois lugares (decisão do usuário):
   1. na janela **Tags**, aberta pelo menu ⋯ (onde fica o Backup): lista, criar, renomear, trocar a cor e excluir;
   2. no **formulário da tarefa**: o campo de tags busca entre as existentes e, quando o nome digitado não existe, oferece "Criar tag “nome”".
@@ -56,11 +59,14 @@ Tudo nesta seção mora em `crates/pr-core`.
 ## 6. Interface
 
 - **Etiqueta de tag:** fundo na cor da tag, texto preto ou branco, o que tiver mais contraste com o fundo. Com qualquer cor, a melhor das duas passa de 4,5:1, então a etiqueta é sempre legível. Essa conta é apresentação: mora numa função única da UI, coberta pelo teste de contraste (`contrast.test.ts`), e não vai para o core *(minha decisão)*. Quando o fundo da etiqueta se confunde com o da superfície (por exemplo, uma tag grafite dentro do bloco escuro), vale a borda `--badge-edge` que já existe.
-- **Conhecimento extra** passa a usar a cor guardada, e não mais o token `--color-extra`. A cor inicial dela é escolhida no mock para ficar próxima do visual de hoje.
+- **Conhecimento extra** passa a usar a cor guardada, e não mais o token `--color-extra` nem a etiqueta contornada "extra". A cor inicial é `#CDC3E6` (lavanda clara), aprovada no mock.
+- **Forma:** pílula arredondada (as etiquetas U/I são quadradas), 20 px de altura, nome por extenso. "+N" é uma pílula contornada, sem fundo.
+- **Cores iniciais em rodízio:** `#7FA7D9`, `#8CC5A3`, `#E8A87C`, `#D98FB0`, `#E4CF7A`, `#9FD0D6`, `#B39DDB`, `#C9A27E`.
+- **Largura da tabela:** com a coluna Tags, a tabela continua cabendo a 1280 px sem rolagem lateral; para isso as células ficam mais justas e Pré-requisitos corta mais cedo (dica com o texto inteiro), como no `tarefas.png`.
 - **Ordem das tags** numa tarefa e nas listas: por nome em pt-BR *(minha decisão)*. A Conhecimento extra, quando aparece junto, vem primeiro.
 - **Janela Tags** (menu ⋯ → "Tags"):
   - Conhecimento extra no topo, só com a cor editável;
-  - abaixo, as tags do usuário, cada uma com a cor (`<input type="color">` nativo, que funciona offline no WebView2, com um campo de hex ao lado para colar um código), o nome editável e Excluir;
+  - abaixo, as tags do usuário, cada uma com a cor (`<input type="color">` nativo, que funciona offline no WebView2, com um campo de hex ao lado para colar um código), o nome editável e um botão vermelho com ícone de lixeira (pedido do usuário; nome acessível "Excluir tag <nome>", dica "Excluir");
   - um botão "Nova tag";
   - excluir uma tag em uso pede confirmação dentro do app (o mesmo `ConfirmDelete` das tarefas), dizendo em quantas tarefas ela está ("Ela sai de 4 tarefas."). Uma tag sem uso também pede confirmação *(minha decisão: um padrão só)*;
   - erros do core aparecem junto do campo, como no formulário.
@@ -69,11 +75,11 @@ Tudo nesta seção mora em `crates/pr-core`.
   - um campo **Tags** novo, com o combobox comum (seção 4): busca entre as tags do usuário, as escolhidas aparecem como etiquetas coloridas, e Backspace com o campo vazio tira a última;
   - "Criar tag “nome”" aparece quando o texto digitado não bate com nenhuma tag. Escolher cria a tag na hora (comando de criar tag) e já a coloca no campo. Se o formulário for cancelado depois, a tag criada continua existindo *(minha decisão: é uma tag real que ela quis criar)*;
   - a cor inicial de uma tag criada pelo formulário ou por "Nova tag" vem de uma lista curta de cores padrão, em rodízio, para tags seguidas não saírem iguais *(minha decisão; a lista sai do mock)*;
-  - onde o campo fica na ordem do formulário é decidido no mock.
+  - o campo fica logo abaixo do checkbox Conhecimento extra, com o placeholder "Buscar ou criar tag…".
 - **Visão Tarefas:**
   - a coluna Tag mostra todas as tags da tarefa, Conhecimento extra incluída;
   - ela deixa de ser ordenável *(minha decisão: a coluna tem vários valores)*;
-  - **Conhecimento extra ganha um filtro próprio** (decisão do usuário): uma pílula com "Todas / Só extras / Sem extras", o mesmo comportamento do filtro Tag de hoje. Assim continua dando para ver só as tarefas da fila principal;
+  - **Conhecimento extra ganha um filtro próprio** (decisão do usuário): a pílula **Extras**, com "Todas / Só extras / Sem extras"; ativa, o rótulo vira a escolha ("Sem extras"), o mesmo comportamento do filtro Tag de hoje. Assim continua dando para ver só as tarefas da fila principal;
   - o filtro **Tag** vira uma lista de marcar só com as tags do usuário, mais um seletor "Qualquer uma (OU)" / "Todas (E)". OU é o padrão. Sem nenhuma marcada, o filtro não filtra. A pílula ativa diz quantas estão marcadas, como as outras ("Tag, 2 marcadas");
   - os dois filtros se combinam entre si e com Urgência e Importância (por exemplo "Sociologia OU Método, sem extras");
   - o filtro de tags é filtro de tela, não regra de ranqueamento: fica na visão Tarefas, junto dos filtros de Urgência e Importância.
@@ -91,14 +97,14 @@ Tudo nesta seção mora em `crates/pr-core`.
 
 ## 8. Mocks
 
-Antes de qualquer código, os mocks em `docs/superpowers/mocks/` mostram:
-- `recomendacao.html`: tags no bloco "Próxima tarefa", no cartão em andamento e nas linhas (resolver o espaço com o título, que o usuário deixou para esta etapa);
-- `tarefas.html`: coluna Tag com várias tags, a pílula de extras e o filtro Tag aberto, com OU/E;
-- `formulario.html`: o campo Tags com etiquetas e a opção "Criar tag";
-- um mock novo da janela Tags;
+Mocks em `docs/superpowers/mocks/` (feitos em 2026-12-24):
+- `recomendacao.html`: tags no bloco "Próxima tarefa", no cartão em andamento e nas linhas (opção 2A, escolhida pelo usuário);
+- `tarefas.html`: coluna Tags com várias tags e as pílulas Extras e Tag;
+- `formulario.html`: o campo Tags nos três estados;
+- `tags.html` (novo): as etiquetas e as cores iniciais, os filtros abertos, o campo Tags buscando e criando, e a janela Tags com a confirmação;
 - os PNGs gerados de novo, nos dois temas.
 
-O usuário aprova os mocks antes do plano, e o plano só é escrito depois disso, com todas as tarefas (core, banco, backup e UI) *(minha decisão)*. A cor inicial da Conhecimento extra sai do mock e vira o valor da migração 0003 e o padrão dos backups v1/v2.
+O usuário aprova os mocks antes do plano, e o plano só é escrito depois disso, com todas as tarefas (core, banco, backup e UI) *(minha decisão)*. A cor inicial da Conhecimento extra (`#CDC3E6`) é o valor da migração 0003 e o padrão dos backups v1/v2.
 
 ## 9. Testes
 
@@ -113,7 +119,6 @@ O usuário aprova os mocks antes do plano, e o plano só é escrito depois disso
 
 - Nomes de arquivos, tipos e comandos; o formato exato de `tags` no retrato.
 - Como o combobox comum é extraído do `PrerequisitePicker` sem mudar o comportamento dele (os testes atuais dele continuam passando).
-- A lista de cores padrão e a cor inicial da Conhecimento extra, a partir do mock.
 
 ## 11. Como a entrega anda
 

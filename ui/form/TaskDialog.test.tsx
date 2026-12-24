@@ -68,7 +68,7 @@ test("editing loads every field and sends the full draft", async () => {
   expect(group("Dificuldade").getByRole("radio", { name: "3 · denso ou novo" })).toBeChecked();
   expect(dialog().getByLabelText("Páginas")).toHaveValue("30");
   expect(dialog().getByLabelText("Prazo")).toHaveValue("2026-12-25");
-  expect(dialog().getByLabelText("Notas")).toHaveValue("Ler com o caderno ao lado");
+  expect(dialog().getByLabelText("Notas")).toHaveValue("Ler com o **caderno** ao *lado*");
   expect(dialog().getByRole("button", { name: "Remover “Artigo paralelo 1”" })).toBeInTheDocument();
   await user.clear(dialog().getByLabelText("Páginas"));
   await user.type(dialog().getByLabelText("Páginas"), "32");
@@ -87,7 +87,7 @@ test("editing loads every field and sends the full draft", async () => {
         minutes: null,
         deadline: "2026-12-25",
         prerequisites: [idOf(monday, "Artigo paralelo 1")],
-        notes: "Ler com o caderno ao lado",
+        notes: "Ler com o **caderno** ao *lado*",
         article: ARTIGO_1_FILE,
       },
     },

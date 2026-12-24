@@ -1,22 +1,22 @@
-import type { RankedTask, TaskId } from "@/api/types";
+import type { RankedTask } from "@/api/types";
 import { isExtra, prerequisiteLabelOf, titleOf } from "@/api/snapshot";
 import { ArticleIconButton } from "@/components/ArticleLink";
 import { ExtraBadge, ImportanceBadge, UrgencyBadge } from "@/components/Badges";
 import { TaskActions } from "@/components/TaskActions";
 import { prerequisitesText, taskMeta } from "@/components/taskMeta";
 import { useLibrary } from "@/library/LibraryProvider";
+import { plainNotes } from "@/notes/format";
+import { FormattedNotes } from "@/notes/FormattedNotes";
 import { ROW_ACTIONS_HIDDEN_UNTIL_REVEALED, useRowReveal } from "@/components/useRowReveal";
-
-export function rowNote(ranked: RankedTask, labelOf: (id: TaskId) => string): string {
-  return [prerequisitesText(ranked.task, labelOf), ranked.task.notes.trim()].filter(Boolean).join(" · ");
-}
 
 const CONCEALED = "group-data-[layout=overlay]:group-data-[revealed=true]:invisible group-data-[layout=overlay]:group-has-[[data-state=open]]:invisible";
 
 export function TaskRow({ ranked, position, showExtraBadge = true }: { ranked: RankedTask; position?: number; showExtraBadge?: boolean }) {
   const { snapshot } = useLibrary();
   const titles = titleOf(snapshot);
-  const note = rowNote(ranked, prerequisiteLabelOf(snapshot));
+  const prerequisites = prerequisitesText(ranked.task, prerequisiteLabelOf(snapshot));
+  const notes = plainNotes(ranked.task.notes).trim();
+  const plainRowNote = [prerequisites, notes].filter(Boolean).join(" · ");
   const meta = taskMeta(ranked, new Date()).join(" · ");
   const { rowProps, actionsProps } = useRowReveal<HTMLElement>();
   return (
@@ -32,11 +32,13 @@ export function TaskRow({ ranked, position, showExtraBadge = true }: { ranked: R
       )}
       <h3 title={ranked.task.title} className="max-w-[60%] min-w-0 truncate text-sm font-medium">{ranked.task.title}</h3>
       <ArticleIconButton ranked={ranked} />
-      {note === "" ? (
+      {plainRowNote === "" ? (
         <span className="flex-1" />
       ) : (
-        <span data-row-note title={note} className="min-w-0 flex-1 truncate text-[12.5px] text-muted-foreground">
-          {note}
+        <span data-row-note title={plainRowNote} className="min-w-0 flex-1 truncate text-[12.5px] text-muted-foreground">
+          {prerequisites}
+          {prerequisites && notes && " · "}
+          {notes && <FormattedNotes text={ranked.task.notes} />}
         </span>
       )}
       <div data-row-trailing className={`ml-auto flex shrink-0 items-center gap-1.5 ${CONCEALED}`}>

@@ -5,6 +5,7 @@ import { EMPTY_SNAPSHOT } from "@/api/types";
 
 const next = () => within(screen.getByRole("region", { name: "Próxima tarefa" }));
 const queueItems = () => within(screen.getByRole("list", { name: "Fila" })).getAllByRole("listitem");
+const marked = (element: HTMLElement, selector: string) => [...element.querySelectorAll(selector)].map((node) => node.textContent);
 
 test("the next task opens the block with its inheritance and the queue follows", async () => {
   renderApp({ snapshot: monday });
@@ -91,8 +92,11 @@ test("each row is one line: title, the grey note, then badges and attributes on 
   const row = queueItems()[0].querySelector("[data-task]") as HTMLElement;
   const artigo = within(row);
   expect(artigo.getByRole("heading", { level: 3, name: "Artigo 1" })).toHaveClass("truncate");
-  const note = artigo.getByText("depois de Artigo paralelo 1 · Ler com o caderno ao lado");
+  const note = row.querySelector("[data-row-note]") as HTMLElement;
+  expect(note).toHaveTextContent(/^depois de Artigo paralelo 1 · Ler com o caderno ao lado$/);
   expect(note).toHaveAttribute("title", "depois de Artigo paralelo 1 · Ler com o caderno ao lado");
+  expect(marked(note, "strong")).toEqual(["caderno"]);
+  expect(marked(note, "em")).toEqual(["lado"]);
   expect(note).toHaveClass("truncate", "min-w-0");
   const trailing = row.querySelector("[data-row-trailing]") as HTMLElement;
   expect(trailing).toHaveClass("shrink-0");
@@ -109,6 +113,38 @@ test("a row without prerequisites or notes has no grey note", async () => {
   await screen.findByRole("region", { name: "Próxima tarefa" });
   const assuntoX = screen.getByRole("heading", { name: "Assunto X" }).closest("[data-task]") as HTMLElement;
   expect(assuntoX.querySelector("[data-row-note]")).toBeNull();
+});
+
+test("the next task block shows the notes formatted", async () => {
+  renderApp({ snapshot: mondayNextDone });
+  await screen.findByRole("region", { name: "Próxima tarefa" });
+  const notes = next().getByLabelText("Notas");
+  expect(notes).toHaveTextContent(/^Ler com o caderno ao lado$/);
+  expect(marked(notes, "strong")).toEqual(["caderno"]);
+  expect(marked(notes, "em")).toEqual(["lado"]);
+});
+
+test("the in-progress card shows the notes formatted", async () => {
+  renderApp({ snapshot: mondayTwoStarted });
+  const inProgress = within(await screen.findByRole("region", { name: "Em andamento" }));
+  const notes = within(inProgress.getByRole("article")).getByLabelText("Notas");
+  expect(notes).toHaveTextContent(/^Mandar para a orientadora até quarta$/);
+  expect(marked(notes, "strong")).toEqual(["orientadora"]);
+  expect(marked(notes, "em")).toEqual(["quarta"]);
+});
+
+test("a row with several lines of notes stays one cut line and its tooltip has no markers", async () => {
+  const queue = monday.queue.map((ranked) =>
+    ranked.task.title === "Assunto X" ? { ...ranked, task: { ...ranked.task, notes: "**um**\n*dois* \\* <b>três</b>" } } : ranked,
+  );
+  renderApp({ snapshot: { ...monday, queue } });
+  await screen.findByRole("region", { name: "Próxima tarefa" });
+  const row = screen.getByRole("heading", { name: "Assunto X" }).closest("[data-task]") as HTMLElement;
+  const note = row.querySelector("[data-row-note]") as HTMLElement;
+  expect(note).toHaveClass("truncate");
+  expect(note.textContent).toBe("um\ndois * <b>três</b>");
+  expect(note).toHaveAttribute("title", "um\ndois * <b>três</b>");
+  expect(note.querySelector("br, b, div, p")).toBeNull();
 });
 
 test("Depois and Conhecimento extra sit side by side", async () => {

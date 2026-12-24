@@ -86,7 +86,7 @@
         "id": "00000000-0000-0000-0000-000000000103",
         "importance": 5,
         "minutes": null,
-        "notes": "",
+        "notes": "Mandar para a **orientadora** até *quarta*",
         "pages": null,
         "prerequisites": [],
         "status": "inProgress",
@@ -178,7 +178,7 @@
         "id": "00000000-0000-0000-0000-000000000102",
         "importance": 4,
         "minutes": null,
-        "notes": "Ler com o caderno ao lado",
+        "notes": "Ler com o **caderno** ao *lado*",
         "pages": 30,
         "prerequisites": [
           "00000000-0000-0000-0000-000000000101"

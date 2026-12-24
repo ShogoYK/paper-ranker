@@ -60,7 +60,7 @@ test("every filled attribute is visible", async () => {
   await renderBoard(monday);
   const artigo = card("Artigo 1");
   expect(artigo.getByText("30 pág. · dif. 3 · sex 25/12")).toBeInTheDocument();
-  expect(artigo.getByText("depois de Artigo paralelo 1 · Ler com o caderno ao lado")).toBeInTheDocument();
+  expect(artigo.getByTitle("depois de Artigo paralelo 1 · Ler com o caderno ao lado")).toHaveTextContent(/^depois de Artigo paralelo 1 · Ler com o caderno ao lado$/);
   expect(card("Assunto X").queryByText(/pág\.|dif\.|depois de|~/)).not.toBeInTheDocument();
   expect(card("Curiosidade Foucault").getByText("12 pág. · dif. 3")).toBeInTheDocument();
 });

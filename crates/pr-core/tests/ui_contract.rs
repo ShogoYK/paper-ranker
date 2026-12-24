@@ -16,7 +16,8 @@ impl Monday {
         fichamento.complete(at(50)).unwrap();
         tasks.extend([foucault, fichamento]);
         Self { tasks }
-            .with("Artigo 1", |t| t.notes = "Ler com o caderno ao lado".to_string())
+            .with("Artigo 1", |t| t.notes = "Ler com o **caderno** ao *lado*".to_string())
+            .with("Relatório mensal", |t| t.notes = "Mandar para a **orientadora** até *quarta*".to_string())
             .with("Artigo 1", |t| t.article = Some(r"C:\Users\Shogo\Downloads\artigo-1.pdf".to_string()))
             .with("Artigo paralelo 1", |t| t.article = Some("https://doi.org/10.1590/s0102-311x2024000101".to_string()))
             .with("Curiosidade Foucault", |t| t.article = Some(r"C:\Users\Shogo\Downloads\foucault-vigiar-e-punir.epub".to_string()))

@@ -5,6 +5,8 @@ import { ExtraBadge, ImportanceBadge, UrgencyBadge } from "@/components/Badges";
 import { inheritanceNote } from "@/components/inheritance";
 import { prerequisitesText, taskMeta } from "@/components/taskMeta";
 import { useLibrary } from "@/library/LibraryProvider";
+import { plainNotes } from "@/notes/format";
+import { FormattedNotes } from "@/notes/FormattedNotes";
 import { cn } from "@/lib/utils";
 
 type SummarySize = "hero" | "card";
@@ -42,7 +44,7 @@ function BlockMeta({ ranked }: { ranked: RankedTask }) {
 }
 
 export function TaskSummary({ ranked, size }: { ranked: RankedTask; size: SummarySize }) {
-  const text = ranked.task.notes;
+  const { notes } = ranked.task;
   const title = <h3 className={cn("min-w-0 font-title wrap-anywhere", TITLE_SIZE[size])}>{ranked.task.title}</h3>;
   return (
     <div className={cn("flex min-w-0 flex-col", size === "hero" ? "gap-2" : "gap-[5px]")}>
@@ -55,9 +57,9 @@ export function TaskSummary({ ranked, size }: { ranked: RankedTask; size: Summar
         title
       )}
       <BlockMeta ranked={ranked} />
-      {text.trim() !== "" && (
+      {plainNotes(notes).trim() !== "" && (
         <p aria-label="Notas" className="text-[13.5px] whitespace-pre-line wrap-anywhere">
-          {text}
+          <FormattedNotes text={notes} />
         </p>
       )}
     </div>

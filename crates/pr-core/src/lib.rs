@@ -20,6 +20,6 @@ pub use library::{Library, LibraryError};
 pub use rank::{Criterion, DEFAULT_CRITERIA, EXTRAS_CRITERIA};
 pub use snapshot::{snapshot, snapshot_with, RankedTask, Snapshot};
 pub use status::{Action, TransitionError};
-pub use store::{Changes, Store};
-pub use tag::{normalize_color, normalize_name, refuse_duplicate_name, Tag, TagDraft, TagError, TagId, EXTRA_TAG_COLOR, EXTRA_TAG_NAME};
+pub use store::{Changes, Store, Stored};
+pub use tag::{normalize_color, normalize_name, refuse_duplicate_name, refuse_unknown_tags, Tag, TagDraft, TagError, TagId, EXTRA_TAG_COLOR, EXTRA_TAG_NAME};
 pub use task::{Difficulty, Importance, Status, Task, TaskDraft, TaskId, Urgency, ValidationError};

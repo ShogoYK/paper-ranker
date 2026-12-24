@@ -183,9 +183,6 @@ impl TryFrom<TaskDraft> for ValidFields {
         if title.is_empty() {
             return Err(ValidationError::EmptyTitle);
         }
-        if let Some(unknown) = draft.tags.iter().find(|tag| **tag != TagId::EXTRA) {
-            return Err(ValidationError::UnknownTag(*unknown));
-        }
         Ok(Self {
             title: title.to_string(),
             urgency: Urgency::try_from(draft.urgency)?,

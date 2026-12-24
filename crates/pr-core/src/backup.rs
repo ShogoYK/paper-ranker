@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::graph::{validate_prerequisites, GraphError};
+use crate::tag::{refuse_unknown_tags, Tag, EXTRA_TAG_COLOR};
 use crate::task::{Task, ValidationError};
 
 pub const BACKUP_VERSION: u32 = 2;
@@ -72,7 +73,8 @@ impl Backup {
             return Err(BackupError::NewerVersion { found: header.version });
         }
         let envelope: EnvelopeIn = serde_json::from_str(json).map_err(|_| BackupError::NotABackup)?;
-        let tasks = envelope.tasks.into_iter().enumerate().map(|(index, raw)| task_from(index + 1, raw)).collect::<Result<Vec<_>, _>>()?;
+        let tags = vec![Tag::extra(EXTRA_TAG_COLOR).expect("a cor padrão é válida")];
+        let tasks = envelope.tasks.into_iter().enumerate().map(|(index, raw)| task_from(index + 1, raw, &tags)).collect::<Result<Vec<_>, _>>()?;
         refuse_duplicates(&tasks)?;
         for task in &tasks {
             validate_prerequisites(&tasks, task).map_err(BackupError::Prerequisites)?;
@@ -85,9 +87,12 @@ impl Backup {
     }
 }
 
-fn task_from(number: usize, raw: Value) -> Result<Task, BackupError> {
+fn task_from(number: usize, raw: Value, tags: &[Tag]) -> Result<Task, BackupError> {
     let task: Task = serde_json::from_value(raw).map_err(|_| BackupError::InvalidTask { number, reason: None })?;
-    task.validated().map_err(|reason| BackupError::InvalidTask { number, reason: Some(reason) })
+    let invalid = |reason| BackupError::InvalidTask { number, reason: Some(reason) };
+    let task = task.validated().map_err(invalid)?;
+    refuse_unknown_tags(&task, tags).map_err(invalid)?;
+    Ok(task)
 }
 
 fn refuse_duplicates(tasks: &[Task]) -> Result<(), BackupError> {

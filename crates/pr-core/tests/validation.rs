@@ -93,9 +93,7 @@ fn validation_errors_explain_in_portuguese() {
 }
 
 #[test]
-fn unknown_tag_is_rejected() {
+fn unknown_tag_message_is_in_portuguese() {
     let ghost = TagId(uuid::Uuid::from_u128(99));
-    let result = create(TaskDraft { tags: [TagId::EXTRA, ghost].into(), ..draft("t", 1, 1) });
-    assert_eq!(result.unwrap_err(), ValidationError::UnknownTag(ghost));
     assert_eq!(ValidationError::UnknownTag(ghost).to_string(), "Uma das etiquetas escolhidas não existe.");
 }

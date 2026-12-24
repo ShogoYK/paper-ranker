@@ -3,6 +3,8 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use crate::task::{Task, ValidationError};
+
 pub const EXTRA_TAG_NAME: &str = "Conhecimento extra";
 pub const EXTRA_TAG_COLOR: &str = "#CDC3E6";
 const MAX_NAME_CHARS: usize = 40;
@@ -90,6 +92,13 @@ pub fn refuse_duplicate_name(tags: &[Tag], name: &str, except: Option<TagId>) ->
         Err(TagError::DuplicateName)
     } else {
         Ok(())
+    }
+}
+
+pub fn refuse_unknown_tags(task: &Task, tags: &[Tag]) -> Result<(), ValidationError> {
+    match task.tags.iter().find(|id| !tags.iter().any(|tag| tag.id == **id)) {
+        Some(unknown) => Err(ValidationError::UnknownTag(*unknown)),
+        None => Ok(()),
     }
 }
 

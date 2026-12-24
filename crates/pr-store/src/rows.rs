@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use chrono::{DateTime, NaiveDate, SecondsFormat, Utc};
-use pr_core::{Difficulty, Importance, Status, TagId, Task, TaskId, Urgency};
+use pr_core::{Difficulty, Importance, Status, Tag, TagId, Task, TaskId, Urgency};
 use rusqlite::{params, Connection, Row};
 use uuid::Uuid;
 
@@ -45,6 +45,28 @@ pub(crate) fn write_task(conn: &Connection, task: &Task) -> Result<(), StoreErro
         )?;
     }
     Ok(())
+}
+
+pub(crate) fn write_tag(conn: &Connection, tag: &Tag) -> Result<(), StoreError> {
+    conn.execute(
+        "INSERT INTO tags (id, name, is_system, color) VALUES (?1, ?2, ?3, ?4)
+         ON CONFLICT (id) DO UPDATE SET name = excluded.name, color = excluded.color",
+        params![tag.id.0.to_string(), tag.name, tag.is_system(), tag.color],
+    )?;
+    Ok(())
+}
+
+pub(crate) fn delete_tag(conn: &Connection, id: TagId) -> Result<(), StoreError> {
+    let id = id.0.to_string();
+    conn.execute("DELETE FROM task_tags WHERE tag_id = ?1", [&id])?;
+    conn.execute("DELETE FROM tags WHERE id = ?1", [&id])?;
+    Ok(())
+}
+
+pub(crate) fn read_tags(conn: &Connection) -> Result<Vec<Tag>, StoreError> {
+    let mut statement = conn.prepare("SELECT id, name, color FROM tags ORDER BY is_system DESC, name, id")?;
+    let raw: Vec<(String, String, String)> = statement.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?.collect::<Result<_, _>>()?;
+    raw.into_iter().map(|(id, name, color)| Ok(Tag { id: TagId(uuid(&id)?), name, color })).collect()
 }
 
 pub(crate) fn delete_task(conn: &Connection, id: TaskId) -> Result<(), StoreError> {

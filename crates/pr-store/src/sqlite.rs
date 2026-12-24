@@ -2,12 +2,12 @@ use std::path::Path;
 use std::time::Duration;
 
 use chrono::{DateTime, Utc};
-use pr_core::{Changes, Store, Task};
+use pr_core::{Changes, Store, Stored};
 use rusqlite::Connection;
 
 use crate::error::StoreError;
 use crate::migrate::{migrate, schema_version, MIGRATIONS};
-use crate::rows::{delete_task, read_tasks, write_task};
+use crate::rows::{delete_tag, delete_task, read_tags, read_tasks, write_tag, write_task};
 use crate::safety_copy;
 
 pub struct SqliteStore {
@@ -39,20 +39,26 @@ impl SqliteStore {
 impl Store for SqliteStore {
     type Error = StoreError;
 
-    fn load(&self) -> Result<Vec<Task>, StoreError> {
+    fn load(&self) -> Result<Stored, StoreError> {
         let tx = self.conn.unchecked_transaction()?;
-        let tasks = read_tasks(&tx)?;
+        let stored = Stored { tasks: read_tasks(&tx)?, tags: read_tags(&tx)? };
         tx.commit()?;
-        Ok(tasks)
+        Ok(stored)
     }
 
     fn commit(&mut self, changes: Changes) -> Result<(), StoreError> {
         let tx = self.conn.transaction()?;
+        for tag in &changes.tag_upserts {
+            write_tag(&tx, tag)?;
+        }
         for task in &changes.upserts {
             write_task(&tx, task)?;
         }
         for id in changes.deletes {
             delete_task(&tx, id)?;
+        }
+        for id in changes.tag_deletes {
+            delete_tag(&tx, id)?;
         }
         tx.commit()?;
         Ok(())

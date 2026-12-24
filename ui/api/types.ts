@@ -37,7 +37,6 @@ export interface Effective {
 export interface RankedTask {
   task: Task;
   effective: Effective;
-  estimatedMinutes: number | null;
   queuePosition: number | null;
   actions: Action[];
 }

@@ -9,7 +9,6 @@ Rust puro, sem Tauri nem banco. As regras de negócio estão no spec (seções 3
 | `task.rs` | `Task`, `TaskDraft`, IDs (`TaskId`, `TagId::EXTRA`), valores validados (`Urgency`, `Importance`, `Difficulty`), `ValidationError` |
 | `backup.rs` | `Backup` (envelope JSON versionado, `to_json`, `parse`), `BackupSummary`, `BackupError` |
 | `article.rs` | o campo Artigo: `ARTICLE_EXTENSIONS`, `normalize_article` (salvar), `classify_article` (abrir; diz se é `Article::Link` ou `Article::File`) e `ArticleError`, com as mensagens em pt-BR |
-| `estimate.rs` | `estimated_minutes`, `page_estimate` (a mesma conta, para o exemplo do formulário; recusa o que uma tarefa recusaria) e minutos por página de cada dificuldade |
 | `status.rs` | `Action`, a tabela de transições (`start`, `pause`, `complete`, `reopen`), `available_actions` e `TransitionError` |
 | `graph.rs` | `validate_prerequisites` (auto-referência, ID desconhecido, ciclo) e a travessia de dependentes ativos |
 | `inherit.rs` | `effective_attributes`: valores efetivos e a tarefa de origem de cada um |
@@ -21,7 +20,7 @@ Rust puro, sem Tauri nem banco. As regras de negócio estão no spec (seções 3
 
 ## Fluxo
 
-`TaskDraft` → `Task::create` / `Task::update` (validação) → `validate_prerequisites` (antes de gravar) → `snapshot_with`, que chama `effective_attributes`, `estimated_minutes` e a ordenação.
+`TaskDraft` → `Task::create` / `Task::update` (validação) → `validate_prerequisites` (antes de gravar) → `snapshot_with`, que chama `effective_attributes` e a ordenação. O tempo estimado é só `Task::minutes`, o que ela informou; o core nunca o deriva das páginas.
 
 Cada comando da `Library`: `Store::load` → mudança numa cópia → validação → um único `Store::commit` → `load` de novo → `snapshot`. Um erro antes do commit não grava nada. Se o commit deu certo e a releitura falhou, o erro é `SavedButNotReloaded`, cuja mensagem diz que a alteração foi gravada. Excluir uma tarefa também a tira dos pré-requisitos das dependentes, no mesmo commit.
 

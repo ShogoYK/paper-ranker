@@ -36,13 +36,23 @@ fn then_by_nearest_deadline_with_none_last() {
 }
 
 #[test]
-fn then_by_shortest_estimate_with_none_last() {
+fn then_by_shortest_informed_time_with_none_last() {
     let tasks = [
-        make(draft("Sem estimativa", 1, 3), 0),
+        make(draft("Sem tempo", 1, 3), 0),
         make(TaskDraft { minutes: Some(60), ..draft("Uma hora", 1, 3) }, 1),
-        make(TaskDraft { pages: Some(6), ..draft("Meia hora", 1, 3) }, 2),
+        make(TaskDraft { minutes: Some(30), ..draft("Meia hora", 1, 3) }, 2),
     ];
-    assert_eq!(queue(&tasks), ["Meia hora", "Uma hora", "Sem estimativa"]);
+    assert_eq!(queue(&tasks), ["Meia hora", "Uma hora", "Sem tempo"]);
+}
+
+#[test]
+fn pages_and_difficulty_never_fill_in_the_time() {
+    let tasks = [
+        make(TaskDraft { pages: Some(1), difficulty: Some(1), ..draft("Só páginas", 1, 3) }, 0),
+        make(TaskDraft { minutes: Some(500), ..draft("Tempo informado", 1, 3) }, 1),
+    ];
+    assert_eq!(queue(&tasks), ["Tempo informado", "Só páginas"]);
+    assert_eq!(snapshot(&tasks).queue[1].task.minutes, None);
 }
 
 #[test]

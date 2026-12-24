@@ -59,7 +59,7 @@ O `tauri-plugin-single-instance` faz com que abrir o app de novo só traga a jan
 
 - Os comandos ficam em `src-tauri/src/commands.rs` e são registrados por `with_commands`.
 - Todos são `async`, para não travar a janela durante o `busy_timeout` de 5 s.
-- Os que alteram dados devolvem `Result<Snapshot, String>`: o retrato completo, ou a mensagem em pt-BR. As exceções são `export_backup` e `open_article` (`()`), `check_article` (texto ou `null`), `pick_article` (caminho ou `null`), `inspect_backup` (`BackupSummary`) e `damaged_database` (caminho ou `null`). `estimate_minutes` não lê nem altera dados: devolve os minutos de `pr_core::page_estimate` (`u32`) ou a mensagem de validação do core.
+- Os que alteram dados devolvem `Result<Snapshot, String>`: o retrato completo, ou a mensagem em pt-BR. As exceções são `export_backup` e `open_article` (`()`), `check_article` (texto ou `null`), `pick_article` (caminho ou `null`), `inspect_backup` (`BackupSummary`) e `damaged_database` (caminho ou `null`).
 - Os argumentos chegam do JS em camelCase: `{ id }` e `{ draft: { title, urgency, importance, … } }`.
 - Os testes IPC (`src-tauri/tests/commands.rs`) invocam cada comando pelo `tauri::test`, com uma pasta temporária. Eles nunca tocam na pasta de dados real.
 

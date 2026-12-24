@@ -9,14 +9,12 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { commands } from "@/api/commands";
 import { messageOf, useLibrary } from "@/library/LibraryProvider";
-import { formatMinutes } from "@/format";
 import { DETAIL_FIELDS, detailsSummary } from "./details";
 import { emptyForm, formFromTask, toDraft, type FormValues } from "./draft";
 import { FieldMark } from "./FieldMark";
 import { MoreDetails } from "./MoreDetails";
 import { PrerequisitePicker } from "./PrerequisitePicker";
 import { SegmentedChoice, type SegmentChoice } from "./SegmentedChoice";
-import { usePageEstimate } from "./usePageEstimate";
 
 const URGENCY_MEANINGS: Record<UrgencyLevel, string> = { 1: "não é urgente", 3: "preciso para a próxima etapa", 5: "urgente imediato" };
 const DIFFICULTY_MEANINGS: Record<DifficultyLevel, string> = { 1: "simples ou conhecido", 2: "normal", 3: "denso ou novo" };
@@ -74,7 +72,6 @@ export function TaskDialog({ task, onClose }: { task: Task | null; onClose: () =
     onClose();
   };
   const extraHintId = useId();
-  const pageEstimate = usePageEstimate(values.pages, values.difficulty);
   const deadlineField = useRef<HTMLInputElement>(null);
   const set = <K extends keyof FormValues>(key: K) => (value: FormValues[K]) => setValues((current) => ({ ...current, [key]: value }));
   const candidates = allTasks(library.snapshot).filter((ranked) => ranked.task.id !== task?.id);
@@ -217,7 +214,7 @@ export function TaskDialog({ task, onClose }: { task: Task | null; onClose: () =
               {numberField("pages", "Páginas", "text-center")}
             </div>
             <div className="grid grid-cols-2 items-start gap-x-3.5">
-              {numberField("minutes", "Tempo estimado", undefined, pageEstimate === null ? "em minutos" : `${formatMinutes(pageEstimate)} (pelas páginas)`)}
+              {numberField("minutes", "Tempo estimado", undefined, "em minutos")}
               <Field label="Prazo">
                 {(id) => (
                   <>

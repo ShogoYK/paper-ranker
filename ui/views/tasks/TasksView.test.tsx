@@ -38,8 +38,9 @@ test("all attributes of every task appear without opening any", async () => {
   const headers = table().getAllByRole("columnheader").map((th) => th.textContent);
   expect(headers).toEqual(["Título", "Urg", "Imp", "Tag", "Pág", "Dif.", "Tempo", "Prazo", "Pré-requisitos", "Ações"]);
   expect(within(table().getAllByRole("columnheader")[9]).getByText("Ações")).toHaveClass("sr-only");
-  const expected = { Urg: "5", Imp: "4", Pág: "30", "Dif.": "3", Tempo: "~4h", Prazo: "sex 25/12", "Pré-requisitos": "Artigo paralelo 1" };
+  const expected = { Urg: "5", Imp: "4", Pág: "30", "Dif.": "3", Tempo: "", Prazo: "sex 25/12", "Pré-requisitos": "Artigo paralelo 1" };
   for (const [header, text] of Object.entries(expected)) expect(cell("Artigo 1", header)).toHaveTextContent(new RegExp(`^${text}$`));
+  expect(cell("Assunto Y", "Tempo")).toHaveTextContent(/^~1h$/);
   expect(cell("Artigo paralelo 1", "Urg")).toHaveTextContent(/^5\*$/);
   expect(within(cell("Artigo paralelo 1", "Urg")).getByRole("img", { name: "Urgência 5, herdada de Artigo 1" })).toBeInTheDocument();
   expect(within(cell("Artigo paralelo 1", "Imp")).getByRole("img", { name: "Importância 4, herdada de Artigo 1" })).toBeInTheDocument();
@@ -81,7 +82,6 @@ test.each([
   ["Imp", "Curiosidade Foucault", "Relatório mensal"],
   ["Tag", "Artigo paralelo 1", "Curiosidade Foucault"],
   ["Pág", "Artigo paralelo 1", "Artigo 1"],
-  ["Tempo", "Artigo paralelo 1", "Artigo 1"],
   ["Prazo", "Artigo 1", "Relatório mensal"],
 ])("sorting by %s orders the rows both ways", async (header, ascendingFirst, descendingFirst) => {
   const { user } = await openTasks();
@@ -106,6 +106,19 @@ test("sorting by Dif. orders the rows both ways", async () => {
   expect(rowTitles().slice(0, 3)).toEqual(["Assunto X", "Artigo 1", "Curiosidade Foucault"]);
   await user.click(sortButton());
   expect(rowTitles().slice(0, 3)).toEqual(["Artigo 1", "Curiosidade Foucault", "Assunto X"]);
+});
+
+test("sorting by Tempo orders the rows both ways, by the informed time only", async () => {
+  const withQuickTask: Snapshot = {
+    ...monday,
+    queue: monday.queue.map((ranked) => (ranked.task.title === "Assunto X" ? { ...ranked, task: { ...ranked.task, minutes: 20 } } : ranked)),
+  };
+  const { user } = await openTasks(withQuickTask);
+  const sortButton = () => within(table().getAllByRole("columnheader")[headerIndex("Tempo")]).getByRole("button");
+  await user.click(sortButton());
+  expect(rowTitles().slice(0, 2)).toEqual(["Assunto X", "Assunto Y"]);
+  await user.click(sortButton());
+  expect(rowTitles().slice(0, 2)).toEqual(["Assunto Y", "Assunto X"]);
 });
 
 test("a view saved before V5 opens the table with the default, without error", async () => {

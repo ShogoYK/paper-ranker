@@ -65,7 +65,7 @@ Significado da urgência: **1** não é urgente · **3** não é urgente agora, 
 
 O campo "Importante: sim/não" das primeiras conversas **foi removido**: a importância de 1 a 5 cobre isso.
 
-**Tempo estimado** (minha decisão): se ela informar o tempo, vale o que ela informou. Se não informar, mas houver páginas, o app calcula páginas × minutos por página conforme a dificuldade: 1 → 3 min, 2 → 5 min, 3 → 8 min (sem dificuldade, usa 2). Os valores são iniciais e ficam como constantes no core; a tela de ajuste fica para depois. Sem tempo e sem páginas, a tarefa fica sem estimativa. Leitura "rápida" vs "demorada" (limite proposto de 45 min) só será usada quando o algoritmo dos extras for definido.
+**Tempo estimado** (decisão do usuário, 2026-12-24): vale só o que ela informou. O app **nunca** preenche nem calcula o tempo, nem pelas páginas e dificuldade, nem como sugestão no formulário. Sem tempo informado, a tarefa fica sem estimativa. Leitura "rápida" vs "demorada" (limite proposto de 45 min) só será usada quando o algoritmo dos extras for definido.
 
 ## 4. Regra de ranqueamento
 
@@ -255,7 +255,7 @@ O trabalho vai se estender por várias sessões. **Cada sessão começa lendo es
 
 ### E1 — Core de ranqueamento (`pr-core`)
 - [x] Modelo de tarefa e validação (campos obrigatórios, faixas de valores)
-- [x] Tempo estimado (informado, ou páginas × dificuldade)
+- [x] Tempo estimado (só o informado; nunca derivado das páginas, desde 2026-12-24)
 - [x] Transições de status (pendente, em andamento, concluída)
 - [x] Herança de pré-requisitos, direta e indireta, com origem
 - [x] Recusa de dependência circular
@@ -433,3 +433,4 @@ Lista única do que falta e não é item de entrega. Ao resolver um item, tire-o
 - 2026-12-23: **V5 do redesenho aberta** (alinhar o app aos mocks). O app de V1–V4 seguia o texto do design, que divergia dos mockups aprovados. Os mocks foram refeitos com cores e fontes reais em `docs/superpowers/mocks/`; o da barra e da Recomendação está aprovado. Instalador gerado em 2026-12-23 antes da V5; precisa ser gerado de novo depois dela. Depois, os mocks da Recomendação, do formulário e da visão Tarefas foram aprovados e a seção 5 passou a segui-los (sem colunas Fila e Status, "Extra" vira "Tag"). **Próximo passo:** confirmar com o usuário o esboço `docs/superpowers/plans/2026-12-23-v5-alinhar-aos-mocks.md` e executar a V5. Detalhes: seção 9 do design novo.
 - 2026-12-23: **V5 do redesenho concluída** (app alinhado aos mocks de `docs/superpowers/mocks/`, conferido lado a lado nos dois temas; critérios da E3 no app real; instalador gerado de novo). Evidência e decisões: seção 9 do design novo. **Próximo passo:** o usuário instala e confere; depois, `roadmap.md`.
 - 2026-12-23: **Artigo da tarefa concluído** (campo opcional com caminho de arquivo ou link; design em `docs/superpowers/specs/2026-12-23-artigo-da-tarefa-design.md`, plano em `docs/superpowers/plans/2026-12-23-artigo-da-tarefa.md`). Evidência: `npm run check` com exit 0 e zero avisos (228 testes de UI, mais os do Rust); app real nos dois temas, comparado com os mocks: PDF e link abriram de verdade, arquivo sumido mostrou o aviso, `.exe` e caminho de rede foram recusados, e a cópia do banco real migrou deixando o `.v1.bak`; revisão final fria sem pendências. O usuário decidiu recusar caminhos de rede. Instalador gerado de novo depois da feature (`npm run bundle`, `Paper Ranker_1.0.0_x64-setup.exe`, 288,5 MiB). **Próximo passo:** o usuário instala e confere (abrir um PDF e um link pelo app instalado); depois, `roadmap.md`.
+- 2026-12-24: **Tempo estimado deixou de ser automático** (pedido do usuário): saíram a conta páginas × dificuldade do core (`estimate.rs`), o campo `estimatedMinutes` do retrato, o comando `estimate_minutes` e o exemplo "(pelas páginas)" do formulário; ordenação, tabela e linhas usam só `task.minutes`. Evidência: `npm run check` com exit 0; teste novo no core (páginas nunca viram tempo) e no formulário (criar com páginas e dificuldade envia `minutes: null`). O `formulario.png` dos mocks ainda mostra o exemplo antigo. **Próximo passo:** o usuário confere; instalador precisa ser gerado de novo.

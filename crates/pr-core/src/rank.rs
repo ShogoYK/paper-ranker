@@ -32,7 +32,7 @@ impl Criterion {
             Self::Importance => b.effective.importance.cmp(&a.effective.importance),
             Self::Urgency => b.effective.urgency.cmp(&a.effective.urgency),
             Self::Deadline => missing_last(a.task.deadline, b.task.deadline),
-            Self::EstimatedTime => missing_last(a.estimated_minutes, b.estimated_minutes),
+            Self::EstimatedTime => missing_last(a.task.minutes, b.task.minutes),
             Self::CreatedAt => a.task.created_at.cmp(&b.task.created_at),
         }
     }

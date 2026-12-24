@@ -21,5 +21,5 @@ test("a card shows the whole notes and carries no tooltip", async () => {
   const notes = await screen.findByLabelText("Notas");
   expect(notes).toHaveTextContent(/^Ler com o caderno ao lado$/);
   expect(notes).not.toHaveAttribute("title");
-  expect(screen.getByText("~4h · 30 pág. · dif. 3 · sex 25/12 · depois de Artigo paralelo 1")).toBeInTheDocument();
+  expect(screen.getByText("30 pág. · dif. 3 · sex 25/12 · depois de Artigo paralelo 1")).toBeInTheDocument();
 });

@@ -10,7 +10,6 @@
         "urgency": 1,
         "urgencySource": null
       },
-      "estimatedMinutes": null,
       "queuePosition": null,
       "task": {
         "article": null,
@@ -43,7 +42,6 @@
         "urgency": 1,
         "urgencySource": null
       },
-      "estimatedMinutes": 96,
       "queuePosition": null,
       "task": {
         "article": "C:\\Users\\Shogo\\Downloads\\foucault-vigiar-e-punir.epub",
@@ -78,7 +76,6 @@
         "urgency": 3,
         "urgencySource": null
       },
-      "estimatedMinutes": null,
       "queuePosition": null,
       "task": {
         "article": "C:\\Users\\Shogo\\Documents\\relatorio-novembro.docx",
@@ -109,7 +106,6 @@
         "urgency": 1,
         "urgencySource": null
       },
-      "estimatedMinutes": null,
       "queuePosition": null,
       "task": {
         "article": null,
@@ -142,7 +138,6 @@
         "urgency": 5,
         "urgencySource": "00000000-0000-0000-0000-000000000102"
       },
-      "estimatedMinutes": 40,
       "queuePosition": 1,
       "task": {
         "article": "https://doi.org/10.1590/s0102-311x2024000101",
@@ -173,7 +168,6 @@
         "urgency": 5,
         "urgencySource": null
       },
-      "estimatedMinutes": 240,
       "queuePosition": 2,
       "task": {
         "article": "C:\\Users\\Shogo\\Downloads\\artigo-1.pdf",
@@ -206,7 +200,6 @@
         "urgency": 1,
         "urgencySource": null
       },
-      "estimatedMinutes": 60,
       "queuePosition": 3,
       "task": {
         "article": null,

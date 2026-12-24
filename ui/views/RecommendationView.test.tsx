@@ -10,7 +10,7 @@ test("the next task opens the block with its inheritance and the queue follows",
   renderApp({ snapshot: monday });
   await screen.findByRole("region", { name: "Próxima tarefa" });
   expect(next().getByRole("heading", { name: "Artigo paralelo 1" })).toBeInTheDocument();
-  expect(next().getByText(/herdado de Artigo 1$/).closest("[data-meta]")).toHaveTextContent(/^~40min · 8 pág\. · \* herdado de Artigo 1$/);
+  expect(next().getByText(/herdado de Artigo 1$/).closest("[data-meta]")).toHaveTextContent(/^8 pág\. · \* herdado de Artigo 1$/);
   expect(next().getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual([
     "Concluir “Artigo paralelo 1”",
     "Começar “Artigo paralelo 1”",
@@ -68,7 +68,7 @@ test("the front in-progress card keeps the core order of its actions and a one-l
 test("a task with a deadline and prerequisites shows them in the meta line of the block", async () => {
   renderApp({ snapshot: mondayNextDone });
   await screen.findByRole("region", { name: "Próxima tarefa" });
-  expect(next().getByText("~4h · 30 pág. · dif. 3 · sex 25/12 · depois de Artigo paralelo 1 (concluída)")).toBeInTheDocument();
+  expect(next().getByText("30 pág. · dif. 3 · sex 25/12 · depois de Artigo paralelo 1 (concluída)")).toBeInTheDocument();
 });
 
 test("every task shows urgency and importance; the extras panel does not repeat the extra badge", async () => {
@@ -82,7 +82,7 @@ test("every task shows urgency and importance; the extras panel does not repeat 
   const extras = within(screen.getByRole("region", { name: "Conhecimento extra" }));
   expect(extras.getByRole("heading", { name: "Curiosidade Foucault" })).toBeInTheDocument();
   expect(extras.queryByLabelText("Conhecimento extra")).not.toBeInTheDocument();
-  expect(extras.getByText("~1h36 · 12 pág. · dif. 3")).toBeInTheDocument();
+  expect(extras.getByText("12 pág. · dif. 3")).toBeInTheDocument();
 });
 
 test("each row is one line: title, the grey note, then badges and attributes on the right", async () => {
@@ -98,7 +98,7 @@ test("each row is one line: title, the grey note, then badges and attributes on 
   expect(trailing).toHaveClass("shrink-0");
   expect(within(trailing).getByLabelText(/^Urgência 5/)).toBeInTheDocument();
   expect(within(trailing).getByLabelText(/^Importância 4/)).toBeInTheDocument();
-  expect(within(trailing).getByText("~4h · 30 pág. · dif. 3 · sex 25/12")).toBeInTheDocument();
+  expect(within(trailing).getByText("30 pág. · dif. 3 · sex 25/12")).toBeInTheDocument();
   const actions = row.querySelector("[data-row-actions]") as HTMLElement;
   expect(within(actions).getByRole("button", { name: "Começar “Artigo 1”" })).toBeInTheDocument();
   expect(within(actions).getByRole("button", { name: "Mais ações para “Artigo 1”" })).toBeInTheDocument();

@@ -1,9 +1,9 @@
 import type { RankedTask, Task, TaskId } from "@/api/types";
 import { formatDeadline, formatMinutes } from "@/format";
 
-export function taskMeta({ task, estimatedMinutes }: RankedTask, today: Date): string[] {
+export function taskMeta({ task }: RankedTask, today: Date): string[] {
   return [
-    estimatedMinutes !== null && formatMinutes(estimatedMinutes),
+    task.minutes !== null && formatMinutes(task.minutes),
     task.pages !== null && `${task.pages} pág.`,
     task.difficulty !== null && `dif. ${task.difficulty}`,
     task.deadline !== null && formatDeadline(task.deadline, today),

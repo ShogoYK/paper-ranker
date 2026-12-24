@@ -58,9 +58,9 @@ export function taskColumns({ titleOf, prerequisiteLabel, onEdit }: ColumnContex
     {
       id: "time",
       header: "Tempo",
-      accessorFn: (r) => r.estimatedMinutes ?? undefined,
+      accessorFn: (r) => r.task.minutes ?? undefined,
       sortUndefined: "last",
-      cell: ({ row }) => (row.original.estimatedMinutes === null ? null : formatMinutes(row.original.estimatedMinutes)),
+      cell: ({ row }) => (row.original.task.minutes === null ? null : formatMinutes(row.original.task.minutes)),
     },
     {
       id: "deadline",

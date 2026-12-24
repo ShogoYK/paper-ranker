@@ -10,7 +10,6 @@
         "urgency": 1,
         "urgencySource": null
       },
-      "estimatedMinutes": 40,
       "queuePosition": null,
       "task": {
         "article": "https://doi.org/10.1590/s0102-311x2024000101",
@@ -40,7 +39,6 @@
         "urgency": 1,
         "urgencySource": null
       },
-      "estimatedMinutes": null,
       "queuePosition": null,
       "task": {
         "article": null,
@@ -73,7 +71,6 @@
         "urgency": 1,
         "urgencySource": null
       },
-      "estimatedMinutes": 96,
       "queuePosition": null,
       "task": {
         "article": "C:\\Users\\Shogo\\Downloads\\foucault-vigiar-e-punir.epub",
@@ -109,7 +106,6 @@
         "urgency": 5,
         "urgencySource": null
       },
-      "estimatedMinutes": 240,
       "queuePosition": 1,
       "task": {
         "article": "C:\\Users\\Shogo\\Downloads\\artigo-1.pdf",
@@ -142,7 +138,6 @@
         "urgency": 3,
         "urgencySource": null
       },
-      "estimatedMinutes": null,
       "queuePosition": 2,
       "task": {
         "article": null,
@@ -173,7 +168,6 @@
         "urgency": 1,
         "urgencySource": null
       },
-      "estimatedMinutes": null,
       "queuePosition": 3,
       "task": {
         "article": null,
@@ -204,7 +198,6 @@
         "urgency": 1,
         "urgencySource": null
       },
-      "estimatedMinutes": 60,
       "queuePosition": 4,
       "task": {
         "article": null,

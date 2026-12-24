@@ -5,7 +5,6 @@ Funcionalidades depois da v1. O escopo da v1 e o progresso dela ficam no spec (`
 ## Ranqueamento
 - [ ] Configuração da ordenação automática: o usuário escolhe quais variáveis pesam mais e quais pesam menos
 - [ ] Algoritmo próprio dos extras: intercalar extras rápidos entre leituras importantes e definir o limite de "leitura rápida"
-- [ ] Ajuste dos minutos por página de cada nível de dificuldade
 - [ ] Sugestão baseada no tempo disponível para a sessão de estudo atual
 - [ ] Considerar energia e disposição do dia
 

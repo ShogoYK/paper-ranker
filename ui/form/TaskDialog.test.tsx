@@ -202,11 +202,11 @@ test("a non-integer number is caught before sending", async () => {
 });
 
 test("cancel closes without saving anything", async () => {
-  const { user, calls } = await openApp({ estimate_minutes: () => 240 });
+  const { user, calls } = await openApp();
   await chooseFromTaskMenu(user, "Artigo 1", "Editar");
   await user.click(dialog().getByRole("button", { name: "Cancelar" }));
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-  expect(calls.map((c) => c.cmd).filter((cmd) => cmd !== "estimate_minutes")).toEqual(["get_snapshot"]);
+  expect(calls.map((c) => c.cmd)).toEqual(["get_snapshot"]);
 });
 
 test("clicking a title in the table opens its editor", async () => {
@@ -459,66 +459,21 @@ test("urgency and importance cannot be cleared by clicking again", async () => {
   expect(urgent).toBeChecked();
 });
 
-test("Tempo estimado shows the core estimate from the pages as its example", async () => {
-  const { user, calls } = await openApp({ estimate_minutes: () => 40 });
+test("Tempo estimado stays empty when only Páginas and Dificuldade are filled", async () => {
+  const { user, calls } = await openApp({ create_task: () => monday });
   await user.click(screen.getAllByRole("button", { name: "+ Nova tarefa" })[0]);
+  await user.type(dialog().getByLabelText("Título"), "Ler capítulo");
+  await user.click(group("Urgência").getByRole("radio", { name: "1 · não é urgente" }));
+  await user.click(group("Importância").getByRole("radio", { name: "2" }));
   await user.click(details());
-  const minutes = dialog().getByLabelText("Tempo estimado");
-  expect(minutes).toHaveAttribute("placeholder", "em minutos");
   await user.type(dialog().getByLabelText("Páginas"), "8");
   await user.click(group("Dificuldade").getByRole("radio", { name: "2 · normal" }));
-  await vi.waitFor(() => expect(minutes).toHaveAttribute("placeholder", "~40min (pelas páginas)"));
-  expect(calls).toContainEqual({ cmd: "estimate_minutes", args: { pages: 8, difficulty: 2 } });
-  await user.clear(dialog().getByLabelText("Páginas"));
-  await vi.waitFor(() => expect(minutes).toHaveAttribute("placeholder", "em minutos"));
-});
-
-function heldEstimate() {
-  let release = () => {};
-  const handler = ({ pages }: Record<string, unknown>) =>
-    pages === 8 ? new Promise<number>((resolve) => (release = () => resolve(40))) : (pages as number) * 5;
-  return { handler, release: () => release() };
-}
-
-test("a late estimate for an old page count never replaces the current one", async () => {
-  const held = heldEstimate();
-  const { user } = await openApp({ estimate_minutes: held.handler });
-  await user.click(screen.getAllByRole("button", { name: "+ Nova tarefa" })[0]);
-  await user.click(details());
   const minutes = dialog().getByLabelText("Tempo estimado");
-  await user.type(dialog().getByLabelText("Páginas"), "8");
-  await user.clear(dialog().getByLabelText("Páginas"));
-  await user.type(dialog().getByLabelText("Páginas"), "9");
-  await vi.waitFor(() => expect(minutes).toHaveAttribute("placeholder", "~45min (pelas páginas)"));
-  await act(async () => held.release());
-  expect(minutes).toHaveAttribute("placeholder", "~45min (pelas páginas)");
-});
-
-test("a late estimate after Páginas is cleared leaves the plain example", async () => {
-  const held = heldEstimate();
-  const { user } = await openApp({ estimate_minutes: held.handler });
-  await user.click(screen.getAllByRole("button", { name: "+ Nova tarefa" })[0]);
-  await user.click(details());
-  const minutes = dialog().getByLabelText("Tempo estimado");
-  await user.type(dialog().getByLabelText("Páginas"), "8");
-  await user.clear(dialog().getByLabelText("Páginas"));
-  await act(async () => held.release());
+  expect(minutes).toHaveValue("");
   expect(minutes).toHaveAttribute("placeholder", "em minutos");
-});
-
-test("a refused estimate falls back to the plain example", async () => {
-  const { user, calls } = await openApp({
-    estimate_minutes: () => {
-      throw "O número de páginas deve ser maior que zero.";
-    },
-  });
-  await user.click(screen.getAllByRole("button", { name: "+ Nova tarefa" })[0]);
-  await user.click(details());
-  await user.type(dialog().getByLabelText("Páginas"), "0");
-  await vi.waitFor(() => expect(calls).toContainEqual({ cmd: "estimate_minutes", args: { pages: 0, difficulty: null } }));
-  await act(async () => {});
-  expect(dialog().getByLabelText("Tempo estimado")).toHaveAttribute("placeholder", "em minutos");
-  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  await user.click(dialog().getByRole("button", { name: "Criar tarefa" }));
+  const created = calls.find((c) => c.cmd === "create_task");
+  expect((created!.args as { draft: object }).draft).toMatchObject({ pages: 8, difficulty: 2, minutes: null });
 });
 
 test("the editor has no delete button; deleting lives in the ⋯ menu", async () => {

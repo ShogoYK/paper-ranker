@@ -3,7 +3,6 @@ use std::collections::{HashMap, HashSet};
 
 use serde::Serialize;
 
-use crate::estimate::estimated_minutes;
 use crate::graph::{dependents_of, reachable_dependents};
 use crate::inherit::{effective_attributes, Effective};
 use crate::rank::{order_with_prerequisites_first, sort_by_criteria, Criterion, DEFAULT_CRITERIA, EXTRAS_CRITERIA};
@@ -15,7 +14,6 @@ use crate::task::{Status, Task, TaskId};
 pub struct RankedTask {
     pub task: Task,
     pub effective: Effective,
-    pub estimated_minutes: Option<u32>,
     pub queue_position: Option<u32>,
     pub actions: Vec<Action>,
 }
@@ -41,7 +39,6 @@ pub fn snapshot_with(tasks: &[Task], criteria: &[Criterion]) -> Snapshot {
         let ranked = RankedTask {
             task: task.clone(),
             effective: effective[&task.id],
-            estimated_minutes: estimated_minutes(task),
             queue_position: None,
             actions: task.available_actions(),
         };

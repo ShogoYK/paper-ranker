@@ -104,7 +104,8 @@ fn snapshot_serializes_in_camel_case() {
     let json = serde_json::to_value(snapshot(&[make(TaskDraft { pages: Some(2), ..draft("A", 1, 1) }, 0)])).unwrap();
     assert!(json.get("inProgress").is_some());
     assert_eq!(json["queue"][0]["queuePosition"], 1);
-    assert_eq!(json["queue"][0]["estimatedMinutes"], 10);
+    assert!(json["queue"][0].get("estimatedMinutes").is_none());
+    assert_eq!(json["queue"][0]["task"]["minutes"], serde_json::Value::Null);
     assert_eq!(json["queue"][0]["effective"]["urgency"], 1);
 }
 
@@ -115,8 +116,7 @@ fn monday_scenario_produces_the_expected_order() {
     let s = snapshot(&tasks);
     assert_eq!(titles(&s.queue), ["Artigo paralelo 1", "Artigo 1", "Relatório mensal", "Assunto X", "Assunto Y"]);
     let first = &s.queue[0];
-    assert_eq!((first.effective.urgency.value(), first.effective.urgency_source, first.estimated_minutes), (5, Some(id_of(&s, "Artigo 1")), Some(40)));
-    assert_eq!(s.queue[1].estimated_minutes, Some(240));
+    assert_eq!((first.effective.urgency.value(), first.effective.urgency_source, first.task.minutes), (5, Some(id_of(&s, "Artigo 1")), None));
 }
 
 #[test]

@@ -8,6 +8,11 @@ export default defineConfig({
   resolve: { alias: { "@": fileURLToPath(new URL("./ui", import.meta.url)) } },
   clearScreen: false,
   server: { port: 5173, strictPort: true },
+  build: {
+    rolldownOptions: {
+      output: { codeSplitting: { groups: [{ name: "notes-editor", test: /node_modules[\\/](@tiptap|prosemirror-)/ }] } },
+    },
+  },
   test: {
     environment: "jsdom",
     globals: true,

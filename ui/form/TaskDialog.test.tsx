@@ -4,7 +4,8 @@ import { chooseFromTaskMenu } from "@/test/menu";
 import { idOf, monday, mondayNextDone } from "@/test/fixtures";
 import { DETAIL_FIELDS } from "./details";
 import type { Snapshot } from "@/api/types";
-import type { Handlers } from "@/test/ipc";
+import type { Call, Handlers } from "@/test/ipc";
+import type { UserEvent } from "@testing-library/user-event";
 
 async function openApp(handlers: Handlers = {}, snapshot: Snapshot = monday) {
   const rendered = renderApp({ snapshot, handlers: { ...acceptArticle, ...handlers } });
@@ -15,6 +16,8 @@ async function openApp(handlers: Handlers = {}, snapshot: Snapshot = monday) {
 const dialog = () => within(screen.getByRole("dialog", { name: /tarefa$/ }));
 const details = () => dialog().getByRole("button", { name: /^Mais detalhes/ });
 const group = (name: string) => within(dialog().getByRole("group", { name }));
+const notesEditor = () => dialog().getByRole("textbox", { name: "Notas" });
+const marked = (element: HTMLElement, selector: string) => [...element.querySelectorAll(selector)].map((node) => node.textContent);
 
 test("creating with only title, urgency and importance works", async () => {
   const { user, calls } = await openApp({ create_task: () => monday });
@@ -68,7 +71,9 @@ test("editing loads every field and sends the full draft", async () => {
   expect(group("Dificuldade").getByRole("radio", { name: "3 · denso ou novo" })).toBeChecked();
   expect(dialog().getByLabelText("Páginas")).toHaveValue("30");
   expect(dialog().getByLabelText("Prazo")).toHaveValue("2026-12-25");
-  expect(dialog().getByLabelText("Notas")).toHaveValue("Ler com o **caderno** ao *lado*");
+  expect(notesEditor()).toHaveTextContent(/^Ler com o caderno ao lado$/);
+  expect(marked(notesEditor(), "strong")).toEqual(["caderno"]);
+  expect(marked(notesEditor(), "em")).toEqual(["lado"]);
   expect(dialog().getByRole("button", { name: "Remover “Artigo paralelo 1”" })).toBeInTheDocument();
   await user.clear(dialog().getByLabelText("Páginas"));
   await user.type(dialog().getByLabelText("Páginas"), "32");
@@ -404,7 +409,8 @@ test("the form follows the mock: no subtitle, examples inside the fields, the ex
   expect(screen.getByRole("dialog", { name: "Nova tarefa" })).not.toHaveAttribute("aria-describedby");
   expect(dialog().queryByText(/obrigatórios/)).not.toBeInTheDocument();
   expect(dialog().getByLabelText("Título")).toHaveAttribute("placeholder", "Ex.: Ler artigo do Foucault");
-  expect(dialog().getByLabelText("Notas")).toHaveAttribute("placeholder", "O que lembrar sobre esta tarefa");
+  expect(notesEditor()).toHaveAttribute("aria-placeholder", "O que lembrar sobre esta tarefa");
+  expect(notesEditor().querySelector("p")).toHaveAttribute("data-placeholder", "O que lembrar sobre esta tarefa");
   expect(dialog().getByRole("checkbox", { name: "Conhecimento extra" })).toHaveAccessibleDescription("fora da fila principal");
 });
 
@@ -655,4 +661,158 @@ test("closing the form while the core checks the article saves nothing", async (
     expect(calls.some((c) => c.cmd === "update_task" || c.cmd === "create_task")).toBe(false);
     unmount();
   }
+});
+
+async function openNewTask(user: UserEvent) {
+  await user.click(screen.getAllByRole("button", { name: "+ Nova tarefa" })[0]);
+  await user.type(dialog().getByLabelText("Título"), "Com notas");
+  await user.click(group("Urgência").getByRole("radio", { name: "1 · não é urgente" }));
+  await user.click(group("Importância").getByRole("radio", { name: "2" }));
+}
+
+function sentNotes(calls: Call[], cmd: "create_task" | "update_task") {
+  const sent = calls.find((call) => call.cmd === cmd);
+  if (!sent) throw new Error(`${cmd} não foi chamado`);
+  return (sent.args as { draft: { notes: string } }).draft.notes;
+}
+
+const pressed = (name: "Negrito" | "Itálico") => dialog().getByRole("button", { name });
+
+function withArtigo1Notes(notes: string): Snapshot {
+  return { ...monday, queue: monday.queue.map((ranked) => (ranked.task.title === "Artigo 1" ? { ...ranked, task: { ...ranked.task, notes } } : ranked)) };
+}
+
+function pasteInto(element: HTMLElement, data: Record<string, string>) {
+  fireEvent.paste(element, { clipboardData: { types: Object.keys(data), files: [], items: [], getData: (type: string) => data[type] ?? "" } });
+}
+
+test("o editor de notas é uma caixa de texto de várias linhas chamada Notas, com a barra fora do Tab", async () => {
+  const { user } = await openApp();
+  await openNewTask(user);
+  expect(notesEditor()).toHaveAttribute("aria-multiline", "true");
+  expect(notesEditor()).toHaveAttribute("contenteditable", "true");
+  for (const name of ["Negrito", "Itálico"] as const) {
+    expect(pressed(name)).toHaveAttribute("aria-pressed", "false");
+    expect(pressed(name)).toHaveAttribute("type", "button");
+    expect(pressed(name)).toHaveAttribute("tabindex", "-1");
+  }
+  await user.click(notesEditor());
+  expect(notesEditor()).toHaveFocus();
+  await user.tab();
+  expect(article()).toHaveFocus();
+});
+
+test("Ctrl+B e Ctrl+I sem seleção ligam a formatação do que vem depois e o formulário envia os marcadores", async () => {
+  const { user, calls } = await openApp({ create_task: () => monday });
+  await openNewTask(user);
+  await user.click(notesEditor());
+  await user.keyboard("Ler {Control>}b{/Control}");
+  expect(pressed("Negrito")).toHaveAttribute("aria-pressed", "true");
+  await user.keyboard("seções 2 e 3{Control>}b{/Control} antes da reunião; comparar com {Control>}i{/Control}");
+  expect(pressed("Negrito")).toHaveAttribute("aria-pressed", "false");
+  expect(pressed("Itálico")).toHaveAttribute("aria-pressed", "true");
+  await user.keyboard("Vigiar e punir{Control>}i{/Control}.");
+  expect(marked(notesEditor(), "strong")).toEqual(["seções 2 e 3"]);
+  expect(marked(notesEditor(), "em")).toEqual(["Vigiar e punir"]);
+  await user.click(dialog().getByRole("button", { name: "Criar tarefa" }));
+  expect(sentNotes(calls, "create_task")).toBe("Ler **seções 2 e 3** antes da reunião; comparar com *Vigiar e punir*.");
+});
+
+test("os botões Negrito e Itálico formatam a seleção, marcam aria-pressed e deixam o foco no editor", async () => {
+  const { user, calls } = await openApp({ create_task: () => monday });
+  await openNewTask(user);
+  await user.click(notesEditor());
+  await user.keyboard("Foucault{Control>}a{/Control}");
+  await user.click(pressed("Negrito"));
+  expect(notesEditor()).toHaveFocus();
+  expect(pressed("Negrito")).toHaveAttribute("aria-pressed", "true");
+  expect(pressed("Itálico")).toHaveAttribute("aria-pressed", "false");
+  await user.click(pressed("Itálico"));
+  expect(pressed("Itálico")).toHaveAttribute("aria-pressed", "true");
+  expect(notesEditor().querySelector("strong em, em strong")).toHaveTextContent("Foucault");
+  await user.click(dialog().getByRole("button", { name: "Criar tarefa" }));
+  expect(sentNotes(calls, "create_task")).toBe("***Foucault***");
+});
+
+test("Ctrl+B e Ctrl+I sobre a seleção formatam e desformatam todas as linhas selecionadas", async () => {
+  const { user, calls } = await openApp({ create_task: () => monday });
+  await openNewTask(user);
+  await user.click(notesEditor());
+  await user.keyboard("ler Foucault{Enter}hoje{Control>}a{/Control}{Control>}i{/Control}");
+  expect(marked(notesEditor(), "em")).toEqual(["ler Foucault", "hoje"]);
+  expect(pressed("Itálico")).toHaveAttribute("aria-pressed", "true");
+  expect(pressed("Negrito")).toHaveAttribute("aria-pressed", "false");
+  await user.keyboard("{Control>}b{/Control}");
+  expect(marked(notesEditor(), "strong")).toEqual(["ler Foucault", "hoje"]);
+  expect(pressed("Negrito")).toHaveAttribute("aria-pressed", "true");
+  await user.keyboard("{Control>}i{/Control}");
+  expect(notesEditor().querySelector("em")).toBeNull();
+  expect(pressed("Itálico")).toHaveAttribute("aria-pressed", "false");
+  await user.click(dialog().getByRole("button", { name: "Criar tarefa" }));
+  expect(sentNotes(calls, "create_task")).toBe("**ler Foucault**\n**hoje**");
+});
+
+test("asteriscos e barras digitados ficam literais, sem virar formatação", async () => {
+  const { user, calls } = await openApp({ create_task: () => monday });
+  await openNewTask(user);
+  await user.click(notesEditor());
+  await user.keyboard("2 * 3 = **seis** e C:\\pasta");
+  expect(notesEditor().querySelector("strong, em")).toBeNull();
+  await user.click(dialog().getByRole("button", { name: "Criar tarefa" }));
+  expect(sentNotes(calls, "create_task")).toBe("2 \\* 3 = \\*\\*seis\\*\\* e C:\\\\pasta");
+});
+
+test("Enter e Shift+Enter começam uma linha nova e linhas em branco são mantidas", async () => {
+  const { user, calls } = await openApp({ create_task: () => monday });
+  await openNewTask(user);
+  await user.click(notesEditor());
+  await user.keyboard("um{Enter}{Enter}dois{Shift>}{Enter}{/Shift}três");
+  expect(notesEditor().querySelectorAll("p")).toHaveLength(4);
+  expect(notesEditor().querySelector("br:not(.ProseMirror-trailingBreak)")).toBeNull();
+  await user.click(dialog().getByRole("button", { name: "Criar tarefa" }));
+  expect(sentNotes(calls, "create_task")).toBe("um\n\ndois\ntrês");
+});
+
+test("Ctrl+Z desfaz o que foi digitado", async () => {
+  const { user, calls } = await openApp({ create_task: () => monday });
+  await openNewTask(user);
+  await user.click(notesEditor());
+  await user.keyboard("rascunho{Control>}z{/Control}");
+  expect(notesEditor()).toHaveTextContent(/^$/);
+  await user.click(dialog().getByRole("button", { name: "Criar tarefa" }));
+  expect(sentNotes(calls, "create_task")).toBe("");
+});
+
+test("editar uma nota de várias linhas abre cada linha com a formatação e salva o mesmo texto", async () => {
+  const notes = "Primeira **linha**\n\n*Vigiar e punir* com \\* literal\n***as duas***";
+  const { user, calls } = await openApp({ update_task: () => monday }, withArtigo1Notes(notes));
+  await chooseFromTaskMenu(user, "Artigo 1", "Editar");
+  const lines = [...notesEditor().querySelectorAll("p")].map((paragraph) => paragraph.textContent);
+  expect(lines).toEqual(["Primeira linha", "", "Vigiar e punir com * literal", "as duas"]);
+  expect(marked(notesEditor(), "strong")).toEqual(["linha", "as duas"]);
+  expect(marked(notesEditor(), "em")).toEqual(["Vigiar e punir", "as duas"]);
+  await user.click(dialog().getByRole("button", { name: "Salvar" }));
+  expect(sentNotes(calls, "update_task")).toBe(notes);
+});
+
+test("colar HTML guarda só o texto, o negrito e o itálico", async () => {
+  const { user, calls } = await openApp({ create_task: () => monday });
+  await openNewTask(user);
+  await user.click(notesEditor());
+  pasteInto(notesEditor(), {
+    "text/html": '<h1>Capítulo</h1><ul><li>Veja <a href="https://exemplo.org">o link</a> e <b>isto</b></li></ul><p><span style="color:red;font-size:30px">cor</span> <i>obra</i><img src="https://exemplo.org/x.png"></p>',
+    "text/plain": "Capítulo\nVeja o link e isto\ncor obra",
+  });
+  expect(notesEditor().querySelector("h1, ul, li, a, img, span[style]")).toBeNull();
+  await user.click(dialog().getByRole("button", { name: "Criar tarefa" }));
+  expect(sentNotes(calls, "create_task")).toBe("Capítulo\nVeja o link e **isto**\ncor *obra*");
+});
+
+test("colar texto puro mantém linhas em branco e asteriscos literais", async () => {
+  const { user, calls } = await openApp({ create_task: () => monday });
+  await openNewTask(user);
+  await user.click(notesEditor());
+  pasteInto(notesEditor(), { "text/plain": "um\n\ndois *x*" });
+  await user.click(dialog().getByRole("button", { name: "Criar tarefa" }));
+  expect(sentNotes(calls, "create_task")).toBe("um\n\ndois \\*x\\*");
 });

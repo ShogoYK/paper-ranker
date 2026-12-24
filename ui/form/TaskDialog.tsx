@@ -6,9 +6,9 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { commands } from "@/api/commands";
 import { messageOf, useLibrary } from "@/library/LibraryProvider";
+import { NotesEditor } from "@/notes/NotesEditor";
 import { DETAIL_FIELDS, detailsSummary } from "./details";
 import { emptyForm, formFromTask, toDraft, type FormValues } from "./draft";
 import { DURATION_PLACEHOLDER, maskDuration } from "./duration";
@@ -45,12 +45,14 @@ async function checkArticle(text: string): Promise<CheckedArticle> {
   }
 }
 
+const labelIdOf = (fieldId: string) => `${fieldId}-label`;
+
 function Field({ label, mark, hint, children }: { label: string; mark?: "required" | "optional"; hint?: string; children: (id: string) => ReactNode }) {
   const id = useId();
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-baseline gap-1.5">
-        <Label htmlFor={id} className="text-[13px] font-semibold">
+        <Label id={labelIdOf(id)} htmlFor={id} className="text-[13px] font-semibold">
           {label}
         </Label>
         {mark && <FieldMark kind={mark} hint={hint} />}
@@ -162,7 +164,7 @@ export function TaskDialog({ task, onClose }: { task: Task | null; onClose: () =
             )}
           </Field>
           <Field label="Notas" mark="optional">
-            {(id) => <Textarea id={id} placeholder="O que lembrar sobre esta tarefa" value={values.notes} onChange={(e) => set("notes")(e.target.value)} />}
+            {(id) => <NotesEditor id={id} labelledBy={labelIdOf(id)} placeholder="O que lembrar sobre esta tarefa" defaultValue={values.notes} onChange={set("notes")} />}
           </Field>
           <Field label="Artigo" mark="optional" hint="arquivo no computador ou link">
             {(id) => (

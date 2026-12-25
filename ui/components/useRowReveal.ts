@@ -21,7 +21,7 @@ export interface RowReveal<T extends HTMLElement> {
     "data-layout": "overlay" | "touch";
     onPointerEnter(event: ReactPointerEvent): void;
     onPointerLeave(event: ReactPointerEvent): void;
-    onFocus(event: FocusEvent<T>): void;
+    onFocus(): void;
     onBlur(event: FocusEvent<T>): void;
     onPointerDown(event: ReactPointerEvent): void;
     onClick(): void;
@@ -44,15 +44,13 @@ export function useRowReveal<T extends HTMLElement>(): RowReveal<T> {
   const revealed = pointerInside || focusInside || tapped;
 
   useEffect(() => {
-    if (!tapped && !pointerInside) return;
-    const pressAway = (event: PointerEvent) => {
-      if (row.current?.contains(event.target as Node)) return;
-      setTapped(false);
-      setPointerInside(false);
+    if (!tapped) return;
+    const tapAway = (event: PointerEvent) => {
+      if (!row.current?.contains(event.target as Node)) setTapped(false);
     };
-    document.addEventListener("pointerdown", pressAway);
-    return () => document.removeEventListener("pointerdown", pressAway);
-  }, [tapped, pointerInside]);
+    document.addEventListener("pointerdown", tapAway);
+    return () => document.removeEventListener("pointerdown", tapAway);
+  }, [tapped]);
 
   return {
     revealed,
@@ -62,9 +60,7 @@ export function useRowReveal<T extends HTMLElement>(): RowReveal<T> {
       "data-layout": coarse ? "touch" : "overlay",
       onPointerEnter: (event) => event.pointerType !== "touch" && setPointerInside(true),
       onPointerLeave: (event) => event.pointerType !== "touch" && setPointerInside(false),
-      onFocus: (event) => {
-        if (event.currentTarget.contains(event.target)) setFocusInside(true);
-      },
+      onFocus: () => setFocusInside(true),
       onBlur: (event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) setFocusInside(false);
       },

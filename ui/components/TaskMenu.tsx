@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { Ellipsis } from "lucide-react";
 import type { RankedTask } from "@/api/types";
 import { Button } from "@/components/ui/button";
@@ -10,6 +11,7 @@ export function TaskMenu({ ranked, size = "sm" }: { ranked: RankedTask; size?: "
   const dialogs = useDialogs();
   const { id, title } = ranked.task;
   const label = `Mais ações para “${title}”`;
+  const dismissedByPointer = useRef(false);
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -17,7 +19,14 @@ export function TaskMenu({ ranked, size = "sm" }: { ranked: RankedTask; size?: "
           <Ellipsis aria-hidden />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
+      <DropdownMenuContent
+        align="end"
+        onPointerDownOutside={() => (dismissedByPointer.current = true)}
+        onCloseAutoFocus={(event) => {
+          if (dismissedByPointer.current) event.preventDefault();
+          dismissedByPointer.current = false;
+        }}
+      >
         <DropdownMenuItem onSelect={() => dialogs.edit(id)}>Editar</DropdownMenuItem>
         <DropdownMenuItem onSelect={() => dialogs.confirmDelete(id)}>Excluir</DropdownMenuItem>
       </DropdownMenuContent>

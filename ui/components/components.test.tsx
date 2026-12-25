@@ -154,6 +154,29 @@ test("the mouse over a row reveals its buttons, and leaving hides them", async (
   expect(row("Assunto Y")).toHaveAttribute("data-revealed", "false");
 });
 
+test("closing the ⋯ menu with a click outside hides the row again", async () => {
+  const { user } = await renderBoard(monday);
+  const assuntoY = row("Assunto Y");
+  await user.hover(assuntoY);
+  await user.click(screen.getByRole("button", { name: "Mais ações para “Assunto Y”" }));
+  expect(await screen.findByRole("menu")).toBeInTheDocument();
+  fireEvent.pointerDown(document.body);
+  await vi.waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
+  await act(() => new Promise((settled) => setTimeout(settled, 50)));
+  expect(assuntoY).toHaveAttribute("data-revealed", "false");
+});
+
+test("closing the ⋯ menu with Esc keeps the keyboard focus on it", async () => {
+  const { user } = await renderBoard(monday);
+  const more = screen.getByRole("button", { name: "Mais ações para “Assunto Y”" });
+  act(() => more.focus());
+  await user.keyboard("{Enter}");
+  expect(await screen.findByRole("menu")).toBeInTheDocument();
+  await user.keyboard("{Escape}");
+  await vi.waitFor(() => expect(more).toHaveFocus());
+  expect(more.closest("[data-task]")).toHaveAttribute("data-revealed", "true");
+});
+
 test("the keyboard reaches the hidden buttons, and focus reveals them", async () => {
   const { user, calls } = await renderBoard(monday, { complete_task: () => monday });
   const button = screen.getByRole("button", { name: "Concluir “Assunto Y”" });

@@ -1,5 +1,5 @@
 import { useId, useRef, useState, type ReactNode } from "react";
-import { DIFFICULTY_LEVELS, IMPORTANCE_LEVELS, URGENCY_LEVELS, type DifficultyLevel, type Task, type UrgencyLevel } from "@/api/types";
+import { DIFFICULTY_LEVELS, DIFFICULTY_MEANINGS, IMPORTANCE_LEVELS, URGENCY_LEVELS, URGENCY_MEANINGS, type Task } from "@/api/types";
 import { openTasks, prerequisiteLabelOf } from "@/api/snapshot";
 import { Notice } from "@/components/Notice";
 import { Button } from "@/components/ui/button";
@@ -18,9 +18,6 @@ import { MoreDetails } from "./MoreDetails";
 import { PrerequisitePicker } from "./PrerequisitePicker";
 import { SegmentedChoice, type SegmentChoice } from "./SegmentedChoice";
 import { TagPicker } from "./TagPicker";
-
-const URGENCY_MEANINGS: Record<UrgencyLevel, string> = { 1: "não é urgente", 3: "preciso para a próxima etapa", 5: "urgente imediato" };
-const DIFFICULTY_MEANINGS: Record<DifficultyLevel, string> = { 1: "simples ou conhecido", 2: "normal", 3: "denso ou novo" };
 
 const URGENCY_CHOICES: SegmentChoice[] = URGENCY_LEVELS.map((level) => ({ value: String(level), label: String(level), meaning: URGENCY_MEANINGS[level] }));
 const IMPORTANCE_CHOICES: SegmentChoice[] = IMPORTANCE_LEVELS.map((level) => ({ value: String(level), label: String(level) }));

@@ -10,6 +10,9 @@ export type UrgencyLevel = (typeof URGENCY_LEVELS)[number];
 export type ImportanceLevel = (typeof IMPORTANCE_LEVELS)[number];
 export type DifficultyLevel = (typeof DIFFICULTY_LEVELS)[number];
 
+export const URGENCY_MEANINGS: Record<UrgencyLevel, string> = { 1: "não é urgente", 3: "preciso para a próxima etapa", 5: "urgente imediato" };
+export const DIFFICULTY_MEANINGS: Record<DifficultyLevel, string> = { 1: "simples ou conhecido", 2: "normal", 3: "denso ou novo" };
+
 export interface Task {
   id: TaskId;
   title: string;

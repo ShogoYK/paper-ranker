@@ -165,3 +165,15 @@ body { margin: 0; padding: 24px; background: #1f1e1c; color: #e8e4dc; font-famil
 .tbl td.dim { max-width:130px; overflow:hidden; text-overflow:ellipsis; }
 .tbl th,.tbl td{padding-left:10px;padding-right:10px}
 .btn.trash { width:32px; height:32px; padding:0; justify-content:center; }
+
+/* tarefa, ver e editar (2026-12-25) */
+
+.states.two { grid-template-columns:repeat(2,1fr); }
+.vhead { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+.vhead .btn { flex-shrink:0; margin-top:2px; }
+.val { min-height:36px; border:1px solid transparent; padding:7px 10px; display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+.vmean { color:var(--ink-faded); font-size:12.5px; }
+.none { color:var(--ink-faded); }
+.chip.ro { padding:1px 8px; }
+.alink { color:var(--lavender-text); text-decoration:underline; text-underline-offset:2px; flex:1; }
+.vfoot { justify-content:space-between; align-items:center; }

@@ -10,13 +10,13 @@ import type { ColumnId } from "./viewState";
 interface ColumnContext {
   titleOf: (id: TaskId) => string;
   prerequisiteLabel: (id: TaskId) => string;
-  onEdit: (id: TaskId) => void;
+  onView: (id: TaskId) => void;
   tagsOf: (task: Task) => Tag[];
 }
 
 type Column = ColumnDef<RankedTask, unknown> & { id: ColumnId | "tags" | "prerequisites" | "actions"; header: string };
 
-export function taskColumns({ titleOf, prerequisiteLabel, onEdit, tagsOf }: ColumnContext): Column[] {
+export function taskColumns({ titleOf, prerequisiteLabel, onView, tagsOf }: ColumnContext): Column[] {
   return [
     {
       id: "title",
@@ -28,7 +28,7 @@ export function taskColumns({ titleOf, prerequisiteLabel, onEdit, tagsOf }: Colu
           <button
             title={row.original.task.title}
             className="block min-w-0 truncate text-left font-medium hover:underline"
-            onClick={() => onEdit(row.original.task.id)}
+            onClick={() => onView(row.original.task.id)}
           >
             {row.original.task.title}
           </button>

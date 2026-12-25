@@ -61,3 +61,19 @@ export function OpenArticleButton({ ranked, size }: { ranked: RankedTask; size: 
     </Button>
   );
 }
+
+export function ArticleAddressButton({ ranked }: { ranked: RankedTask }) {
+  const { article, open } = useOpenArticle(ranked);
+  if (article === null) return null;
+  return (
+    <button
+      type="button"
+      title={article}
+      onClick={open}
+      className="inline-flex min-w-0 items-center gap-1.5 rounded-sm text-left text-[13px] text-brand outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring"
+    >
+      <ArticleGlyph />
+      <span className="min-w-0 truncate underline underline-offset-2">{article}</span>
+    </button>
+  );
+}

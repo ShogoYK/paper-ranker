@@ -36,7 +36,7 @@ export function TasksView() {
     [snapshot, view.filters, search],
   );
   const columns = useMemo(
-    () => taskColumns({ titleOf: titleOf(snapshot), prerequisiteLabel: prerequisiteLabelOf(snapshot), onEdit: dialogs.edit, tagsOf: (task) => tagsOfTask(snapshot, task) }),
+    () => taskColumns({ titleOf: titleOf(snapshot), prerequisiteLabel: prerequisiteLabelOf(snapshot), onView: dialogs.view, tagsOf: (task) => tagsOfTask(snapshot, task) }),
     [snapshot, dialogs],
   );
 
@@ -101,7 +101,7 @@ export function TasksView() {
           </thead>
           <tbody>
             {table.getRowModel().rows.map((row) => (
-              <TaskTableRow key={row.id} row={row} onEdit={dialogs.edit} />
+              <TaskTableRow key={row.id} row={row} onView={dialogs.view} />
             ))}
           </tbody>
         </table>
@@ -113,12 +113,12 @@ export function TasksView() {
 
 const CELL = "h-11 border-t border-muted px-2 whitespace-nowrap group-first:border-t-0 group-data-[revealed=true]:bg-muted group-data-[revealed=true]:first:rounded-l-lg group-data-[revealed=true]:last:rounded-r-lg";
 
-function TaskTableRow({ row, onEdit }: { row: Row<RankedTask>; onEdit: (id: TaskId) => void }) {
+function TaskTableRow({ row, onView }: { row: Row<RankedTask>; onView: (id: TaskId) => void }) {
   const { rowProps, actionsProps, onMenuOpenChange } = useRowReveal<HTMLTableRowElement>();
   const id = row.original.task.id;
-  const editUnlessInteractive = (event: MouseEvent<HTMLTableRowElement>) => {
+  const viewUnlessInteractive = (event: MouseEvent<HTMLTableRowElement>) => {
     const target = event.target as Element;
-    if (event.currentTarget.contains(target) && !target.closest("button")) onEdit(id);
+    if (event.currentTarget.contains(target) && !target.closest("button")) onView(id);
   };
   return (
     <tr
@@ -126,7 +126,7 @@ function TaskTableRow({ row, onEdit }: { row: Row<RankedTask>; onEdit: (id: Task
       className="group cursor-pointer"
       onClick={(event) => {
         rowProps.onClick();
-        editUnlessInteractive(event);
+        viewUnlessInteractive(event);
       }}
     >
       {row.getVisibleCells().map((cell) => {

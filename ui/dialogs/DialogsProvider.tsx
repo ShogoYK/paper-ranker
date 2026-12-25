@@ -3,18 +3,21 @@ import type { TaskId } from "@/api/types";
 import { allTasks, dependentsOf } from "@/api/snapshot";
 import { ConfirmDelete } from "@/components/ConfirmDelete";
 import { TaskDialog } from "@/form/TaskDialog";
+import { TaskWindow } from "@/form/TaskWindow";
 import { TagsDialog } from "@/tags/TagsDialog";
 import { useLibrary } from "@/library/LibraryProvider";
 
 type OpenDialog =
   | { kind: "none" }
   | { kind: "create" }
+  | { kind: "view"; id: TaskId }
   | { kind: "edit"; id: TaskId }
   | { kind: "delete"; id: TaskId }
   | { kind: "tags" };
 
 export interface Dialogs {
   create(): void;
+  view(id: TaskId): void;
   edit(id: TaskId): void;
   confirmDelete(id: TaskId): void;
   openTags(): void;
@@ -26,10 +29,11 @@ export function DialogsProvider({ children }: { children: ReactNode }) {
   const library = useLibrary();
   const [open, setOpen] = useState<OpenDialog>({ kind: "none" });
   const close = () => setOpen({ kind: "none" });
-  const target = open.kind === "edit" || open.kind === "delete" ? allTasks(library.snapshot).find((r) => r.task.id === open.id) : undefined;
+  const target = open.kind === "view" || open.kind === "edit" || open.kind === "delete" ? allTasks(library.snapshot).find((r) => r.task.id === open.id) : undefined;
   const dialogs = useMemo<Dialogs>(
     () => ({
       create: () => setOpen({ kind: "create" }),
+      view: (id) => setOpen({ kind: "view", id }),
       edit: (id) => setOpen({ kind: "edit", id }),
       confirmDelete: (id) => setOpen({ kind: "delete", id }),
       openTags: () => setOpen({ kind: "tags" }),
@@ -41,6 +45,7 @@ export function DialogsProvider({ children }: { children: ReactNode }) {
       {children}
       {open.kind === "create" && <TaskDialog task={null} onClose={close} />}
       {open.kind === "tags" && <TagsDialog onClose={close} />}
+      {open.kind === "view" && target && <TaskWindow key={target.task.id} ranked={target} onClose={close} />}
       {open.kind === "edit" && target && <TaskDialog key={target.task.id} task={target.task} onClose={close} />}
       {open.kind === "delete" && target && (
         <ConfirmDelete

@@ -222,11 +222,12 @@ test("cancel closes without saving anything", async () => {
   expect(calls.map((c) => c.cmd)).toEqual(["get_snapshot"]);
 });
 
-test("clicking a title in the table opens its editor", async () => {
+test("clicking a title in the table opens the task in view mode", async () => {
   const { user } = renderApp({ snapshot: monday });
   await user.click(await screen.findByRole("tab", { name: "Tarefas" }));
   await user.click(within(screen.getByRole("table")).getByRole("button", { name: "Artigo 1" }));
-  expect(await screen.findByRole("dialog", { name: "Editar tarefa" })).toBeInTheDocument();
+  expect(await screen.findByRole("dialog", { name: "Artigo 1" })).toBeInTheDocument();
+  expect(screen.queryByRole("dialog", { name: "Editar tarefa" })).not.toBeInTheDocument();
 });
 
 test("a half-typed deadline keeps the dialog open instead of erasing the deadline", async () => {
@@ -245,7 +246,7 @@ test("a done prerequisite is marked in the editor", async () => {
   expect(dialog().getByText("Artigo paralelo 1 (concluída)")).toBeInTheDocument();
 });
 
-test("clicking anywhere on a table row opens its editor, but its buttons do their own action", async () => {
+test("clicking anywhere on a table row opens the task, but its buttons do their own action", async () => {
   const { user, calls } = renderApp({ snapshot: monday, handlers: { complete_task: () => monday } });
   await user.click(await screen.findByRole("tab", { name: "Tarefas" }));
   const row = within(screen.getByRole("table")).getByRole("rowheader", { name: "Assunto Y" }).closest("tr") as HTMLElement;
@@ -253,8 +254,7 @@ test("clicking anywhere on a table row opens its editor, but its buttons do thei
   expect(calls.map((c) => c.cmd)).toContain("complete_task");
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   await user.click(within(row).getByText("~1h"));
-  expect(await screen.findByRole("dialog", { name: "Editar tarefa" })).toBeInTheDocument();
-  expect(dialog().getByLabelText("Título")).toHaveValue("Assunto Y");
+  expect(await screen.findByRole("dialog", { name: "Assunto Y" })).toBeInTheDocument();
 });
 
 test("o formulário fecha por Cancelar ou Esc, sem ✕ no canto, como no mock", async () => {

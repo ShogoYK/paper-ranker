@@ -252,6 +252,18 @@ test("a touch on the hidden buttons of a row only reveals them", async () => {
   await vi.waitFor(() => expect(calls).toContainEqual({ cmd: "complete_task", args: { id: idOf(monday, "Assunto Y") } }));
 });
 
+test("a first touch on a table row only reveals its buttons, and the next one opens the task", async () => {
+  await openTasks();
+  const pages = cell("Artigo 1", "Pág");
+  fireEvent.pointerDown(pages, { pointerType: "touch" });
+  fireEvent.click(pages);
+  expect(rowOf("Artigo 1")).toHaveAttribute("data-revealed", "true");
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  fireEvent.pointerDown(pages, { pointerType: "touch" });
+  fireEvent.click(pages);
+  expect(await screen.findByRole("dialog", { name: "Artigo 1" })).toBeInTheDocument();
+});
+
 test("the mouse over a row reveals its buttons", async () => {
   const { user } = await openTasks();
   expect(rowOf("Assunto Y")).toHaveAttribute("data-revealed", "false");

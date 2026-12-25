@@ -1,4 +1,4 @@
-import { countTasks, formatDateTime, formatDeadline, formatMinutes, normalizeForSearch } from "./format";
+import { countTasks, formatDateTime, formatDeadline, formatFullDeadline, formatMinutes, normalizeForSearch } from "./format";
 
 test("minutes read as a rough duration", () => {
   expect(formatMinutes(40)).toBe("~40min");
@@ -30,4 +30,10 @@ test("countTasks agrees in number", () => {
   expect(countTasks(0)).toBe("nenhuma tarefa");
   expect(countTasks(1)).toBe("1 tarefa");
   expect(countTasks(8)).toBe("8 tarefas");
+});
+
+test("formatFullDeadline writes the weekday in full, capitalized, with the whole date", () => {
+  expect(formatFullDeadline("2026-12-25")).toBe("Sexta 25/12/2026");
+  expect(formatFullDeadline("2027-01-03")).toBe("Domingo 03/01/2027");
+  expect(formatFullDeadline("2026-12-21")).toBe("Segunda 21/12/2026");
 });

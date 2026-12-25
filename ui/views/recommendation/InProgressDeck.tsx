@@ -1,6 +1,8 @@
 import { useId, useRef } from "react";
 import type { RankedTask, TaskId } from "@/api/types";
+import { opensTask } from "@/components/opensTask";
 import { TaskActions } from "@/components/TaskActions";
+import { useDialogs } from "@/dialogs/DialogsProvider";
 import type { NonEmpty } from "@/lib/utils";
 import { SectionLabel } from "./SectionLabel";
 import { TaskSummary } from "./TaskSummary";
@@ -11,6 +13,7 @@ export function InProgressDeck({ tasks, onBringToFront }: { tasks: NonEmpty<Rank
   const [front, ...behind] = tasks;
   const edges = behind.slice(0, MAX_EDGES).reverse();
   const headingId = useId();
+  const dialogs = useDialogs();
   const broughtForward = useRef<TaskId | null>(null);
   const focusIfBroughtForward = (card: HTMLElement | null) => {
     if (card === null || broughtForward.current !== front.task.id) return;
@@ -46,7 +49,10 @@ export function InProgressDeck({ tasks, onBringToFront }: { tasks: NonEmpty<Rank
         tabIndex={-1}
         aria-label={front.task.title}
         data-task
-        className="deck-motion flex flex-col gap-2.5 rounded-lg border bg-card px-3 py-2.5"
+        onClick={(event) => {
+          if (opensTask(event)) dialogs.view(front.task.id);
+        }}
+        className="deck-motion flex cursor-pointer flex-col gap-2.5 rounded-lg border bg-card px-3 py-2.5"
       >
         <TaskSummary ranked={front} size="card" />
         <TaskActions ranked={front} />

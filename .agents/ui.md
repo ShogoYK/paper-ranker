@@ -14,12 +14,12 @@ A UI só exibe o `Snapshot` que os comandos devolvem. Fila, posição (`queuePos
 | `library/` | `LibraryProvider` e `useLibrary`: o retrato atual, carregamento, erro e ações. Uma ação por vez; as outras são ignoradas enquanto `busy`, e `save` devolve `done`, `ignored` ou `failed`, para o formulário só fechar quando gravou. Os comandos de tag (`createTag`, `updateTag`, `deleteTag`) não são ignorados: esperam o comando em curso (`afterRunning`), porque sair de um campo e clicar em outro botão dispara dois seguidos. `createTag` devolve o retrato novo, para o formulário achar a tag criada |
 | `backup/` | Menu Mais opções (ícone de engrenagem, `Settings`) com Tags, Exportar dados e Importar dados (ícones `Tag`, `Upload` e `Download`), e a confirmação de importação |
 | `tags/` | Janela Tags (`TagsDialog`), uma linha por tag (`TagRow`) e a confirmação de excluir tag |
-| `dialogs/` | `DialogsProvider` e `useDialogs`: qual diálogo está aberto (criar, editar, confirmar exclusão, Tags). Excluir só pelo menu ⋯ da tarefa; o editor não tem Excluir, como no mock |
+| `dialogs/` | `DialogsProvider` e `useDialogs`: qual diálogo está aberto (criar, ver a tarefa, editar, confirmar exclusão, Tags). `view` abre a janela da tarefa; `edit` (menu ⋯) abre direto o formulário. Excluir só pelo menu ⋯ da tarefa; o editor não tem Excluir, como no mock |
 | `components/` | Etiquetas, pílulas de tag (`TagBadges`: `TagBadge` e `TagBadges` com `limit` e "+N"), linha de atributos e "depois de …" (`taskMeta.ts`), revelar os botões de uma linha (`useRowReveal.ts`), abrir o artigo (`ArticleLink.tsx`), ações de status, menu ⋯ da tarefa (Editar, Excluir), confirmação de exclusão e `Notice` (o aviso de erro único: faixa do app, recusa do formulário, dados danificados), comuns às duas visões; `ui/` são os componentes shadcn |
 | `views/` | Visão Recomendação (`recommendation/`: bloco Próxima tarefa, baralho de tarefas em andamento, painéis e linhas) e visão Tarefas (`tasks/`: colunas, filtros, estado salvo) |
 | `theme/` | Tema claro e escuro (`theme.ts`), botão de tema e cálculo de contraste |
 | `notes/` | Formato, exibição e editor das notas (ver "Notas") |
-| `form/` | Formulário (`TaskDialog`), botões segmentados (`SegmentedChoice`), marca de obrigatório e "opcional" (`FieldMark`), seção "Mais detalhes" (`MoreDetails`) e seu resumo (`details.ts`), conversão do rascunho (`draft.ts`), a máscara e a conversão `hh:mm` ⇄ minutos do Tempo estimado (`duration.ts`) e o combobox de etiquetas (`ChipCombobox`), usado pela busca de pré-requisitos (`PrerequisitePicker`, que só oferece tarefas ativas: `openTasks`) e pelo campo Tags (`TagPicker`, com a cor da tag nova em `tagColors.ts`) |
+| `form/` | Janela da tarefa (`TaskWindow`, modo ver em `TaskView`, rodapé e herança em `taskFacts.ts`; ver "Janela da tarefa"), moldura comum das janelas de tarefa (`TaskDialogFrame`), formulário (`TaskForm`, e `TaskDialog` para criar e para o Editar do menu ⋯), botões segmentados (`SegmentedChoice`), marca de obrigatório e "opcional" (`FieldMark`), seção "Mais detalhes" (`MoreDetails`) e seu resumo (`details.ts`), conversão do rascunho (`draft.ts`), a máscara e a conversão `hh:mm` ⇄ minutos do Tempo estimado (`duration.ts`) e o combobox de etiquetas (`ChipCombobox`), usado pela busca de pré-requisitos (`PrerequisitePicker`, que só oferece tarefas ativas: `openTasks`) e pelo campo Tags (`TagPicker`, com a cor da tag nova em `tagColors.ts`) |
 | `fixtures/` | Retratos gerados pelo core (ver abaixo); nunca editados à mão |
 | `test/` | Helpers de teste: fixtures tipadas, `mockCommands`, `renderApp` |
 
@@ -87,7 +87,7 @@ A visão Tarefas guarda a ordenação e os filtros em `localStorage`, na chave `
 `components/ArticleLink.tsx` tem os dois botões, que dividem `useOpenArticle`: `OpenArticleButton` ("Abrir artigo", no bloco "Próxima tarefa") e `ArticleIconButton` (cartão em andamento, linhas de Depois, Conhecimento extra e Concluídas, e a coluna do título em Tarefas).
 
 - Só aparecem com `article` não nulo, e a UI nunca interpreta o texto. Nome acessível "Abrir artigo de <título>"; a dica (`title`) é o endereço.
-- O clique não chega à linha (`stopPropagation`), então não abre o editor. O ícone fica fora de `data-row-actions`: está sempre visível e age no primeiro toque.
+- O clique não chega à linha (`stopPropagation`), então não abre a janela da tarefa. Na janela, o endereço é um link (`ArticleAddressButton`) com o mesmo `useOpenArticle`. O ícone fica fora de `data-row-actions`: está sempre visível e age no primeiro toque.
 - `openArticle` não passa pela trava de ação do `useLibrary`. O erro vai para o aviso do app (`Notice`), e uma abertura que dá certo limpa o aviso.
 
 ## Tarefas
@@ -96,7 +96,18 @@ A visão Tarefas guarda a ordenação e os filtros em `localStorage`, na chave `
 - Os botões de cada linha ficam numa coluna reservada no fim (`w-[230px]`, cabeçalho "Ações" só para leitores de tela), com `ROW_ACTIONS_HIDDEN_UNTIL_REVEALED` (as mesmas classes das linhas da Recomendação): `opacity-0` até a linha ter `data-revealed="true"` (o mesmo `useRowReveal` das linhas da Recomendação, com a mesma regra para o toque). Por serem uma coluna própria, não cobrem nenhum dado.
 - Os filtros são pílulas (`FilterBar`): Urgência, Importância, Extras e Tag. Ativas, ganham contorno na cor do texto; Urgência, Importância e Tag mostram um contador, e Extras mostra a escolha no lugar do nome, como em `tags.html`. O nome acessível diz quantos estão marcados ("Urgência, 2 marcados", "Tag, 2 marcadas") ou a escolha ("Extras, Sem extras"). A Tag lista só as tags do usuário, com o segmentado "Qualquer uma (OU)" / "Todas (E)" (o `SegmentedChoice` do formulário, com `hideLegend`) e "Limpar". Os títulos dos popovers ficam só para leitores de tela, e as marcas usam a cor da tinta, como no mock. O formato salvo está em "Estado salvo".
 - A linha revelada usa fundo opaco (`bg-muted`, nunca `bg-muted/40`), porque o teste de contraste mede pares de cores opacas. Os hovers translúcidos dos botões principal e destrutivo (`button.tsx`) são medidos pela mistura em `contrast.test.ts`; a variante `secondary` não é usada fora de `components/ui/`. O fundo escurecido dos diálogos é o token `scrim`.
-- A linha abre o editor só com clique dentro do próprio DOM da linha: um clique no menu ⋯, que está num portal, borbulha pela árvore do React até a linha.
+- A linha abre a janela da tarefa só com clique dentro do próprio DOM da linha e fora de botões e links (`opensTask`, em `components/`): um clique no menu ⋯, que está num portal, borbulha pela árvore do React até a linha.
+
+## Janela da tarefa
+
+Regras: `docs/superpowers/specs/2026-12-25-visualizador-da-tarefa-design.md`; aparência: `docs/superpowers/mocks/tarefa.html`.
+
+- Abre por `dialogs.view(id)`: clique numa linha da Recomendação ou da tabela, no bloco "Próxima tarefa" ou no cartão da frente do baralho, sempre filtrado por `opensTask` (fora de portais, botões e links, e nunca ao terminar uma seleção de texto, para dar para copiar um DOI das notas), e pelo título, que é um botão (`TaskTitleButton`) para o teclado. As bordas do baralho continuam só trazendo a carta para a frente. Nas linhas com botões escondidos (layout `overlay`), o primeiro toque só mostra os botões e o segundo abre a janela (`spendTapOnReveal` do `useRowReveal`); num tablet (`touch`), o primeiro toque já abre.
+- `TaskWindow` monta uma só `TaskDialogFrame` e troca o conteúdo entre `TaskView` e `TaskForm`: o diálogo do Radix não é desmontado, então não há animação de entrada nem salto de foco ao editar. A troca de altura é instantânea.
+- No modo editar, "Mais detalhes" abre de saída (`detailsInitiallyOpen`), e Esc, clique fora, Cancelar e Salvar voltam ao modo ver, com o foco no botão Editar. No modo ver, Esc e clique fora fecham. Com a lista de tags ou de pré-requisitos aberta, Esc fecha só a lista.
+- Cada valor do modo ver fica num `<dl>` próprio (`<dt>` + `<dd aria-labelledby>`), com a caixa de um `Input` sem borda nem fundo, para o texto não sair do lugar na troca. Nos testes, `getByRole("definition", { name: "Prazo" })`.
+- O prazo por extenso (`formatFullDeadline`, "Sexta 25/12/2026") só aparece aqui; linhas e tabela usam `formatDeadline`.
+- O `TaskForm` ignora o fim da checagem do artigo se foi cancelado ou desmontado; desmontar acontece ao voltar ao modo ver.
 
 ## Janela Tags
 

@@ -1,5 +1,6 @@
 import { screen, within } from "@testing-library/react";
 import { renderApp } from "@/test/renderApp";
+import { chooseFromTaskMenu } from "@/test/menu";
 import { idOf, monday, mondayNextDone, mondayRelatorioStarted, mondayThreeStarted, mondayTwoStarted } from "@/test/fixtures";
 import { EMPTY_SNAPSHOT } from "@/api/types";
 
@@ -12,7 +13,8 @@ test("the next task opens the block with its inheritance and the queue follows",
   await screen.findByRole("region", { name: "Próxima tarefa" });
   expect(next().getByRole("heading", { name: "Artigo paralelo 1" })).toBeInTheDocument();
   expect(next().getByText(/herdado de Artigo 1$/).closest("[data-meta]")).toHaveTextContent(/^8 pág\. · \* herdado de Artigo 1$/);
-  expect(next().getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual([
+  expect(next().getAllByRole("button").map((button) => button.getAttribute("aria-label") ?? button.textContent)).toEqual([
+    "Artigo paralelo 1",
     "Concluir “Artigo paralelo 1”",
     "Começar “Artigo paralelo 1”",
     "Abrir artigo de Artigo paralelo 1",
@@ -58,7 +60,8 @@ test("the front in-progress card keeps the core order of its actions and a one-l
   const front = within(inProgress.getByRole("article"));
   const title = mondayTwoStarted.inProgress[0].task.title;
   expect(front.getByRole("heading", { level: 3, name: title })).toBeInTheDocument();
-  expect(front.getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual([
+  expect(front.getAllByRole("button").map((button) => button.getAttribute("aria-label") ?? button.textContent)).toEqual([
+    title,
     `Abrir artigo de ${title}`,
     `Pausar “${title}”`,
     `Concluir “${title}”`,
@@ -92,7 +95,7 @@ test("each row is one line: title, the grey note, then badges and attributes on 
   await screen.findByRole("region", { name: "Próxima tarefa" });
   const row = queueItems()[0].querySelector("[data-task]") as HTMLElement;
   const artigo = within(row);
-  expect(artigo.getByRole("heading", { level: 3, name: "Artigo 1" })).toHaveClass("truncate");
+  expect(artigo.getByRole("button", { name: "Artigo 1" })).toHaveClass("truncate");
   const note = row.querySelector("[data-row-note]") as HTMLElement;
   expect(note).toHaveTextContent(/^depois de Artigo paralelo 1 · Ler com o caderno ao lado$/);
   expect(note).toHaveAttribute("title", "depois de Artigo paralelo 1 · Ler com o caderno ao lado");
@@ -367,4 +370,69 @@ test("the extras panel keeps the user tags but drops the extra tag itself", asyn
   const extras = within(await screen.findByRole("region", { name: "Conhecimento extra" }));
   expect(extras.queryByRole("img", { name: "Tag Conhecimento extra" })).not.toBeInTheDocument();
   expect(extras.getByRole("img", { name: "Tag Teoria" })).toBeInTheDocument();
+});
+
+const rowOf = (title: string) => screen.getByRole("heading", { name: title }).closest("[data-task]") as HTMLElement;
+
+test("clicking a Depois row opens the task in view mode", async () => {
+  const { user } = renderApp({ snapshot: monday });
+  await screen.findByRole("region", { name: "Próxima tarefa" });
+  await user.click(rowOf("Artigo 1").querySelector("[data-row-note]") as HTMLElement);
+  expect(await screen.findByRole("dialog", { name: "Artigo 1" })).toBeInTheDocument();
+});
+
+test("clicking the Próxima tarefa block opens its task", async () => {
+  const { user } = renderApp({ snapshot: monday });
+  await screen.findByRole("region", { name: "Próxima tarefa" });
+  await user.click(next().getByText(/herdado de Artigo 1$/));
+  expect(await screen.findByRole("dialog", { name: "Artigo paralelo 1" })).toBeInTheDocument();
+});
+
+test("clicking the front card of the deck opens it, while an edge only brings its task forward", async () => {
+  const { user } = renderApp({ snapshot: mondayTwoStarted });
+  const deck = within(await screen.findByRole("region", { name: "Em andamento" }));
+  const front = deck.getByRole("article");
+  const frontTitle = front.getAttribute("aria-label") as string;
+  const [edge] = deck.getAllByRole("button", { name: /^Trazer/ });
+  await user.click(edge);
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  const newFront = deck.getByRole("article");
+  expect(newFront.getAttribute("aria-label")).not.toBe(frontTitle);
+  await user.click(within(newFront).getAllByRole("img")[0]);
+  expect(await screen.findByRole("dialog", { name: newFront.getAttribute("aria-label") as string })).toBeInTheDocument();
+});
+
+test("a done task opens from Concluídas with when it was done", async () => {
+  const { user } = renderApp({ snapshot: monday });
+  await user.click(await screen.findByRole("button", { name: "Concluídas (1)" }));
+  await user.click(within(screen.getByRole("region", { name: "Concluídas" })).getByRole("button", { name: "Fichamento antigo" }));
+  const shown = await screen.findByRole("dialog", { name: "Fichamento antigo" });
+  expect(within(shown).getByText(/^Concluída em 21\/12\/2026 05:50/)).toBeInTheDocument();
+});
+
+test("the title of a row is a button that opens the task, by click or by keyboard", async () => {
+  const { user } = renderApp({ snapshot: monday });
+  await screen.findByRole("region", { name: "Próxima tarefa" });
+  const title = within(rowOf("Artigo 1")).getByRole("button", { name: "Artigo 1" });
+  await user.click(title);
+  expect(await screen.findByRole("dialog", { name: "Artigo 1" })).toBeInTheDocument();
+  await user.keyboard("{Escape}");
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  title.focus();
+  await user.keyboard("{Enter}");
+  expect(await screen.findByRole("dialog", { name: "Artigo 1" })).toBeInTheDocument();
+});
+
+test("the row's buttons, its ⋯ menu and its article icon do not open the window", async () => {
+  const { user, calls } = renderApp({ snapshot: monday, handlers: { complete_task: () => monday, open_article: () => null } });
+  await screen.findByRole("region", { name: "Próxima tarefa" });
+  await user.click(within(rowOf("Assunto Y")).getByRole("button", { name: "Concluir “Assunto Y”" }));
+  expect(calls.map((call) => call.cmd)).toContain("complete_task");
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  await user.click(within(rowOf("Artigo 1")).getByRole("button", { name: "Abrir artigo de Artigo 1" }));
+  expect(calls.map((call) => call.cmd)).toContain("open_article");
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  await chooseFromTaskMenu(user, "Artigo 1", "Excluir");
+  expect(await screen.findByRole("alertdialog", { name: "Excluir “Artigo 1”?" })).toBeInTheDocument();
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });

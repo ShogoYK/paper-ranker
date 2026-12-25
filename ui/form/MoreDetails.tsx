@@ -1,5 +1,7 @@
 import { useId, type ReactNode } from "react";
 
+export const DETAILS_BOX = "mt-2.5 flex flex-col gap-3.5 rounded-[10px] border border-muted bg-background px-3.5 pt-3 pb-3.5";
+
 interface MoreDetailsProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -33,7 +35,7 @@ export function MoreDetails({ open, onOpenChange, summary, children }: MoreDetai
         role="region"
         aria-labelledby={buttonId}
         hidden={!open}
-        className={open ? "details-motion mt-2.5 flex flex-col gap-3.5 rounded-[10px] border border-muted bg-background px-3.5 pt-3 pb-3.5" : undefined}
+        className={open ? `details-motion ${DETAILS_BOX}` : undefined}
       >
         {children}
       </div>

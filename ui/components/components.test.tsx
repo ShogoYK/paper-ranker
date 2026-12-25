@@ -73,8 +73,8 @@ test("actions follow the task status", async () => {
   expect(relatorio.getByRole("button", { name: "Pausar “Relatório mensal”" })).toBeInTheDocument();
   expect(relatorio.queryByRole("button", { name: /^Começar/ })).not.toBeInTheDocument();
   expect(card("Assunto X").getByRole("button", { name: "Começar “Assunto X”" })).toBeInTheDocument();
-  const names = card("Fichamento antigo").getAllByRole("button").map((b) => b.getAttribute("aria-label"));
-  expect(names).toEqual(["Reabrir “Fichamento antigo”", "Mais ações para “Fichamento antigo”"]);
+  const names = card("Fichamento antigo").getAllByRole("button").map((b) => b.getAttribute("aria-label") ?? b.textContent);
+  expect(names).toEqual(["Fichamento antigo", "Reabrir “Fichamento antigo”", "Mais ações para “Fichamento antigo”"]);
 });
 
 test("Editar e Excluir ficam no menu ⋯ da tarefa", async () => {
@@ -209,12 +209,38 @@ test("a touch on a hidden ⋯ does not open the menu", async () => {
   expect(row("Assunto Y")).toHaveAttribute("data-revealed", "true");
 });
 
-test("a touch anywhere on a row reveals its buttons", async () => {
+test("a first touch on a row only reveals its buttons, and the next one opens the task", async () => {
   await renderBoard(monday);
-  const title = screen.getByRole("heading", { name: "Assunto Y" });
-  fireEvent.pointerDown(title, { pointerType: "touch" });
+  const touched = row("Assunto Y");
+  const attributes = touched.querySelector("[data-row-trailing]") as HTMLElement;
+  fireEvent.pointerDown(attributes, { pointerType: "touch" });
+  fireEvent.click(attributes);
+  expect(touched).toHaveAttribute("data-revealed", "true");
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  fireEvent.pointerDown(attributes, { pointerType: "touch" });
+  fireEvent.click(attributes);
+  expect(await screen.findByRole("dialog", { name: "Assunto Y" })).toBeInTheDocument();
+});
+
+test("on a tablet the first touch on a row already opens the task", async () => {
+  setPrimaryPointerCoarse(true);
+  await renderBoard(monday);
+  const attributes = row("Assunto Y").querySelector("[data-row-trailing]") as HTMLElement;
+  fireEvent.pointerDown(attributes, { pointerType: "touch" });
+  fireEvent.click(attributes);
+  expect(await screen.findByRole("dialog", { name: "Assunto Y" })).toBeInTheDocument();
+});
+
+test("selecting text in a row does not open the task", async () => {
+  await renderBoard(monday);
+  const title = within(row("Artigo 1")).getByRole("button", { name: "Artigo 1" });
+  const note = row("Artigo 1").querySelector("[data-row-note]") as HTMLElement;
+  window.getSelection()!.selectAllChildren(note);
+  fireEvent.click(note);
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  window.getSelection()!.removeAllRanges();
   fireEvent.click(title);
-  expect(row("Assunto Y")).toHaveAttribute("data-revealed", "true");
+  expect(await screen.findByRole("dialog", { name: "Artigo 1" })).toBeInTheDocument();
 });
 
 test("touching elsewhere hides a row revealed by touch", async () => {

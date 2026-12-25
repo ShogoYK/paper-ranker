@@ -103,7 +103,7 @@ A visão Tarefas guarda a ordenação e os filtros em `localStorage`, na chave `
 - Abre pelo item "Tags…" do menu ⋯ (`dialogs.openTags`). A Extra fica no topo, só com amostra e código da cor; as do usuário seguem na ordem pt-BR, cada uma com amostra (`<input type="color">`), código, nome e o botão vermelho de lixeira ("Excluir tag <nome>", dica "Excluir").
 - Nome e código gravam ao sair do campo ou com Enter, e só se mudaram. A recusa do core aparece embaixo da linha e o campo fica marcado; Esc volta ao valor salvo. Para Esc não fechar a janela, o campo em edição leva `data-editing="true"` e o `onEscapeKeyDown` do diálogo o respeita.
 - A amostra só mostra a cor enquanto o seletor nativo está aberto (evento `input`) e grava uma vez, no `change` nativo, que dispara ao fechá-lo. Assim nenhuma cor escolhida se perde ao fechar a janela logo depois.
-- "+ Nova tag" cria "Nova tag" (ou "Nova tag 2"…) com a próxima cor do rodízio. Excluir confirma com o número de tarefas que usam a tag, concluídas inclusive.
+- "+ Nova tag" abre uma linha ainda não gravada (`NewTagRow`), com o nome vazio, "Nova tag" só como dica e a próxima cor do rodízio. Enter ou sair do campo cria a tag; vazio ou Esc descarta a linha sem chamar o core; a recusa do core aparece embaixo da linha. Excluir confirma com o número de tarefas que usam a tag, concluídas inclusive.
 
 ## Testes
 

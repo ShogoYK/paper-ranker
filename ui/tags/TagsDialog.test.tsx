@@ -15,6 +15,7 @@ async function openTags(handlers: Handlers = {}, snapshot: Snapshot = monday) {
 
 const tagsDialog = () => within(screen.getByRole("dialog", { name: "Tags" }));
 const nameField = (name: string) => tagsDialog().getByRole("textbox", { name: `Nome de ${name}` });
+const newTagName = () => tagsDialog().getByRole("textbox", { name: "Nome da nova tag" });
 const hexField = (name: string) => tagsDialog().getByRole("textbox", { name: `Código da cor de ${name}` });
 const recolored = (name: string, color: string): Snapshot => ({
   ...monday,
@@ -109,21 +110,22 @@ test("a color picked right before Fechar is still saved", async () => {
   await waitFor(() => expect(calls.some((c) => c.cmd === "update_tag")).toBe(true));
 });
 
-test("+ Nova tag clicked while a rename is still saving waits for it instead of being dropped", async () => {
+test("a new tag typed while a rename is still saving waits for it instead of being dropped", async () => {
   let finishRename: (snapshot: Snapshot) => void = () => {};
   const renamed: Snapshot = { ...monday, tags: monday.tags.map((tag) => (tag.name === "Teoria" ? { ...tag, name: "Teoria social" } : tag)) };
-  const novaTag: Tag = { id: "00000000-0000-0000-0000-000000000298", name: "Nova tag", color: "#D98FB0" };
+  const metodo: Tag = { id: "00000000-0000-0000-0000-000000000298", name: "Método", color: "#D98FB0" };
   const { user, calls } = await openTags({
     update_tag: () => new Promise<Snapshot>((resolve) => (finishRename = resolve)),
-    create_tag: () => ({ ...renamed, tags: [...renamed.tags, novaTag] }),
+    create_tag: () => ({ ...renamed, tags: [...renamed.tags, metodo] }),
   });
   await user.clear(nameField("Teoria"));
   await user.type(nameField("Teoria"), "Teoria social");
   await user.click(tagsDialog().getByRole("button", { name: "+ Nova tag" }));
+  await user.type(newTagName(), "Método{Enter}");
   expect(calls.some((c) => c.cmd === "create_tag")).toBe(false);
   finishRename(renamed);
   await waitFor(() => expect(calls.some((c) => c.cmd === "create_tag")).toBe(true));
-  expect(await screen.findByRole("textbox", { name: "Nome de Nova tag" })).toBeInTheDocument();
+  expect(await screen.findByRole("textbox", { name: "Nome de Método" })).toBeInTheDocument();
   expect(tagsDialog().getByRole("textbox", { name: "Nome de Teoria social" })).not.toHaveAttribute("aria-invalid");
 });
 
@@ -156,12 +158,47 @@ test("the count includes done tasks, and a tag nobody uses says so", async () =>
   expect(await screen.findByText("Nenhuma tarefa usa esta tag.")).toBeInTheDocument();
 });
 
-test("+ Nova tag creates Nova tag with the next rotation color, then Nova tag 2", async () => {
-  const novaTag: Tag = { id: "00000000-0000-0000-0000-000000000298", name: "Nova tag", color: "#D98FB0" };
-  const { user, calls } = await openTags({ create_tag: () => ({ ...monday, tags: [...monday.tags, novaTag] }) });
+test("+ Nova tag opens an empty name field with Nova tag only as a hint", async () => {
+  const { user, calls } = await openTags();
   await user.click(tagsDialog().getByRole("button", { name: "+ Nova tag" }));
-  expect(calls).toContainEqual({ cmd: "create_tag", args: { draft: { name: "Nova tag", color: "#D98FB0" } } });
-  await screen.findByRole("textbox", { name: "Nome de Nova tag" });
+  expect(newTagName()).toHaveValue("");
+  expect(newTagName()).toHaveAttribute("placeholder", "Nova tag");
+  expect(newTagName()).toHaveFocus();
+  expect(calls.some((c) => c.cmd === "create_tag")).toBe(false);
+});
+
+test("typing a name and pressing Enter creates it with the next rotation color", async () => {
+  const metodo: Tag = { id: "00000000-0000-0000-0000-000000000298", name: "Método", color: "#D98FB0" };
+  const { user, calls } = await openTags({ create_tag: () => ({ ...monday, tags: [...monday.tags, metodo] }) });
   await user.click(tagsDialog().getByRole("button", { name: "+ Nova tag" }));
-  expect(calls.filter((c) => c.cmd === "create_tag").at(-1)).toEqual({ cmd: "create_tag", args: { draft: { name: "Nova tag 2", color: "#E4CF7A" } } });
+  await user.type(newTagName(), "Método{Enter}");
+  expect(calls).toContainEqual({ cmd: "create_tag", args: { draft: { name: "Método", color: "#D98FB0" } } });
+  expect(await tagsDialog().findByRole("textbox", { name: "Nome de Método" })).toBeInTheDocument();
+  expect(tagsDialog().queryByRole("textbox", { name: "Nome da nova tag" })).not.toBeInTheDocument();
+});
+
+test("leaving the new tag empty or pressing Esc discards it without creating anything", async () => {
+  const { user, calls } = await openTags();
+  await user.click(tagsDialog().getByRole("button", { name: "+ Nova tag" }));
+  await user.tab();
+  expect(tagsDialog().queryByRole("textbox", { name: "Nome da nova tag" })).not.toBeInTheDocument();
+  await user.click(tagsDialog().getByRole("button", { name: "+ Nova tag" }));
+  await user.click(tagsDialog().getByRole("button", { name: "+ Nova tag" }));
+  await user.type(newTagName(), "Rascunho{Escape}");
+  expect(tagsDialog().queryByRole("textbox", { name: "Nome da nova tag" })).not.toBeInTheDocument();
+  expect(screen.getByRole("dialog", { name: "Tags" })).toBeInTheDocument();
+  expect(calls.some((c) => c.cmd === "create_tag")).toBe(false);
+});
+
+test("a refused new name shows the core message under the new row and keeps what was typed", async () => {
+  const { user } = await openTags({
+    create_tag: () => {
+      throw "Já existe uma tag com esse nome.";
+    },
+  });
+  await user.click(tagsDialog().getByRole("button", { name: "+ Nova tag" }));
+  await user.type(newTagName(), "teoria{Enter}");
+  expect(await tagsDialog().findByText("Já existe uma tag com esse nome.")).toBeInTheDocument();
+  expect(newTagName()).toHaveValue("teoria");
+  expect(newTagName()).toHaveAttribute("aria-invalid", "true");
 });

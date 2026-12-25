@@ -20,14 +20,14 @@ function sent(calls: { cmd: string }[], cmd: string) {
 
 test("exportar grava no caminho escolhido e avisa onde", async () => {
   const { user, calls } = await openMenu({ "plugin:dialog|save": () => "C:\\b.json", export_backup: () => null });
-  await user.click(screen.getByRole("menuitem", { name: "Exportar dados…" }));
+  await user.click(screen.getByRole("menuitem", { name: "Exportar dados" }));
   expect(await screen.findByRole("status")).toHaveTextContent("Backup salvo em C:\\b.json.");
   expect(sent(calls, "export_backup")).toEqual([{ cmd: "export_backup", args: { path: "C:\\b.json" } }]);
 });
 
 test("cancelar o diálogo de exportar não envia nada", async () => {
   const { user, calls } = await openMenu({ "plugin:dialog|save": () => null });
-  await user.click(screen.getByRole("menuitem", { name: "Exportar dados…" }));
+  await user.click(screen.getByRole("menuitem", { name: "Exportar dados" }));
   await screen.findByRole("button", { name: "Mais opções" });
   expect(sent(calls, "plugin:dialog|save")).toHaveLength(1);
   expect(sent(calls, "export_backup")).toHaveLength(0);
@@ -43,7 +43,7 @@ test("erro ao exportar aparece como veio", async () => {
       throw message;
     },
   });
-  await user.click(screen.getByRole("menuitem", { name: "Exportar dados…" }));
+  await user.click(screen.getByRole("menuitem", { name: "Exportar dados" }));
   expect(await screen.findByRole("alert")).toHaveTextContent(message);
 });
 
@@ -53,7 +53,7 @@ test("importar mostra o que vai ser substituído e só grava depois de confirmar
     inspect_backup: () => summary,
     import_backup: () => mondayNextDone,
   });
-  await user.click(screen.getByRole("menuitem", { name: "Importar dados…" }));
+  await user.click(screen.getByRole("menuitem", { name: "Importar dados" }));
   const dialog = await screen.findByRole("alertdialog", { name: "Importar backup?" });
   expect(dialog).toHaveTextContent("Backup de 19/12/2026 19:30, com 3 tarefas. Ele substitui todos os dados atuais (7 tarefas).");
   expect(dialog).toHaveAccessibleDescription(/Antes, o app guarda uma cópia dos dados atuais na pasta de dados\.$/);
@@ -71,7 +71,7 @@ test("importar mostra o que vai ser substituído e só grava depois de confirmar
 
 test("cancelar a confirmação não importa nada", async () => {
   const { user, calls } = await openMenu({ "plugin:dialog|open": () => "C:\\b.json", inspect_backup: () => summary });
-  await user.click(screen.getByRole("menuitem", { name: "Importar dados…" }));
+  await user.click(screen.getByRole("menuitem", { name: "Importar dados" }));
   const dialog = await screen.findByRole("alertdialog", { name: "Importar backup?" });
   await user.click(within(dialog).getByRole("button", { name: "Cancelar" }));
   expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
@@ -80,7 +80,7 @@ test("cancelar a confirmação não importa nada", async () => {
 
 test("cancelar o diálogo de abrir não envia nada", async () => {
   const { user, calls } = await openMenu({ "plugin:dialog|open": () => null });
-  await user.click(screen.getByRole("menuitem", { name: "Importar dados…" }));
+  await user.click(screen.getByRole("menuitem", { name: "Importar dados" }));
   await screen.findByRole("button", { name: "Mais opções" });
   expect(sent(calls, "plugin:dialog|open")).toHaveLength(1);
   expect(sent(calls, "inspect_backup")).toHaveLength(0);
@@ -94,7 +94,7 @@ test("arquivo inválido mostra a mensagem do core e não abre a confirmação", 
       throw invalid;
     },
   });
-  await user.click(screen.getByRole("menuitem", { name: "Importar dados…" }));
+  await user.click(screen.getByRole("menuitem", { name: "Importar dados" }));
   expect(await screen.findByRole("alert")).toHaveTextContent(invalid);
   expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
   expect(sent(calls, "import_backup")).toHaveLength(0);
@@ -108,7 +108,7 @@ test("falha ao importar mantém a tela e mostra a mensagem", async () => {
       throw invalid;
     },
   });
-  await user.click(screen.getByRole("menuitem", { name: "Importar dados…" }));
+  await user.click(screen.getByRole("menuitem", { name: "Importar dados" }));
   const dialog = await screen.findByRole("alertdialog", { name: "Importar backup?" });
   await user.click(within(dialog).getByRole("button", { name: "Substituir dados" }));
   expect(await screen.findByRole("alert")).toHaveTextContent(invalid);
@@ -122,7 +122,7 @@ test("a confirmação concorda no singular e quando não há dados atuais", asyn
     handlers: { "plugin:dialog|open": () => "C:\\b.json", inspect_backup: () => ({ ...summary, taskCount: 1 }) },
   });
   await user.click(await screen.findByRole("button", { name: "Mais opções" }));
-  await user.click(screen.getByRole("menuitem", { name: "Importar dados…" }));
+  await user.click(screen.getByRole("menuitem", { name: "Importar dados" }));
   const dialog = await screen.findByRole("alertdialog", { name: "Importar backup?" });
   expect(dialog).toHaveTextContent("Backup de 19/12/2026 19:30, com 1 tarefa.");
   expect(dialog).toHaveTextContent("Agora não há nenhuma tarefa cadastrada.");
@@ -136,7 +136,7 @@ test("enquanto importa, a confirmação não pode ser cancelada nem clicada de n
     inspect_backup: () => summary,
     import_backup: () => new Promise((resolve) => (finish = resolve)),
   });
-  await user.click(screen.getByRole("menuitem", { name: "Importar dados…" }));
+  await user.click(screen.getByRole("menuitem", { name: "Importar dados" }));
   const dialog = await screen.findByRole("alertdialog", { name: "Importar backup?" });
   await user.click(within(dialog).getByRole("button", { name: "Substituir dados" }));
   const working = await within(dialog).findByRole("button", { name: "Importando…" });

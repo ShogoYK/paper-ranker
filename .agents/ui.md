@@ -12,7 +12,7 @@ A UI só exibe o `Snapshot` que os comandos devolvem. Fila, posição (`queuePos
 |---|---|
 | `api/` | Tipos do contrato e níveis (`types.ts`), um wrapper de `invoke` por comando (`commands.ts`), diálogos de arquivo (`files.ts`), leituras do retrato (`snapshot.ts`: `openTasks` e `allTasks`, `isExtra`, títulos, rótulo de pré-requisito concluído, e as tags: `userTags`, `extraTag`, `tagsOfTask`, `tagByName`, `tagCollator`) |
 | `library/` | `LibraryProvider` e `useLibrary`: o retrato atual, carregamento, erro e ações. Uma ação por vez; as outras são ignoradas enquanto `busy`, e `save` devolve `done`, `ignored` ou `failed`, para o formulário só fechar quando gravou. Os comandos de tag (`createTag`, `updateTag`, `deleteTag`) não são ignorados: esperam o comando em curso (`afterRunning`), porque sair de um campo e clicar em outro botão dispara dois seguidos. `createTag` devolve o retrato novo, para o formulário achar a tag criada |
-| `backup/` | Menu Mais opções (⋯) com exportar e importar, e a confirmação de importação |
+| `backup/` | Menu Mais opções (ícone de engrenagem, `Settings`) com Tags, Exportar dados e Importar dados (ícones `Tag`, `Upload` e `Download`), e a confirmação de importação |
 | `tags/` | Janela Tags (`TagsDialog`), uma linha por tag (`TagRow`) e a confirmação de excluir tag |
 | `dialogs/` | `DialogsProvider` e `useDialogs`: qual diálogo está aberto (criar, editar, confirmar exclusão, Tags). Excluir só pelo menu ⋯ da tarefa; o editor não tem Excluir, como no mock |
 | `components/` | Etiquetas, pílulas de tag (`TagBadges`: `TagBadge` e `TagBadges` com `limit` e "+N"), linha de atributos e "depois de …" (`taskMeta.ts`), revelar os botões de uma linha (`useRowReveal.ts`), abrir o artigo (`ArticleLink.tsx`), ações de status, menu ⋯ da tarefa (Editar, Excluir), confirmação de exclusão e `Notice` (o aviso de erro único: faixa do app, recusa do formulário, dados danificados), comuns às duas visões; `ui/` são os componentes shadcn |
@@ -100,7 +100,7 @@ A visão Tarefas guarda a ordenação e os filtros em `localStorage`, na chave `
 
 ## Janela Tags
 
-- Abre pelo item "Tags…" do menu ⋯ (`dialogs.openTags`). A Extra fica no topo, só com amostra e código da cor; as do usuário seguem na ordem pt-BR, cada uma com amostra (`<input type="color">`), código, nome e o botão vermelho de lixeira ("Excluir tag <nome>", dica "Excluir").
+- Abre pelo item "Tags" do menu Mais opções (`dialogs.openTags`). A Extra fica no topo, só com amostra e código da cor; as do usuário seguem na ordem pt-BR, cada uma com amostra (`<input type="color">`), código, nome e o botão vermelho de lixeira ("Excluir tag <nome>", dica "Excluir").
 - Nome e código gravam ao sair do campo ou com Enter, e só se mudaram. A recusa do core aparece embaixo da linha e o campo fica marcado; Esc volta ao valor salvo. Para Esc não fechar a janela, o campo em edição leva `data-editing="true"` e o `onEscapeKeyDown` do diálogo o respeita.
 - A amostra só mostra a cor enquanto o seletor nativo está aberto (evento `input`) e grava uma vez, no `change` nativo, que dispara ao fechá-lo. Assim nenhuma cor escolhida se perde ao fechar a janela logo depois.
 - "+ Nova tag" abre uma linha ainda não gravada (`NewTagRow`), com o nome vazio, "Nova tag" só como dica e a próxima cor do rodízio. Enter ou sair do campo cria a tag; vazio ou Esc descarta a linha sem chamar o core; a recusa do core aparece embaixo da linha. Excluir confirma com o número de tarefas que usam a tag, concluídas inclusive.

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Ellipsis } from "lucide-react";
+import { Download, Settings, Tag, Upload } from "lucide-react";
 import { commands } from "@/api/commands";
 import { chooseBackupFile, chooseExportPath } from "@/api/files";
 import { allTasks } from "@/api/snapshot";
@@ -70,13 +70,22 @@ export function BackupMenu() {
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" size="icon" className="size-[34px] text-muted-foreground" aria-label="Mais opções" title="Mais opções">
-            <Ellipsis aria-hidden />
+            <Settings aria-hidden />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuItem onSelect={dialogs.openTags}>Tags…</DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => void exportData()}>Exportar dados…</DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => void chooseImport()}>Importar dados…</DropdownMenuItem>
+          <DropdownMenuItem onSelect={dialogs.openTags}>
+            <Tag aria-hidden />
+            Tags
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => void exportData()}>
+            <Upload aria-hidden />
+            Exportar dados
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => void chooseImport()}>
+            <Download aria-hidden />
+            Importar dados
+          </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
       {pending && (

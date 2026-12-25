@@ -8,7 +8,7 @@ import type { Handlers } from "@/test/ipc";
 async function openTags(handlers: Handlers = {}, snapshot: Snapshot = monday) {
   const rendered = renderApp({ snapshot, handlers });
   await rendered.user.click(await screen.findByRole("button", { name: "Mais opções" }));
-  await rendered.user.click(screen.getByRole("menuitem", { name: "Tags…" }));
+  await rendered.user.click(screen.getByRole("menuitem", { name: "Tags" }));
   await screen.findByRole("dialog", { name: "Tags" });
   return rendered;
 }

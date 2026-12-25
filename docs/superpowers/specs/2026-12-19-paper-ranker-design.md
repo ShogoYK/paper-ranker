@@ -156,7 +156,7 @@ As tarefas pendentes e em andamento numa tabela, com **todos os atributos em col
 
 - **Concluídas** ficam numa lista própria, com opção de reabrir.
 - **Excluir** pede confirmação dentro do app (não um diálogo nativo).
-- **Backup:** exportar e importar um arquivo JSON pelo menu Mais opções (⋯).
+- **Backup:** exportar e importar um arquivo JSON pelo menu Mais opções (engrenagem).
 - **Tags:** a janela Tags, no mesmo menu, cria, renomeia, troca a cor e exclui tags; da Conhecimento extra só muda a cor. Referência: `docs/superpowers/mocks/tags.html`.
 
 ## 6. Abordagens consideradas

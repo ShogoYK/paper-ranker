@@ -110,7 +110,7 @@ function StartFresh({ path, onStarted }: { path: string; onStarted(snapshot: Sna
       <p>O arquivo está em:</p>
       <p className="font-mono text-sm wrap-anywhere">{path}</p>
       <p>O arquivo danificado é guardado ao lado, com outro nome; nada é apagado.</p>
-      <p>Se você tiver um backup, importe-o depois pelo menu Mais opções (⋯).</p>
+      <p>Se você tiver um backup, importe-o depois pelo menu Mais opções (engrenagem).</p>
       {failure && <Notice>{failure}</Notice>}
       <Button className="self-start" variant="destructive" onClick={() => void startFresh()}>
         Começar do zero

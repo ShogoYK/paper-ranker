@@ -18,8 +18,8 @@ Guia para quem vai usar o app. Não precisa de internet nem de permissão de adm
 
 ## Backup
 
-- **⋯ (Mais opções) → Exportar dados…** grava um arquivo `.json` com todas as tarefas. Guarde uma cópia fora do computador de vez em quando.
-- **⋯ (Mais opções) → Importar dados…** troca todas as tarefas atuais pelas do arquivo, depois de pedir confirmação. Antes de trocar, o app guarda sozinho uma cópia dos dados atuais.
+- **Engrenagem (Mais opções) → Exportar dados** grava um arquivo `.json` com todas as tarefas. Guarde uma cópia fora do computador de vez em quando.
+- **Engrenagem (Mais opções) → Importar dados** troca todas as tarefas atuais pelas do arquivo, depois de pedir confirmação. Antes de trocar, o app guarda sozinho uma cópia dos dados atuais.
 
 ## Atualizar
 

@@ -9,9 +9,9 @@ import { prerequisitesText, taskMeta } from "@/components/taskMeta";
 import { useLibrary } from "@/library/LibraryProvider";
 import { plainNotes } from "@/notes/format";
 import { FormattedNotes } from "@/notes/FormattedNotes";
-import { ROW_ACTIONS_HIDDEN_UNTIL_REVEALED, useRowReveal } from "@/components/useRowReveal";
+import { ROW_ACTIONS_HIDDEN_UNTIL_REVEALED, RowMenuOpenChange, useRowReveal } from "@/components/useRowReveal";
 
-const CONCEALED = "group-data-[layout=overlay]:group-data-[revealed=true]:invisible group-data-[layout=overlay]:group-has-[[data-state=open]]:invisible";
+const CONCEALED = "group-data-[layout=overlay]:group-data-[revealed=true]:invisible";
 
 export function TaskRow({ ranked, position, hideExtra = false }: { ranked: RankedTask; position?: number; hideExtra?: boolean }) {
   const { snapshot } = useLibrary();
@@ -21,7 +21,7 @@ export function TaskRow({ ranked, position, hideExtra = false }: { ranked: Ranke
   const plainRowNote = [prerequisites, notes].filter(Boolean).join(" · ");
   const meta = taskMeta(ranked, new Date()).join(" · ");
   const tags = tagsOfTask(snapshot, ranked.task).filter((tag) => !hideExtra || tag.id !== EXTRA_TAG_ID);
-  const { rowProps, actionsProps } = useRowReveal<HTMLElement>();
+  const { rowProps, actionsProps, onMenuOpenChange } = useRowReveal<HTMLElement>();
   return (
     <article
       {...rowProps}
@@ -58,7 +58,9 @@ export function TaskRow({ ranked, position, hideExtra = false }: { ranked: Ranke
         {...actionsProps}
         className={`absolute inset-y-0 right-1 flex items-center rounded-r-lg bg-muted pl-2 group-data-[layout=touch]:static group-data-[layout=touch]:bg-transparent group-data-[layout=touch]:pl-0 ${ROW_ACTIONS_HIDDEN_UNTIL_REVEALED}`}
       >
-        <TaskActions ranked={ranked} layout="row" />
+        <RowMenuOpenChange.Provider value={onMenuOpenChange}>
+          <TaskActions ranked={ranked} layout="row" />
+        </RowMenuOpenChange.Provider>
       </div>
     </article>
   );

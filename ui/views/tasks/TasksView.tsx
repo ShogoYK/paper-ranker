@@ -3,7 +3,7 @@ import { ArrowDown, ArrowUp } from "lucide-react";
 import { flexRender, getCoreRowModel, getSortedRowModel, useReactTable, type Row } from "@tanstack/react-table";
 import { openTasks, prerequisiteLabelOf, tagsOfTask, titleOf, userTags } from "@/api/snapshot";
 import type { RankedTask, TaskId } from "@/api/types";
-import { ROW_ACTIONS_HIDDEN_UNTIL_REVEALED, useRowReveal } from "@/components/useRowReveal";
+import { ROW_ACTIONS_HIDDEN_UNTIL_REVEALED, RowMenuOpenChange, useRowReveal } from "@/components/useRowReveal";
 import { useDialogs } from "@/dialogs/DialogsProvider";
 import { useLibrary } from "@/library/LibraryProvider";
 import { cn } from "@/lib/utils";
@@ -114,7 +114,7 @@ export function TasksView() {
 const CELL = "h-11 border-t border-muted px-2 whitespace-nowrap group-first:border-t-0 group-data-[revealed=true]:bg-muted group-data-[revealed=true]:first:rounded-l-lg group-data-[revealed=true]:last:rounded-r-lg";
 
 function TaskTableRow({ row, onEdit }: { row: Row<RankedTask>; onEdit: (id: TaskId) => void }) {
-  const { rowProps, actionsProps } = useRowReveal<HTMLTableRowElement>();
+  const { rowProps, actionsProps, onMenuOpenChange } = useRowReveal<HTMLTableRowElement>();
   const id = row.original.task.id;
   const editUnlessInteractive = (event: MouseEvent<HTMLTableRowElement>) => {
     const target = event.target as Element;
@@ -145,7 +145,7 @@ function TaskTableRow({ row, onEdit }: { row: Row<RankedTask>; onEdit: (id: Task
                 {...actionsProps}
                 className={cn("inline-flex", ROW_ACTIONS_HIDDEN_UNTIL_REVEALED)}
               >
-                {content}
+                <RowMenuOpenChange.Provider value={onMenuOpenChange}>{content}</RowMenuOpenChange.Provider>
               </div>
             </td>
           );

@@ -115,15 +115,14 @@ export function TasksView() {
 const CELL = "h-11 border-t border-muted px-2 whitespace-nowrap group-first:border-t-0 group-data-[revealed=true]:bg-muted group-data-[revealed=true]:first:rounded-l-lg group-data-[revealed=true]:last:rounded-r-lg";
 
 function TaskTableRow({ row, onView }: { row: Row<RankedTask>; onView: (id: TaskId) => void }) {
-  const { rowProps, actionsProps, onMenuOpenChange } = useRowReveal<HTMLTableRowElement>();
+  const { rowProps, actionsProps, onMenuOpenChange, spendTapOnReveal } = useRowReveal<HTMLTableRowElement>();
   const id = row.original.task.id;
   return (
     <tr
       {...rowProps}
       className="group cursor-pointer"
       onClick={(event) => {
-        rowProps.onClick();
-        if (opensTask(event)) onView(id);
+        if (!spendTapOnReveal() && opensTask(event)) onView(id);
       }}
     >
       {row.getVisibleCells().map((cell) => {

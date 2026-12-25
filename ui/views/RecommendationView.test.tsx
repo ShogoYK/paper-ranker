@@ -410,16 +410,17 @@ test("a done task opens from Concluídas with when it was done", async () => {
   expect(within(shown).getByText(/^Concluída em 21\/12\/2026 05:50/)).toBeInTheDocument();
 });
 
-test("the title of a row is a button that opens one window, by click or by keyboard", async () => {
+test("the title of a row is a button that opens the task, by click or by keyboard", async () => {
   const { user } = renderApp({ snapshot: monday });
   await screen.findByRole("region", { name: "Próxima tarefa" });
   const title = within(rowOf("Artigo 1")).getByRole("button", { name: "Artigo 1" });
   await user.click(title);
-  expect(await screen.findAllByRole("dialog")).toHaveLength(1);
+  expect(await screen.findByRole("dialog", { name: "Artigo 1" })).toBeInTheDocument();
   await user.keyboard("{Escape}");
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   title.focus();
   await user.keyboard("{Enter}");
-  expect(await screen.findAllByRole("dialog", { name: "Artigo 1" })).toHaveLength(1);
+  expect(await screen.findByRole("dialog", { name: "Artigo 1" })).toBeInTheDocument();
 });
 
 test("the row's buttons, its ⋯ menu and its article icon do not open the window", async () => {

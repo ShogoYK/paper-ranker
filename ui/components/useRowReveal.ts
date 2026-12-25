@@ -43,8 +43,8 @@ export interface RowReveal<T extends HTMLElement> {
     onFocus(event: FocusEvent<T>): void;
     onBlur(event: FocusEvent<T>): void;
     onPointerDown(event: ReactPointerEvent): void;
-    onClick(): void;
   };
+  spendTapOnReveal(): boolean;
   actionsProps: {
     "data-row-actions": true;
     onPointerDownCapture(event: ReactPointerEvent): void;
@@ -91,9 +91,11 @@ export function useRowReveal<T extends HTMLElement>(): RowReveal<T> {
       onPointerDown: (event) => {
         lastPointer.current = event.pointerType;
       },
-      onClick: () => {
-        if (lastPointer.current === "touch") setTapped(true);
-      },
+    },
+    spendTapOnReveal: () => {
+      if (lastPointer.current !== "touch") return false;
+      setTapped(true);
+      return !coarse && !revealed;
     },
     actionsProps: {
       "data-row-actions": true,

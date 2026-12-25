@@ -1,9 +1,9 @@
 import { useId, useRef } from "react";
 import type { RankedTask, TaskId } from "@/api/types";
-import { TaskActions } from "@/components/TaskActions";
-import type { NonEmpty } from "@/lib/utils";
 import { opensTask } from "@/components/opensTask";
+import { TaskActions } from "@/components/TaskActions";
 import { useDialogs } from "@/dialogs/DialogsProvider";
+import type { NonEmpty } from "@/lib/utils";
 import { SectionLabel } from "./SectionLabel";
 import { TaskSummary } from "./TaskSummary";
 

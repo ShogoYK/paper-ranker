@@ -55,6 +55,7 @@ export const TaskView = forwardRef<HTMLButtonElement, TaskViewProps>(function Ta
   const importanceInheritance = inheritedFrom(effective.importanceSource, task.importance, titles);
   const prerequisiteLabel = prerequisiteLabelOf(snapshot);
   const tags = tagsOfTask(snapshot, task);
+  const detailsHeadingId = useId();
   return (
     <>
       <DialogHeader className="flex-row items-start justify-between gap-3 text-left">
@@ -93,8 +94,10 @@ export const TaskView = forwardRef<HTMLButtonElement, TaskViewProps>(function Ta
           {task.article === null ? <Empty /> : <ArticleAddressButton ranked={ranked} />}
         </ReadField>
         <ReadField label="Tags">{tags.length === 0 ? <Empty /> : tags.map((tag) => <TagBadge key={tag.id} tag={tag} />)}</ReadField>
-        <section aria-label="Mais detalhes" className="mt-0.5 flex flex-col border-t border-muted pt-3">
-          <h3 className="text-sm font-semibold">Mais detalhes</h3>
+        <section aria-labelledby={detailsHeadingId} className="mt-0.5 flex flex-col border-t border-muted pt-3">
+          <h3 id={detailsHeadingId} className="text-sm font-semibold">
+            Mais detalhes
+          </h3>
           <div className={DETAILS_BOX}>
             <div className="grid grid-cols-[minmax(0,1fr)_5.5em] items-start gap-x-3.5">
               <ReadField label="Dificuldade">{task.difficulty ?? <Empty />}</ReadField>

@@ -3,13 +3,13 @@ import { prerequisiteLabelOf, tagsOfTask, titleOf } from "@/api/snapshot";
 import { EXTRA_TAG_ID } from "@/api/types";
 import { ArticleIconButton } from "@/components/ArticleLink";
 import { ImportanceBadge, UrgencyBadge } from "@/components/Badges";
+import { opensTask } from "@/components/opensTask";
 import { TagBadges } from "@/components/TagBadges";
 import { TaskActions } from "@/components/TaskActions";
 import { prerequisitesText, taskMeta } from "@/components/taskMeta";
-import { useLibrary } from "@/library/LibraryProvider";
-import { useDialogs } from "@/dialogs/DialogsProvider";
-import { opensTask } from "@/components/opensTask";
 import { TaskTitleButton } from "@/components/TaskTitleButton";
+import { useDialogs } from "@/dialogs/DialogsProvider";
+import { useLibrary } from "@/library/LibraryProvider";
 import { plainNotes } from "@/notes/format";
 import { FormattedNotes } from "@/notes/FormattedNotes";
 import { ROW_ACTIONS_HIDDEN_UNTIL_REVEALED, RowMenuOpenChange, useRowReveal } from "@/components/useRowReveal";
@@ -24,15 +24,14 @@ export function TaskRow({ ranked, position, hideExtra = false }: { ranked: Ranke
   const plainRowNote = [prerequisites, notes].filter(Boolean).join(" · ");
   const meta = taskMeta(ranked, new Date()).join(" · ");
   const tags = tagsOfTask(snapshot, ranked.task).filter((tag) => !hideExtra || tag.id !== EXTRA_TAG_ID);
-  const { rowProps, actionsProps, onMenuOpenChange } = useRowReveal<HTMLElement>();
+  const { rowProps, actionsProps, onMenuOpenChange, spendTapOnReveal } = useRowReveal<HTMLElement>();
   const dialogs = useDialogs();
   return (
     <article
       {...rowProps}
       data-task
       onClick={(event) => {
-        rowProps.onClick();
-        if (opensTask(event)) dialogs.view(ranked.task.id);
+        if (!spendTapOnReveal() && opensTask(event)) dialogs.view(ranked.task.id);
       }}
       className="group relative flex min-h-10 cursor-pointer items-center gap-2.5 rounded-lg px-1 py-2 data-[revealed=true]:bg-muted"
     >

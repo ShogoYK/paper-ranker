@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { LibraryProvider, useLibrary } from "@/library/LibraryProvider";
+import { DialogsProvider } from "@/dialogs/DialogsProvider";
 import { mockCommands } from "@/test/ipc";
 import { monday } from "@/test/fixtures";
 import type { RankedTask } from "@/api/types";
@@ -16,7 +17,9 @@ function renderSummary(ranked: RankedTask) {
   mockCommands({ get_snapshot: () => monday });
   render(
     <LibraryProvider>
-      <Summary ranked={ranked} />
+      <DialogsProvider>
+        <Summary ranked={ranked} />
+      </DialogsProvider>
     </LibraryProvider>,
   );
 }

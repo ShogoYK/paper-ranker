@@ -9,6 +9,7 @@ import { useLibrary } from "@/library/LibraryProvider";
 import { plainNotes } from "@/notes/format";
 import { FormattedNotes } from "@/notes/FormattedNotes";
 import { cn } from "@/lib/utils";
+import { TaskTitleButton } from "@/components/TaskTitleButton";
 
 type SummarySize = "hero" | "card";
 
@@ -46,7 +47,9 @@ function BlockMeta({ ranked }: { ranked: RankedTask }) {
 
 export function TaskSummary({ ranked, size }: { ranked: RankedTask; size: SummarySize }) {
   const { notes } = ranked.task;
-  const title = <h3 className={cn("min-w-0 font-title wrap-anywhere", TITLE_SIZE[size])}>{ranked.task.title}</h3>;
+  const title = <h3 className={cn("min-w-0 font-title wrap-anywhere", TITLE_SIZE[size])}>
+      <TaskTitleButton ranked={ranked} />
+    </h3>;
   return (
     <div className={cn("flex min-w-0 flex-col", size === "hero" ? "gap-2" : "gap-[5px]")}>
       {size === "card" ? (

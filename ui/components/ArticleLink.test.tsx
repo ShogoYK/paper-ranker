@@ -17,7 +17,8 @@ const NOT_FOUND =
 test("the next task with an article shows Abrir artigo between Começar and ⋯, with the address as its hint", async () => {
   renderApp({ snapshot: monday });
   await screen.findByRole("region", { name: "Próxima tarefa" });
-  expect(next().getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual([
+  expect(next().getAllByRole("button").map((button) => button.getAttribute("aria-label") ?? button.textContent)).toEqual([
+    "Artigo paralelo 1",
     "Concluir “Artigo paralelo 1”",
     "Começar “Artigo paralelo 1”",
     "Abrir artigo de Artigo paralelo 1",

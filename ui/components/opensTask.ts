@@ -1,0 +1,6 @@
+import type { MouseEvent } from "react";
+
+export function opensTask(event: MouseEvent<HTMLElement>): boolean {
+  const target = event.target as Element;
+  return event.currentTarget.contains(target) && target.closest("button, a") === null;
+}

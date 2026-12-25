@@ -7,6 +7,9 @@ import { TagBadges } from "@/components/TagBadges";
 import { TaskActions } from "@/components/TaskActions";
 import { prerequisitesText, taskMeta } from "@/components/taskMeta";
 import { useLibrary } from "@/library/LibraryProvider";
+import { useDialogs } from "@/dialogs/DialogsProvider";
+import { opensTask } from "@/components/opensTask";
+import { TaskTitleButton } from "@/components/TaskTitleButton";
 import { plainNotes } from "@/notes/format";
 import { FormattedNotes } from "@/notes/FormattedNotes";
 import { ROW_ACTIONS_HIDDEN_UNTIL_REVEALED, RowMenuOpenChange, useRowReveal } from "@/components/useRowReveal";
@@ -22,18 +25,25 @@ export function TaskRow({ ranked, position, hideExtra = false }: { ranked: Ranke
   const meta = taskMeta(ranked, new Date()).join(" · ");
   const tags = tagsOfTask(snapshot, ranked.task).filter((tag) => !hideExtra || tag.id !== EXTRA_TAG_ID);
   const { rowProps, actionsProps, onMenuOpenChange } = useRowReveal<HTMLElement>();
+  const dialogs = useDialogs();
   return (
     <article
       {...rowProps}
       data-task
-      className="group relative flex min-h-10 items-center gap-2.5 rounded-lg px-1 py-2 data-[revealed=true]:bg-muted"
+      onClick={(event) => {
+        rowProps.onClick();
+        if (opensTask(event)) dialogs.view(ranked.task.id);
+      }}
+      className="group relative flex min-h-10 cursor-pointer items-center gap-2.5 rounded-lg px-1 py-2 data-[revealed=true]:bg-muted"
     >
       {position !== undefined && (
         <span data-position className="w-[18px] shrink-0 text-right text-[12.5px] text-muted-foreground">
           {position}
         </span>
       )}
-      <h3 title={ranked.task.title} className="max-w-[60%] min-w-0 truncate text-sm font-medium">{ranked.task.title}</h3>
+      <h3 title={ranked.task.title} className="flex max-w-[60%] min-w-0 text-sm font-medium">
+        <TaskTitleButton ranked={ranked} className="min-w-0 truncate" />
+      </h3>
       <ArticleIconButton ranked={ranked} />
       {tags.length > 0 && (
         <span data-row-tags className="flex shrink-0">

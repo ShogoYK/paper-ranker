@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState, type MouseEvent } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { flexRender, getCoreRowModel, getSortedRowModel, useReactTable, type Row } from "@tanstack/react-table";
 import { openTasks, prerequisiteLabelOf, tagsOfTask, titleOf, userTags } from "@/api/snapshot";
 import type { RankedTask, TaskId } from "@/api/types";
+import { opensTask } from "@/components/opensTask";
 import { ROW_ACTIONS_HIDDEN_UNTIL_REVEALED, RowMenuOpenChange, useRowReveal } from "@/components/useRowReveal";
 import { useDialogs } from "@/dialogs/DialogsProvider";
 import { useLibrary } from "@/library/LibraryProvider";
@@ -116,17 +117,13 @@ const CELL = "h-11 border-t border-muted px-2 whitespace-nowrap group-first:bord
 function TaskTableRow({ row, onView }: { row: Row<RankedTask>; onView: (id: TaskId) => void }) {
   const { rowProps, actionsProps, onMenuOpenChange } = useRowReveal<HTMLTableRowElement>();
   const id = row.original.task.id;
-  const viewUnlessInteractive = (event: MouseEvent<HTMLTableRowElement>) => {
-    const target = event.target as Element;
-    if (event.currentTarget.contains(target) && !target.closest("button")) onView(id);
-  };
   return (
     <tr
       {...rowProps}
       className="group cursor-pointer"
       onClick={(event) => {
         rowProps.onClick();
-        viewUnlessInteractive(event);
+        if (opensTask(event)) onView(id);
       }}
     >
       {row.getVisibleCells().map((cell) => {

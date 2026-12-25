@@ -2,17 +2,22 @@ import { useId, type ReactNode } from "react";
 import type { RankedTask } from "@/api/types";
 import { TaskActions } from "@/components/TaskActions";
 import { cn } from "@/lib/utils";
+import { opensTask } from "@/components/opensTask";
+import { useDialogs } from "@/dialogs/DialogsProvider";
 import { SectionLabel } from "./SectionLabel";
 import { TaskSummary } from "./TaskSummary";
 
 export function NextBlock({ next, inProgressSlot }: { next: RankedTask | null; inProgressSlot: ReactNode | null }) {
   const headingId = useId();
+  const dialogs = useDialogs();
   return (
     <div className={cn("hero-surface grid gap-[22px] rounded-xl px-[22px] py-[18px]", inProgressSlot !== null && "md:grid-cols-[minmax(0,1fr)_300px]")}>
       <section aria-labelledby={headingId} className="flex min-w-0 flex-col gap-1">
         <SectionLabel id={headingId}>Próxima tarefa</SectionLabel>
         {next ? (
-          <article data-task className="flex flex-col gap-3.5">
+          <article data-task className="flex cursor-pointer flex-col gap-3.5" onClick={(event) => {
+              if (opensTask(event)) dialogs.view(next.task.id);
+            }}>
             <TaskSummary ranked={next} size="hero" />
             <TaskActions ranked={next} order="primaryFirst" size="default" withArticleButton />
           </article>

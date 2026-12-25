@@ -121,7 +121,11 @@ export function ChipCombobox<T>({
             value={query}
             onChange={(event) => {
               onQuery(event.target.value);
-              show(event.target.value.trim() !== "");
+              show(true);
+            }}
+            onFocus={() => show(true)}
+            onClick={() => {
+              if (!open) show(true);
             }}
             onKeyDown={onKeyDown}
           />

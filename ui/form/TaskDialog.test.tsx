@@ -2,6 +2,7 @@ import { act, fireEvent, screen, within } from "@testing-library/react";
 import { renderApp } from "@/test/renderApp";
 import { chooseFromTaskMenu } from "@/test/menu";
 import { idOf, monday, mondayNextDone, tagIdOf } from "@/test/fixtures";
+import { openTasks, userTags } from "@/api/snapshot";
 import { DETAIL_FIELDS } from "./details";
 import type { Snapshot } from "@/api/types";
 import type { Call, Handlers } from "@/test/ipc";
@@ -158,15 +159,22 @@ test("prerequisites are chosen and removed with the keyboard alone", async () =>
   expect(sent.draft.prerequisites).toEqual([idOf(monday, secondTitle)]);
 });
 
-test("the task being edited is not offered as its own prerequisite and done tasks are marked", async () => {
+test("focusing the empty prerequisites field suggests every active task but the one being edited", async () => {
   const { user } = await openApp();
   await chooseFromTaskMenu(user, "Assunto X", "Editar");
-  await user.type(prerequisites(), "a");
-  expect(screen.queryByRole("option", { name: "Assunto X" })).not.toBeInTheDocument();
-  expect(screen.getByRole("option", { name: "Assunto Y" })).toBeInTheDocument();
-  await user.clear(prerequisites());
+  await user.click(prerequisites());
+  const offered = screen.getAllByRole("option").map((option) => option.textContent);
+  const active = openTasks(monday).map((ranked) => ranked.task.title).filter((title) => title !== "Assunto X");
+  expect(offered).toEqual(active);
+  expect(offered).not.toContain("Fichamento antigo (concluída)");
+});
+
+test("a done task is not offered as a prerequisite even when searched", async () => {
+  const { user } = await openApp();
+  await user.click(screen.getAllByRole("button", { name: "+ Nova tarefa" })[0]);
   await user.type(prerequisites(), "fichamento");
-  expect(screen.getByRole("option", { name: "Fichamento antigo (concluída)" })).toBeInTheDocument();
+  expect(screen.queryByRole("option")).not.toBeInTheDocument();
+  expect(screen.getByText("Nenhuma tarefa encontrada.")).toBeInTheDocument();
 });
 
 test("a search with no match says so", async () => {
@@ -851,6 +859,16 @@ test("choosing Teoria with the keyboard and saving sends its id", async () => {
   await user.click(dialog().getByRole("button", { name: "Criar tarefa" }));
   const sent = calls.find((c) => c.cmd === "create_task")!.args as { draft: { tags: string[] } };
   expect(sent.draft.tags).toEqual([tagIdOf(monday, "Teoria")]);
+});
+
+test("focusing the empty tags field suggests every tag not yet chosen", async () => {
+  const { user } = await openApp();
+  await chooseFromTaskMenu(user, "Artigo 1", "Editar");
+  await user.click(tagField());
+  const offered = screen.getAllByRole("option").map((option) => option.textContent);
+  const notChosen = userTags(monday).map((tag) => tag.name).filter((name) => !["Fichamento", "Metodologia", "Sociologia"].includes(name));
+  expect(notChosen.length).toBeGreaterThan(0);
+  expect(offered).toEqual(notChosen);
 });
 
 test("editing Artigo 1 opens with its tags and Backspace takes the last one off", async () => {

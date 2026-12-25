@@ -1,6 +1,6 @@
 import { useId, useRef, useState, type ReactNode } from "react";
 import { DIFFICULTY_LEVELS, IMPORTANCE_LEVELS, URGENCY_LEVELS, type DifficultyLevel, type Task, type UrgencyLevel } from "@/api/types";
-import { allTasks, prerequisiteLabelOf } from "@/api/snapshot";
+import { openTasks, prerequisiteLabelOf } from "@/api/snapshot";
 import { Notice } from "@/components/Notice";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -73,7 +73,7 @@ export function TaskDialog({ task, onClose }: { task: Task | null; onClose: () =
   const deadlineField = useRef<HTMLInputElement>(null);
   const notesEditor = useRef<NotesEditorHandle>(null);
   const set = <K extends keyof FormValues>(key: K) => (value: FormValues[K]) => setValues((current) => ({ ...current, [key]: value }));
-  const candidates = allTasks(library.snapshot).filter((ranked) => ranked.task.id !== task?.id);
+  const candidates = openTasks(library.snapshot).filter((ranked) => ranked.task.id !== task?.id);
 
   const submit = async () => {
     const result = toDraft(values, deadlineField.current?.validity.badInput ?? false);

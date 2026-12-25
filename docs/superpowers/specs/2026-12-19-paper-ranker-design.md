@@ -124,8 +124,9 @@ Referência: `docs/superpowers/mocks/recomendacao.html`, que é a fonte da verda
 - **Depois** (a fila, a partir do nº 2) e **Conhecimento extra** ficam lado a lado; sem extras, a fila ocupa a largura toda. Cada tarefa ocupa uma linha: título, pré-requisitos e notas cortados, e à direita as etiquetas e os atributos.
 - **Etiquetas** de urgência e importância sempre visíveis, com cor por nível. Valores herdados aparecem marcados, com a origem.
 - **Tags** em pílulas com a cor de cada uma: por extenso no bloco e no cartão; nas linhas, logo depois do título, no máximo 2 e "+N". No painel Conhecimento extra, a própria tag não se repete.
-- **Notas** aparecem no cartão de cada tarefa, quando preenchidas (decidido pelo usuário em 2026-12-19): inteiras na Próxima tarefa e no cartão em andamento, cortadas numa linha nas listas, sempre com o negrito e o itálico que ela escreveu. Na tabela da visão Tarefas, ficam no editor.
-- **Editar e Excluir** ficam no menu ⋯ de cada tarefa.
+- **Notas** aparecem no cartão de cada tarefa, quando preenchidas (decidido pelo usuário em 2026-12-19): inteiras na Próxima tarefa e no cartão em andamento, cortadas numa linha nas listas, sempre com o negrito e o itálico que ela escreveu. Na tabela da visão Tarefas, ficam na janela da tarefa.
+- **Janela da tarefa:** clicar numa tarefa (linha, bloco Próxima tarefa ou cartão em andamento) abre a janela da tarefa, que mostra tudo sobre ela, com Editar no topo. Regras: `docs/superpowers/specs/2026-12-25-visualizador-da-tarefa-design.md`; aparência: `docs/superpowers/mocks/tarefa.html`.
+- **Editar e Excluir** ficam no menu ⋯ de cada tarefa; Editar também fica no topo da janela da tarefa.
 - **Artigo:** tarefa com artigo mostra "Abrir artigo" na Próxima tarefa e um ícone ao lado do título nas outras; um clique abre o link no navegador ou o arquivo no programa padrão. Avisos: `docs/superpowers/mocks/artigo.html`. Regras: `docs/superpowers/specs/2026-12-23-artigo-da-tarefa-design.md`.
 - **Formulário** de criar e editar, numa janela no centro (`docs/superpowers/mocks/formulario.html`): título, urgência e importância em destaque, pré-requisitos num campo de busca com as escolhidas em etiquetas, notas, artigo (caminho ou link, com "Escolher arquivo…"), Conhecimento extra, Tags (buscar ou criar na hora), e os campos opcionais restantes em "Mais detalhes".
 - Como cada parte se parece: os mocks. Como se comporta (baralho, botões que aparecem ao passar o mouse, "Mais detalhes"): seção 4 do design novo.
@@ -148,7 +149,7 @@ As tarefas pendentes e em andamento numa tabela, com **todos os atributos em col
 - Filtros: Urgência, Importância, Extras (Todas / Só extras / Sem extras) e Tag (as tags do usuário, com "Qualquer uma (OU)" ou "Todas (E)"), combinando entre si, e busca pelo título. Não há filtro de status.
 - **Concluídas não aparecem na tabela.** Elas continuam salvas e ficam em "Concluídas (n)" na Recomendação.
 - Clicar no cabeçalho ordena por aquela coluna.
-- Clicar no título abre a edição, com pré-requisitos e notas.
+- Clicar numa linha abre a janela da tarefa (a mesma da Recomendação), com Editar no topo.
 - Cada linha tem ações diretas: começar/pausar e concluir, com editar e excluir no menu ⋯; elas aparecem ao passar o mouse sobre a linha (a linha "Artigo 1" acima). É assim que ela escolhe uma tarefa diferente da recomendada.
 - Ordenação e filtros escolhidos são lembrados entre aberturas do app (minha decisão).
 

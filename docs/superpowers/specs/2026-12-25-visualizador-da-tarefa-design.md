@@ -23,7 +23,7 @@ Ver tudo sobre uma tarefa num lugar só, sem cair direto no formulário e sem o 
 - Artigo: ícone e endereço como link, que abre o arquivo ou o link (o mesmo `useOpenArticle`).
 - Tags: pílulas na ordem pt-BR, com **Conhecimento extra sempre primeiro**. A Extra não tem linha própria no modo ver. No modo editar, ela continua sendo a caixa de seleção do formulário.
 - Dificuldade: só o número. Páginas: o número. Tempo estimado: o formato do resto do app (`~4h`, `~40min`). Prazo: dia da semana por extenso, com a inicial maiúscula, e a data completa ("Sexta 25/12/2026"). Esse formato vale só nesta janela: linhas e tabela continuam com "sex 25/12".
-- Rodapé, no lugar de Cancelar/Salvar: à esquerda, status, posição na fila ("nº 2 na fila"; para extras, "fora da fila"; nada para em andamento e concluídas), "concluída em" quando houver, e "criada em DD/MM/AAAA, HH:MM" no horário local. À direita, o botão **Fechar**. Esc e clique fora também fecham.
+- Rodapé, no lugar de Cancelar/Salvar: à esquerda, status, posição na fila ("nº 2 na fila"; para extras, "fora da fila"; nada para em andamento e concluídas), "concluída em" quando houver, e "criada em DD/MM/AAAA HH:MM" no horário local (o formato de `formatDateTime`). À direita, o botão **Fechar**. Esc e clique fora também fecham.
 
 ## Altura
 
@@ -50,7 +50,7 @@ As notas nunca ficam numa caixa com rolagem própria. A janela cresce na vertica
 ## Fica para quem constrói
 
 - Como dividir o `TaskDialog` em peças de leitura e edição, e onde mora o estado do modo (`DialogsProvider` ou a própria janela).
-- A transição da altura ao trocar de modo (o modo editar tem o campo Título e é uns 40 px mais alto no topo). Deve ser suave e respeitar `prefers-reduced-motion`.
+- A transição da altura ao trocar de modo (o modo editar tem o campo Título e é mais alto). Decidido na execução: troca instantânea, sem animar a altura; a janela segue centralizada.
 - Para onde vai o foco ao trocar de modo: na ida, o primeiro campo, como no formulário de hoje; na volta, o botão Editar.
 - Quais testes de hoje, que esperam o formulário ao clicar na linha, passam a esperar o modo ver.
 - Atualizar o spec principal (seção 5, "Clicar no título abre a edição") e o `.agents/ui.md` quando o comportamento mudar.

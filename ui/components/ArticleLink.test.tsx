@@ -102,7 +102,7 @@ test("a failure to open shows the core message in the app notice", async () => {
     snapshot: monday,
     handlers: {
       open_article: () => {
-        throw NOT_FOUND;
+        throw { message: NOT_FOUND };
       },
     },
   });
@@ -120,7 +120,7 @@ test("opening an article after a failed attempt clears the notice", async () => 
     handlers: {
       open_article: () => {
         attempts += 1;
-        if (attempts === 1) throw NOT_FOUND;
+        if (attempts === 1) throw { message: NOT_FOUND };
         return null;
       },
     },

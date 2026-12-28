@@ -3,7 +3,7 @@ use std::sync::Mutex;
 
 use paper_ranker_lib::desktop::{Desktop, FileDialog, SharedDesktop};
 use paper_ranker_lib::{backend::Backend, with_commands};
-use serde_json::Value;
+use serde_json::{json, Value};
 use tauri::ipc::{CallbackFn, InvokeBody};
 use tauri::test::{mock_builder, mock_context, noop_assets, MockRuntime, INVOKE_KEY};
 use tauri::webview::InvokeRequest;
@@ -76,6 +76,14 @@ pub fn invoke(app: &App, cmd: &str, args: Value) -> Result<Value, Value> {
         invoke_key: INVOKE_KEY.to_string(),
     };
     tauri::test::get_ipc_response(&app.window, request).map(|body| body.deserialize::<Value>().unwrap())
+}
+
+pub fn refusal(message: impl ToString) -> Value {
+    json!({ "message": message.to_string() })
+}
+
+pub fn field_refusal(field: &str, message: impl ToString) -> Value {
+    json!({ "field": field, "message": message.to_string() })
 }
 
 pub fn titles(section: &Value) -> Vec<&str> {

@@ -61,7 +61,8 @@ O `tauri-plugin-single-instance` faz com que abrir o app de novo só traga a jan
 
 - Os comandos ficam em `src-tauri/src/commands.rs` e são registrados por `with_commands`.
 - Todos são `async`, para não travar a janela durante o `busy_timeout` de 5 s.
-- Os que alteram dados devolvem `Result<Snapshot, String>`: o retrato completo, ou a mensagem em pt-BR. As exceções são `open_article` e `cancel_import` (`()`), `check_article` (texto ou `null`), `pick_article` e `export_backup` (caminho ou `null`), `inspect_backup` (`BackupSummary` ou `null`) e `damaged_database` (caminho ou `null`).
+- Os que alteram dados devolvem o retrato completo. As exceções são `open_article` e `cancel_import` (`()`), `pick_article` e `export_backup` (caminho ou `null`), `inspect_backup` (`BackupSummary` ou `null`) e `damaged_database` (caminho ou `null`).
+- Toda recusa de comando chega como `{ field?, message }` (`CommandError`, `src-tauri/src/error.rs`): `message` em pt-BR e, quando o core aponta um campo do rascunho (`ValidationError::field`), o nome dele em `field`. As demais não têm `field`. Recusas do próprio Tauri (argumento que não desserializa) chegam como texto.
 - Os argumentos chegam do JS em camelCase: `{ id }` e `{ draft: { title, urgency, importance, … } }`.
 - Tags: `create_tag { draft: { name, color } }`, `update_tag { id, draft }` e `delete_tag { id }` devolvem o retrato, como os de tarefa.
 - Os testes IPC (`src-tauri/tests/commands.rs`) invocam cada comando pelo `tauri::test`, com uma pasta temporária. Eles nunca tocam na pasta de dados real.
@@ -78,7 +79,7 @@ A tela não é confiável para escolher em que arquivo o app mexe.
 
 ## Artigo
 
-- `check_article { text }` não lê dados: devolve o texto normalizado, `null` se vazio, ou a mensagem do core.
+- O texto do artigo vai no rascunho; `create_task` e `update_task` o normalizam, e a recusa volta com `field: "article"`.
 - `open_article { id }` lê a tarefa gravada e revalida com `classify_article` antes de pedir qualquer coisa ao sistema, então um caminho de rede ou um `.exe` já gravado é recusado. Sem artigo, responde "Essa tarefa não tem artigo."; arquivo ausente, "Arquivo não encontrado: …". Não altera dados.
 - `pick_article` abre o seletor nativo com o filtro "Artigo" (`ARTICLE_EXTENSIONS`) e devolve `null` se cancelado. O caminho escolhido não é confiável: quem valida é o salvar.
 - Os pedidos ao sistema passam pela trait `Desktop` (`src-tauri/src/desktop.rs`). `run()` registra a `SystemDesktop` (`tauri-plugin-opener` e `tauri-plugin-dialog`, chamados do Rust); os testes IPC usam `RefusingDesktop` (o padrão em `tests/support/`) ou `RecordingDesktop` (`tests/support/recording.rs`).

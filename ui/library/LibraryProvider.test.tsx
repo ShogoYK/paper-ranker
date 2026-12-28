@@ -75,7 +75,7 @@ test("a failed action shows the core message and keeps the snapshot", async () =
   mockCommands({
     get_snapshot: () => monday,
     start_task: () => {
-      throw "Não é possível começar uma tarefa em andamento.";
+      throw { message: "Não é possível começar uma tarefa em andamento." };
     },
   });
   const user = userEvent.setup();
@@ -93,7 +93,7 @@ test("save returns the core message instead of setting the banner", async () => 
   mockCommands({
     get_snapshot: () => monday,
     create_task: () => {
-      throw "O título não pode ficar vazio.";
+      throw { message: "O título não pode ficar vazio." };
     },
   });
   const user = userEvent.setup();

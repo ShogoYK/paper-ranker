@@ -8,6 +8,7 @@ use tauri::State;
 use crate::backend::{AppLibrary, Backend, Outcome};
 use crate::backup_file::{self, backup_file_name, EXPORT_DIALOG, IMPORT_DIALOG};
 use crate::desktop::{FileDialog, SharedDesktop};
+use crate::error::CommandError;
 
 const ARTICLE_FILTER: &str = "Artigo";
 
@@ -17,90 +18,86 @@ fn backend<'a>(state: &'a Shared<'_>) -> MutexGuard<'a, Backend> {
     state.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-fn run(state: &Shared<'_>, command: impl FnOnce(&mut AppLibrary) -> Outcome) -> Result<Snapshot, String> {
+fn run(state: &Shared<'_>, command: impl FnOnce(&mut AppLibrary) -> Outcome) -> Result<Snapshot, CommandError> {
     backend(state).run(command)
 }
 
 #[tauri::command]
-pub async fn get_snapshot(state: Shared<'_>) -> Result<Snapshot, String> {
+pub async fn get_snapshot(state: Shared<'_>) -> Result<Snapshot, CommandError> {
     run(&state, |lib| lib.snapshot())
 }
 
 #[tauri::command]
-pub async fn create_task(state: Shared<'_>, draft: TaskDraft) -> Result<Snapshot, String> {
+pub async fn create_task(state: Shared<'_>, draft: TaskDraft) -> Result<Snapshot, CommandError> {
     run(&state, |lib| lib.create(draft, Utc::now()))
 }
 
 #[tauri::command]
-pub async fn update_task(state: Shared<'_>, id: TaskId, draft: TaskDraft) -> Result<Snapshot, String> {
+pub async fn update_task(state: Shared<'_>, id: TaskId, draft: TaskDraft) -> Result<Snapshot, CommandError> {
     run(&state, |lib| lib.update(id, draft))
 }
 
 #[tauri::command]
-pub async fn check_article(text: String) -> Result<Option<String>, String> {
-    pr_core::normalize_article(&text).map_err(|e| e.to_string())
-}
-
-#[tauri::command]
-pub async fn open_article(state: Shared<'_>, desktop: State<'_, SharedDesktop>, id: TaskId) -> Result<(), String> {
+pub async fn open_article(state: Shared<'_>, desktop: State<'_, SharedDesktop>, id: TaskId) -> Result<(), CommandError> {
     let task = backend(&state).run(|lib| lib.task(id))?;
-    let stored = task.article.ok_or_else(|| "Essa tarefa não tem artigo.".to_string())?;
-    match classify_article(&stored).map_err(|e| e.to_string())? {
-        Article::Link(url) => desktop.open_url(url),
-        Article::File(path) if Path::new(path).is_file() => desktop.open_path(Path::new(path)),
+    let stored = task.article.ok_or("Essa tarefa não tem artigo.")?;
+    match classify_article(&stored)? {
+        Article::Link(url) => Ok(desktop.open_url(url)?),
+        Article::File(path) if Path::new(path).is_file() => Ok(desktop.open_path(Path::new(path))?),
         Article::File(path) => Err(format!(
             "Arquivo não encontrado: {path}. Ele pode ter sido movido ou apagado. Edite a tarefa para apontar o novo lugar."
-        )),
+        )
+        .into()),
     }
 }
 
 #[tauri::command]
-pub async fn pick_article(desktop: State<'_, SharedDesktop>) -> Result<Option<PathBuf>, String> {
-    desktop.pick_file(&FileDialog { title: None, filter: ARTICLE_FILTER, extensions: &ARTICLE_EXTENSIONS })
+pub async fn pick_article(desktop: State<'_, SharedDesktop>) -> Result<Option<PathBuf>, CommandError> {
+    Ok(desktop.pick_file(&FileDialog { title: None, filter: ARTICLE_FILTER, extensions: &ARTICLE_EXTENSIONS })?)
 }
 
 #[tauri::command]
-pub async fn start_task(state: Shared<'_>, id: TaskId) -> Result<Snapshot, String> {
+pub async fn start_task(state: Shared<'_>, id: TaskId) -> Result<Snapshot, CommandError> {
     run(&state, |lib| lib.start(id))
 }
 
 #[tauri::command]
-pub async fn pause_task(state: Shared<'_>, id: TaskId) -> Result<Snapshot, String> {
+pub async fn pause_task(state: Shared<'_>, id: TaskId) -> Result<Snapshot, CommandError> {
     run(&state, |lib| lib.pause(id))
 }
 
 #[tauri::command]
-pub async fn complete_task(state: Shared<'_>, id: TaskId) -> Result<Snapshot, String> {
+pub async fn complete_task(state: Shared<'_>, id: TaskId) -> Result<Snapshot, CommandError> {
     run(&state, |lib| lib.complete(id, Utc::now()))
 }
 
 #[tauri::command]
-pub async fn reopen_task(state: Shared<'_>, id: TaskId) -> Result<Snapshot, String> {
+pub async fn reopen_task(state: Shared<'_>, id: TaskId) -> Result<Snapshot, CommandError> {
     run(&state, |lib| lib.reopen(id))
 }
 
 #[tauri::command]
-pub async fn delete_task(state: Shared<'_>, id: TaskId) -> Result<Snapshot, String> {
+pub async fn delete_task(state: Shared<'_>, id: TaskId) -> Result<Snapshot, CommandError> {
     run(&state, |lib| lib.delete(id))
 }
 
 #[tauri::command]
-pub async fn create_tag(state: Shared<'_>, draft: TagDraft) -> Result<Snapshot, String> {
+pub async fn create_tag(state: Shared<'_>, draft: TagDraft) -> Result<Snapshot, CommandError> {
     run(&state, |lib| lib.create_tag(draft))
 }
 
 #[tauri::command]
-pub async fn update_tag(state: Shared<'_>, id: TagId, draft: TagDraft) -> Result<Snapshot, String> {
+pub async fn update_tag(state: Shared<'_>, id: TagId, draft: TagDraft) -> Result<Snapshot, CommandError> {
     run(&state, |lib| lib.update_tag(id, draft))
 }
 
 #[tauri::command]
-pub async fn delete_tag(state: Shared<'_>, id: TagId) -> Result<Snapshot, String> {
+pub async fn delete_tag(state: Shared<'_>, id: TagId) -> Result<Snapshot, CommandError> {
     run(&state, |lib| lib.delete_tag(id))
 }
 
 #[tauri::command]
-pub async fn export_backup(state: Shared<'_>, desktop: State<'_, SharedDesktop>) -> Result<Option<PathBuf>, String> {
+pub async fn export_backup(state: Shared<'_>, desktop: State<'_, SharedDesktop>) -> Result<Option<PathBuf>, CommandError> {
     let Some(path) = desktop.pick_save_file(&EXPORT_DIALOG, &backup_file_name(Local::now()))? else {
         return Ok(None);
     };
@@ -110,7 +107,7 @@ pub async fn export_backup(state: Shared<'_>, desktop: State<'_, SharedDesktop>)
 }
 
 #[tauri::command]
-pub async fn inspect_backup(state: Shared<'_>, desktop: State<'_, SharedDesktop>) -> Result<Option<BackupSummary>, String> {
+pub async fn inspect_backup(state: Shared<'_>, desktop: State<'_, SharedDesktop>) -> Result<Option<BackupSummary>, CommandError> {
     backend(&state).forget_import();
     let Some(path) = desktop.pick_file(&IMPORT_DIALOG)? else {
         return Ok(None);
@@ -122,22 +119,22 @@ pub async fn inspect_backup(state: Shared<'_>, desktop: State<'_, SharedDesktop>
 }
 
 #[tauri::command]
-pub async fn import_backup(state: Shared<'_>) -> Result<Snapshot, String> {
+pub async fn import_backup(state: Shared<'_>) -> Result<Snapshot, CommandError> {
     backend(&state).confirm_import(Utc::now())
 }
 
 #[tauri::command]
-pub async fn cancel_import(state: Shared<'_>) -> Result<(), String> {
+pub async fn cancel_import(state: Shared<'_>) -> Result<(), CommandError> {
     backend(&state).forget_import();
     Ok(())
 }
 
 #[tauri::command]
-pub async fn damaged_database(state: Shared<'_>) -> Result<Option<PathBuf>, String> {
+pub async fn damaged_database(state: Shared<'_>) -> Result<Option<PathBuf>, CommandError> {
     Ok(backend(&state).damaged_database())
 }
 
 #[tauri::command]
-pub async fn set_aside_damaged_database(state: Shared<'_>) -> Result<Snapshot, String> {
+pub async fn set_aside_damaged_database(state: Shared<'_>) -> Result<Snapshot, CommandError> {
     backend(&state).set_aside_damaged_database(Utc::now())
 }

@@ -1,12 +1,14 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { commands } from "@/api/commands";
-import type { Snapshot, TagDraft, TagId, TaskDraft, TaskId } from "@/api/types";
+import type { CommandError, Snapshot, TagDraft, TagId, TaskDraft, TaskId } from "@/api/types";
 import { Notice } from "@/components/Notice";
 import { Button } from "@/components/ui/button";
 
-export type Outcome = { kind: "done" } | { kind: "ignored" } | { kind: "failed"; message: string };
+type Failed = { kind: "failed" } & CommandError;
 
-export type SnapshotOutcome = { kind: "done"; snapshot: Snapshot } | { kind: "ignored" } | { kind: "failed"; message: string };
+export type Outcome = { kind: "done" } | { kind: "ignored" } | Failed;
+
+export type SnapshotOutcome = { kind: "done"; snapshot: Snapshot } | { kind: "ignored" } | Failed;
 
 interface Actions {
   start(id: TaskId): Promise<void>;
@@ -40,8 +42,16 @@ interface Setters {
 
 const LibraryContext = createContext<Library | null>(null);
 
+function isCommandError(reason: unknown): reason is CommandError {
+  return typeof reason === "object" && reason !== null && "message" in reason && typeof reason.message === "string";
+}
+
+function errorOf(reason: unknown): CommandError {
+  return isCommandError(reason) ? reason : { message: String(reason) };
+}
+
 export function messageOf(reason: unknown): string {
-  return typeof reason === "string" ? reason : String(reason);
+  return errorOf(reason).message;
 }
 
 function requestSnapshot(setLoad: Setters["setLoad"]) {
@@ -65,7 +75,7 @@ function createActions({ setLoad, setBusy, setError }: Setters): Actions {
       setLoad({ kind: "ready", snapshot });
       return { kind: "done", snapshot };
     } catch (reason) {
-      return { kind: "failed", message: messageOf(reason) };
+      return { kind: "failed", ...errorOf(reason) };
     } finally {
       inFlight = false;
       setBusy(false);

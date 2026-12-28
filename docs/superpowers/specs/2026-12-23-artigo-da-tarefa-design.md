@@ -42,7 +42,7 @@ Tudo isto mora em `crates/pr-core`, num lugar só.
 - **Link:** começa com `http://` ou `https://` (sem diferenciar maiúsculas no esquema) e tem um endereço depois, sem espaços nem barras invertidas. Qualquer outro esquema (`file:`, `javascript:`, `mailto:` …) é recusado.
 - **Arquivo:** caminho absoluto, julgado por uma regra fixa que não depende do sistema em que o app roda: letra de unidade (`C:\…` ou `C:/…`) ou POSIX (`/…`). `\a.pdf` é relativo, e `:` depois da unidade é recusado (fluxos alternativos do NTFS). **Caminho de rede é recusado** (`\\servidor\…`, `//servidor/…`): abrir um faria o próprio app acessar a rede e poderia enviar as credenciais do Windows a outro computador (decidido pelo usuário em 2026-12-23, depois da revisão final). Vale para qualquer texto que comece com dois separadores, inclusive `\\?\` e `\\.\`. Uma unidade de rede mapeada (`Z:\`) não se distingue de um disco local e é aceita (limite conhecido). Assim o resultado é o mesmo em qualquer máquina e nos testes. O caminho é guardado como foi digitado, com extensão na lista de leitura, sem diferenciar maiúsculas: `.pdf`, `.epub`, `.doc`, `.docx`, `.odt`, `.pptx`, `.txt`, `.md`, `.html`, `.htm`. Qualquer outra é recusada. Caracteres de controle são recusados em links e caminhos. A lista vive no core; a mensagem de erro e o filtro do seletor de arquivos saem dela.
 - **Ao salvar, não se confere se o arquivo existe** (um pendrive desconectado não pode impedir a edição). A existência é conferida só ao abrir.
-- **Mensagens (pt-BR),** mostradas embaixo do campo, como os outros erros do formulário. Para isso, o formulário chama antes de salvar um comando de checagem do core (`check_article`), que devolve o texto normalizado ou a mensagem; o salvar continua validando no core, como rede de segurança, e um erro ali cai no aviso do formulário. O contrato de erro dos comandos de salvar não muda.
+- **Mensagens (pt-BR),** mostradas embaixo do campo, como os outros erros do formulário. A recusa vem do próprio salvar, que devolve `{ field, message }` (revisto em 2026-12-28; antes havia um comando de checagem à parte).
   - caminho de rede: "Caminho de rede não é aceito. Copie o arquivo para o computador e use o caminho local.";
   - tipo não aceito: "Tipo de arquivo não aceito. Use PDF, EPUB, DOC, DOCX, ODT, PPTX, TXT, MD ou HTML, ou um link que comece com http:// ou https://." (texto do mock `artigo.html`; a lista de extensões vem da lista do core);
   - link com espaço ou barra invertida, caminho relativo, e texto que não é caminho nem link: uma mensagem própria para cada um, no mesmo tom (`ArticleError`, em `article.rs`).
@@ -79,7 +79,7 @@ Tudo isto mora em `crates/pr-core`, num lugar só.
 - Esquema do link sem diferenciar maiúsculas; outros esquemas recusados.
 - Seletor de arquivo pelo Rust, com o filtro da lista do core.
 - Leitura do banco e importação de backup não recusam artigo fora da regra; a recusa fica no salvar e no abrir (seção 5).
-- Erro do campo embaixo dele via `check_article` antes de salvar (seção 5).
+- Erro do campo embaixo dele (seção 5).
 - Cópia `.bak` com data e hora quando o nome já existe; sem cópia para banco novo (seção 7).
 - Caminho absoluto por regra fixa, igual em qualquer sistema (seção 5).
 - Caminho de rede recusado (decidido pelo usuário, seção 5).

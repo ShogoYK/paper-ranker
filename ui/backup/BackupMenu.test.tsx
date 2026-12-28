@@ -38,7 +38,7 @@ test("erro ao exportar aparece como veio", async () => {
   const message = "Não foi possível salvar o backup em C:\\b.json: acesso negado";
   const { user } = await openMenu({
     export_backup: () => {
-      throw message;
+      throw { message: message };
     },
   });
   await user.click(screen.getByRole("menuitem", { name: "Exportar dados" }));
@@ -88,7 +88,7 @@ test("cancelar o diálogo de abrir não abre a confirmação", async () => {
 test("arquivo inválido mostra a mensagem do core e não abre a confirmação", async () => {
   const { user, calls } = await openMenu({
     inspect_backup: () => {
-      throw invalid;
+      throw { message: invalid };
     },
   });
   await user.click(screen.getByRole("menuitem", { name: "Importar dados" }));
@@ -101,7 +101,7 @@ test("falha ao importar mantém a tela e mostra a mensagem", async () => {
   const { user } = await openMenu({
     inspect_backup: () => summary,
     import_backup: () => {
-      throw invalid;
+      throw { message: invalid };
     },
   });
   await user.click(screen.getByRole("menuitem", { name: "Importar dados" }));

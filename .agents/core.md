@@ -6,7 +6,7 @@ Rust puro, sem Tauri nem banco. As regras de negócio estão no spec (seções 3
 
 | Módulo | Responsabilidade |
 |---|---|
-| `task.rs` | `Task`, `TaskDraft`, `TaskId`, valores validados (`Urgency`, `Importance`, `Difficulty`), `ValidationError` |
+| `task.rs` | `Task`, `TaskDraft`, `TaskId`, valores validados (`Urgency`, `Importance`, `Difficulty`), `ValidationError` e `DraftField` (o campo do rascunho que cada erro aponta) |
 | `tag.rs` | `Tag`, `TagDraft`, `TagId` (`TagId::EXTRA` fixo), `EXTRA_TAG_NAME`, `EXTRA_TAG_COLOR`, a regra de nome (`normalize_name`, `refuse_duplicate_name`) e de cor (`normalize_color`), `refuse_unknown_tags` e `TagError`, com as mensagens em pt-BR |
 | `backup.rs` | `Backup` (envelope JSON versionado, `to_json`, `parse`), `BackupSummary`, `BackupError` |
 | `article.rs` | o campo Artigo: `ARTICLE_EXTENSIONS`, `normalize_article` (salvar), `classify_article` (abrir; diz se é `Article::Link` ou `Article::File`) e `ArticleError`, com as mensagens em pt-BR |

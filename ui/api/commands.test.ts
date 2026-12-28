@@ -29,7 +29,6 @@ test("each command invokes its Tauri name with camelCase arguments", async () =>
     complete_task: answer,
     reopen_task: answer,
     delete_task: answer,
-    check_article: ({ text }) => text,
     pick_article: () => null,
     open_article: () => null,
     create_tag: answer,
@@ -50,7 +49,6 @@ test("each command invokes its Tauri name with camelCase arguments", async () =>
   await commands.completeTask(id);
   await commands.reopenTask(id);
   await expect(commands.deleteTask(id)).resolves.toEqual(monday);
-  await expect(commands.checkArticle("https://exemplo.org/a")).resolves.toBe("https://exemplo.org/a");
   await expect(commands.pickArticle()).resolves.toBeNull();
   await expect(commands.openArticle(id)).resolves.toBeNull();
   const tagDraft = { name: "Teoria", color: "#B39DDB" };
@@ -72,7 +70,6 @@ test("each command invokes its Tauri name with camelCase arguments", async () =>
     { cmd: "complete_task", args: { id } },
     { cmd: "reopen_task", args: { id } },
     { cmd: "delete_task", args: { id } },
-    { cmd: "check_article", args: { text: "https://exemplo.org/a" } },
     { cmd: "pick_article", args: {} },
     { cmd: "open_article", args: { id } },
     { cmd: "create_tag", args: { draft: tagDraft } },
@@ -88,10 +85,10 @@ test("each command invokes its Tauri name with camelCase arguments", async () =>
 test("a rejected command surfaces the core message", async () => {
   mockCommands({
     start_task: () => {
-      throw "Não é possível começar uma tarefa em andamento.";
+      throw { message: "Não é possível começar uma tarefa em andamento." };
     },
   });
-  await expect(commands.startTask(idOf(monday, "Artigo 1"))).rejects.toBe("Não é possível começar uma tarefa em andamento.");
+  await expect(commands.startTask(idOf(monday, "Artigo 1"))).rejects.toEqual({ message: "Não é possível começar uma tarefa em andamento." });
 });
 
 test("fixtures match the TypeScript contract", () => {

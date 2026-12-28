@@ -46,7 +46,7 @@ test("a malformed hex shows the core refusal, Esc brings back the saved value, a
   const { user, calls } = await openTags({
     update_tag: () => {
       attempt += 1;
-      if (attempt === 1) throw "A cor precisa estar no formato #RRGGBB.";
+      if (attempt === 1) throw { message: "A cor precisa estar no formato #RRGGBB." };
       return recolored("Orientação", "#2F5D8A");
     },
   });
@@ -70,7 +70,7 @@ test("a malformed hex shows the core refusal, Esc brings back the saved value, a
 test("renaming Sociologia to metodologia shows the core refusal under the row", async () => {
   const { user, calls } = await openTags({
     update_tag: () => {
-      throw "Já existe uma tag com esse nome.";
+      throw { message: "Já existe uma tag com esse nome." };
     },
   });
   await user.clear(nameField("Sociologia"));
@@ -193,7 +193,7 @@ test("leaving the new tag empty or pressing Esc discards it without creating any
 test("a refused new name shows the core message under the new row and keeps what was typed", async () => {
   const { user } = await openTags({
     create_tag: () => {
-      throw "Já existe uma tag com esse nome.";
+      throw { message: "Já existe uma tag com esse nome." };
     },
   });
   await user.click(tagsDialog().getByRole("button", { name: "+ Nova tag" }));

@@ -17,8 +17,7 @@ export interface FormValues {
   article: string;
 }
 
-export type FormDraft = Omit<TaskDraft, "article">;
-export type DraftResult = { draft: FormDraft } | { field: keyof FormValues; message: string };
+export type DraftResult = { draft: TaskDraft } | { field: keyof FormValues; message: string };
 
 const NOT_A_WHOLE_NUMBER = "Use um número inteiro, sem vírgula.";
 const LARGEST_STORED_NUMBER = 4_294_967_295;
@@ -112,6 +111,7 @@ export function toDraft(values: FormValues, dateFieldIncomplete = false): DraftR
         deadline: calendarDate(values, dateFieldIncomplete),
         prerequisites: values.prerequisites,
         notes: values.notes,
+        article: values.article || null,
       },
     };
   } catch (error) {

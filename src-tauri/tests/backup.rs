@@ -8,7 +8,7 @@ use paper_ranker_lib::backup_file::backup_file_name;
 use pr_core::{ArticleError, Backup, Tag, EXTRA_TAG_COLOR};
 use recording::{recorded, DesktopCall, Dialog, RecordingDesktop};
 use serde_json::{json, Value};
-use support::{app, app_in, invoke, titles, App};
+use support::{app, app_in, field_refusal, invoke, refusal, titles, App};
 
 fn every_id(snapshot: &Value) -> Vec<Value> {
     ["inProgress", "queue", "extras", "done"]
@@ -136,7 +136,7 @@ fn import_keeps_an_article_outside_the_rule() {
     let imported = snapshot(&app);
     let task = imported["queue"].as_array().unwrap().iter().find(|r| r["task"]["title"] == kept.0.as_str()).unwrap();
     let refused = invoke(&app, "open_article", json!({ "id": task["task"]["id"] })).unwrap_err();
-    assert_eq!(refused, json!(ArticleError::UnsupportedType.to_string()));
+    assert_eq!(refused, field_refusal("article", ArticleError::UnsupportedType));
     assert!(!desktop.calls().iter().any(|call| matches!(call, DesktopCall::OpenUrl(_) | DesktopCall::OpenPath(_))));
 }
 
@@ -203,7 +203,7 @@ fn cancelling_the_backup_dialogs_writes_and_reads_nothing() {
     let before = snapshot(&app);
     assert_eq!(invoke(&app, "export_backup", json!({})).unwrap(), Value::Null);
     assert_eq!(invoke(&app, "inspect_backup", json!({})).unwrap(), Value::Null);
-    assert_eq!(confirm_import(&app).unwrap_err(), json!(NOTHING_CHOSEN));
+    assert_eq!(confirm_import(&app).unwrap_err(), refusal(NOTHING_CHOSEN));
     assert_eq!(snapshot(&app), before);
     assert!(safety_copies(&app).is_empty());
 }
@@ -222,7 +222,7 @@ fn a_path_sent_by_the_screen_is_never_used() {
     assert_eq!(invoke(&app, "export_backup", json!({ "path": planted })).unwrap(), Value::Null);
     assert!(!planted.exists());
     assert_eq!(invoke(&app, "inspect_backup", json!({ "path": path })).unwrap(), Value::Null);
-    assert_eq!(invoke(&app, "import_backup", json!({ "path": path })).unwrap_err(), json!(NOTHING_CHOSEN));
+    assert_eq!(invoke(&app, "import_backup", json!({ "path": path })).unwrap_err(), refusal(NOTHING_CHOSEN));
     assert!(every_id(&snapshot(&app)).is_empty());
     assert_eq!(std::fs::read(&path).unwrap(), exported);
 }
@@ -235,7 +235,7 @@ fn cancelling_the_confirmation_forgets_the_chosen_file() {
     export_to(&app, &desktop, &path);
     inspect(&app, &desktop, &path).unwrap();
     assert_eq!(invoke(&app, "cancel_import", json!({})).unwrap(), Value::Null);
-    assert_eq!(confirm_import(&app).unwrap_err(), json!(NOTHING_CHOSEN));
+    assert_eq!(confirm_import(&app).unwrap_err(), refusal(NOTHING_CHOSEN));
     assert_eq!(snapshot(&app), before);
     assert!(safety_copies(&app).is_empty());
 }
@@ -248,10 +248,10 @@ fn a_new_choice_that_fails_or_is_cancelled_forgets_the_previous_file() {
     inspect(&app, &desktop, &path).unwrap();
     desktop.choose(None);
     invoke(&app, "inspect_backup", json!({})).unwrap();
-    assert_eq!(confirm_import(&app).unwrap_err(), json!(NOTHING_CHOSEN));
+    assert_eq!(confirm_import(&app).unwrap_err(), refusal(NOTHING_CHOSEN));
     inspect(&app, &desktop, &path).unwrap();
     inspect(&app, &desktop, &app.data_dir().join("nao-existe.json")).unwrap_err();
-    assert_eq!(confirm_import(&app).unwrap_err(), json!(NOTHING_CHOSEN));
+    assert_eq!(confirm_import(&app).unwrap_err(), refusal(NOTHING_CHOSEN));
     assert!(safety_copies(&app).is_empty());
 }
 
@@ -261,7 +261,7 @@ fn one_confirmation_imports_only_once() {
     let path = backup_path(&app);
     export_to(&app, &desktop, &path);
     import_from(&app, &desktop, &path).unwrap();
-    assert_eq!(confirm_import(&app).unwrap_err(), json!(NOTHING_CHOSEN));
+    assert_eq!(confirm_import(&app).unwrap_err(), refusal(NOTHING_CHOSEN));
     assert_eq!(safety_copies(&app).len(), 1);
 }
 
@@ -275,7 +275,7 @@ fn a_file_changed_after_the_confirmation_is_not_imported() {
     std::fs::write(&path, Backup { exported_at: chrono::Utc::now(), tags: vec![Tag::extra(EXTRA_TAG_COLOR).unwrap()], tasks: vec![] }.to_json()).unwrap();
     assert_eq!(
         confirm_import(&app).unwrap_err(),
-        json!("O arquivo mudou depois da confirmação. Escolha-o de novo. Os dados atuais não foram alterados.")
+        refusal("O arquivo mudou depois da confirmação. Escolha-o de novo. Os dados atuais não foram alterados.")
     );
     assert_eq!(snapshot(&app), before);
     assert!(safety_copies(&app).is_empty());
@@ -288,9 +288,9 @@ fn invalid_file_is_refused_and_nothing_changes() {
     let path = backup_path(&app);
     export_to(&app, &desktop, &path);
     with_third_task_urgency_7(&path);
-    let message = json!("A tarefa nº 3 do backup tem dados inválidos. Os dados atuais não foram alterados.");
+    let message = refusal("A tarefa nº 3 do backup tem dados inválidos. Os dados atuais não foram alterados.");
     assert_eq!(inspect(&app, &desktop, &path).unwrap_err(), message);
-    assert_eq!(confirm_import(&app).unwrap_err(), json!(NOTHING_CHOSEN));
+    assert_eq!(confirm_import(&app).unwrap_err(), refusal(NOTHING_CHOSEN));
     assert_eq!(snapshot(&app), before);
     assert!(safety_copies(&app).is_empty());
 }
@@ -300,12 +300,12 @@ fn missing_or_binary_file_is_refused() {
     let (app, desktop) = populated();
     let missing = app.data_dir().join("nao-existe.json");
     let err = import_from(&app, &desktop, &missing).unwrap_err();
-    assert!(err.as_str().unwrap().starts_with("Não foi possível ler o arquivo"), "{err}");
+    assert!(err["message"].as_str().unwrap().starts_with("Não foi possível ler o arquivo"), "{err}");
     let binary = app.data_dir().join("binario.json");
     std::fs::write(&binary, [0xff, 0xfe, 0x00, 0x81]).unwrap();
     assert_eq!(
         import_from(&app, &desktop, &binary).unwrap_err(),
-        json!("Este arquivo não é um backup do Paper Ranker, ou está danificado. Os dados atuais não foram alterados.")
+        refusal("Este arquivo não é um backup do Paper Ranker, ou está danificado. Os dados atuais não foram alterados.")
     );
 }
 
@@ -357,7 +357,7 @@ const JOURNAL: &[u8] = b"journal quente de mentira";
 #[test]
 fn damaged_database_is_reported_with_its_path() {
     let app = app_in(dir_with(&[("paper-ranker.db", GARBAGE)]));
-    assert_eq!(invoke(&app, "get_snapshot", json!({})).unwrap_err(), json!(DAMAGED));
+    assert_eq!(invoke(&app, "get_snapshot", json!({})).unwrap_err(), refusal(DAMAGED));
     assert_eq!(invoke(&app, "damaged_database", json!({})).unwrap(), json!(app.data_dir().join("paper-ranker.db")));
 }
 
@@ -388,7 +388,7 @@ fn set_aside_refuses_when_database_is_not_damaged() {
     let app = app();
     populate(&app);
     let before = snapshot(&app);
-    assert_eq!(invoke(&app, "set_aside_damaged_database", json!({})).unwrap_err(), json!("Os dados abriram normalmente; nada foi movido."));
+    assert_eq!(invoke(&app, "set_aside_damaged_database", json!({})).unwrap_err(), refusal("Os dados abriram normalmente; nada foi movido."));
     assert_eq!(snapshot(&app), before);
 }
 
@@ -404,9 +404,9 @@ fn set_aside_refuses_a_newer_schema_database() {
     bytes[60..64].copy_from_slice(&99u32.to_be_bytes());
     std::fs::write(kept.path().join("paper-ranker.db"), &bytes).unwrap();
     let app = app_in(kept);
-    assert!(invoke(&app, "get_snapshot", json!({})).unwrap_err().as_str().unwrap().contains("versão mais nova"));
+    assert!(invoke(&app, "get_snapshot", json!({})).unwrap_err()["message"].as_str().unwrap().contains("versão mais nova"));
     assert_eq!(invoke(&app, "damaged_database", json!({})).unwrap(), Value::Null);
-    assert_eq!(invoke(&app, "set_aside_damaged_database", json!({})).unwrap_err(), json!("Os dados abriram normalmente; nada foi movido."));
+    assert_eq!(invoke(&app, "set_aside_damaged_database", json!({})).unwrap_err(), refusal("Os dados abriram normalmente; nada foi movido."));
     assert_eq!(std::fs::read(app.data_dir().join("paper-ranker.db")).unwrap(), bytes);
     assert_eq!(file_names(app.data_dir()), ["paper-ranker.db"]);
 }
@@ -420,7 +420,7 @@ fn import_is_refused_when_the_safety_copy_cannot_be_written() {
     std::fs::write(app.data_dir().join("backups"), "um arquivo no lugar da pasta").unwrap();
     let err = import_from(&app, &desktop, &path).unwrap_err();
     assert!(
-        err.as_str().unwrap().starts_with("Não foi possível guardar uma cópia dos dados atuais antes de importar. Nada foi importado."),
+        err["message"].as_str().unwrap().starts_with("Não foi possível guardar uma cópia dos dados atuais antes de importar. Nada foi importado."),
         "{err}"
     );
     assert_eq!(snapshot(&app), before);
@@ -436,7 +436,7 @@ fn set_aside_refuses_when_the_target_name_is_taken() {
     let taken = format!("paper-ranker.db.danificado-{}-journal", file_stamp(now));
     std::fs::write(dir.path().join(&taken), "de outra vez").unwrap();
     let err = backend.set_aside_damaged_database(now).unwrap_err();
-    assert!(err.ends_with("nada foi movido."), "{err}");
+    assert!(err.message.ends_with("nada foi movido."), "{err:?}");
     assert_eq!(std::fs::read(dir.path().join("paper-ranker.db")).unwrap(), GARBAGE);
     assert_eq!(std::fs::read(dir.path().join("paper-ranker.db-journal")).unwrap(), JOURNAL);
     assert_eq!(file_names(dir.path()), [String::from("paper-ranker.db"), "paper-ranker.db-journal".into(), taken]);
@@ -460,7 +460,7 @@ fn set_aside_puts_everything_back_when_a_move_fails() {
         std::fs::write(&journal, JOURNAL).unwrap();
         let lock = locked(&app.data_dir().join(blocked), 0);
         let err = invoke(&app, "set_aside_damaged_database", json!({})).unwrap_err();
-        let message = err.as_str().unwrap();
+        let message = err["message"].as_str().unwrap();
         assert!(message.starts_with("Não foi possível guardar o arquivo danificado") && message.ends_with("Nada foi movido."), "{blocked}: {err}");
         drop(lock);
         assert_eq!(file_names(app.data_dir()), ["paper-ranker.db", "paper-ranker.db-journal"], "{blocked}");
@@ -480,7 +480,7 @@ fn failed_export_leaves_the_old_file_intact() {
     desktop.choose(Some(path.clone()));
     let lock = locked(&path, SHARE_READ_WRITE);
     let err = invoke(&app, "export_backup", json!({})).unwrap_err();
-    assert!(err.as_str().unwrap().starts_with("Não foi possível salvar o backup em"), "{err}");
+    assert!(err["message"].as_str().unwrap().starts_with("Não foi possível salvar o backup em"), "{err}");
     drop(lock);
     assert_eq!(std::fs::read_to_string(&path).unwrap(), "velho");
     assert_eq!(file_names(path.parent().unwrap()), ["b.json"]);

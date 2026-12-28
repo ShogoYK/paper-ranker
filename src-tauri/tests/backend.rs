@@ -28,8 +28,8 @@ fn non_sqlite_file_leaves_the_app_usable_with_a_message_and_the_file_intact() {
     std::fs::write(&path, &garbage).unwrap();
     let mut backend = Backend::open(dir.path());
     let err = backend.run(|lib| lib.snapshot()).unwrap_err();
-    assert!(err.starts_with("Não foi possível abrir os dados do Paper Ranker"), "{err}");
-    assert!(err.contains("Ele não foi alterado."), "{err}");
+    assert!(err.message.starts_with("Não foi possível abrir os dados do Paper Ranker"), "{err:?}");
+    assert!(err.message.contains("Ele não foi alterado."), "{err:?}");
     assert_eq!(std::fs::read(&path).unwrap(), garbage);
 }
 
@@ -47,14 +47,14 @@ fn unavailable_backend_retries_opening_on_the_next_command() {
 #[test]
 fn unavailable_without_a_folder_reports_its_message() {
     let mut backend = Backend::unavailable("Não foi possível localizar a pasta de dados do Paper Ranker: teste".to_string());
-    assert_eq!(backend.run(|lib| lib.snapshot()).unwrap_err(), "Não foi possível localizar a pasta de dados do Paper Ranker: teste");
+    assert_eq!(backend.run(|lib| lib.snapshot()).unwrap_err().message, "Não foi possível localizar a pasta de dados do Paper Ranker: teste");
 }
 
 #[test]
 fn command_errors_reach_the_ui_in_portuguese() {
     let dir = tempfile::tempdir().unwrap();
     let err = Backend::open(dir.path()).run(|lib| lib.create(draft("   ", 1, 1), Utc::now())).unwrap_err();
-    assert_eq!(err, "O título não pode ficar vazio.");
+    assert_eq!(err.message, "O título não pode ficar vazio.");
 }
 
 #[test]

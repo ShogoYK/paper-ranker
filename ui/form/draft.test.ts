@@ -19,6 +19,7 @@ test("only title, urgency and importance are needed", () => {
       deadline: null,
       prerequisites: [],
       notes: "",
+      article: null,
     },
   });
 });
@@ -66,6 +67,7 @@ test("a task comes back unchanged through the form", () => {
         deadline: original.deadline,
         prerequisites: original.prerequisites,
         notes: original.notes,
+        article: original.article,
       },
     });
   }

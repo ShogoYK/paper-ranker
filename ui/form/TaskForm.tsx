@@ -1,5 +1,5 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { DIFFICULTY_LEVELS, DIFFICULTY_MEANINGS, IMPORTANCE_LEVELS, URGENCY_LEVELS, URGENCY_MEANINGS, type Task } from "@/api/types";
+import { useId, useRef, useState, type ReactNode } from "react";
+import { DIFFICULTY_LEVELS, DIFFICULTY_MEANINGS, IMPORTANCE_LEVELS, URGENCY_LEVELS, URGENCY_MEANINGS, type DraftField, type Task } from "@/api/types";
 import { openTasks, prerequisiteLabelOf } from "@/api/snapshot";
 import { Notice } from "@/components/Notice";
 import { Button } from "@/components/ui/button";
@@ -25,15 +25,16 @@ const DIFFICULTY_CHOICES: SegmentChoice[] = DIFFICULTY_LEVELS.map((level) => ({ 
 
 type FieldErrors = Partial<Record<keyof FormValues, string>>;
 
-type CheckedArticle = { article: string | null } | { message: string };
-
-async function checkArticle(text: string): Promise<CheckedArticle> {
-  try {
-    return { article: await commands.checkArticle(text) };
-  } catch (reason) {
-    return { message: messageOf(reason) };
-  }
-}
+const FORM_FIELD_OF: Record<DraftField, keyof FormValues> = {
+  title: "title",
+  urgency: "urgency",
+  importance: "importance",
+  tags: "otherTags",
+  pages: "pages",
+  difficulty: "difficulty",
+  minutes: "minutes",
+  article: "article",
+};
 
 const labelIdOf = (fieldId: string) => `${fieldId}-label`;
 
@@ -67,43 +68,30 @@ export function TaskForm({ task, detailsInitiallyOpen, onSaved, onCancel }: Task
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [detailsOpen, setDetailsOpen] = useState(detailsInitiallyOpen);
   const [refusal, setRefusal] = useState<string | null>(null);
-  const [checkingArticle, setCheckingArticle] = useState(false);
-  const gone = useRef(false);
-  useEffect(() => {
-    gone.current = false;
-    return () => {
-      gone.current = true;
-    };
-  }, []);
-  const cancel = () => {
-    gone.current = true;
-    onCancel();
-  };
   const extraHintId = useId();
   const deadlineField = useRef<HTMLInputElement>(null);
   const notesEditor = useRef<NotesEditorHandle>(null);
   const set = <K extends keyof FormValues>(key: K) => (value: FormValues[K]) => setValues((current) => ({ ...current, [key]: value }));
   const candidates = openTasks(library.snapshot).filter((ranked) => ranked.task.id !== task?.id);
 
+  const showFieldError = (field: keyof FormValues, message: string) => {
+    setFieldErrors({ [field]: message });
+    if ((DETAIL_FIELDS as readonly string[]).includes(field)) setDetailsOpen(true);
+  };
+
   const submit = async () => {
+    setRefusal(null);
     const result = toDraft(values, deadlineField.current?.validity.badInput ?? false);
     if ("field" in result) {
-      setFieldErrors({ [result.field]: result.message });
-      if ((DETAIL_FIELDS as readonly string[]).includes(result.field)) setDetailsOpen(true);
-      return;
-    }
-    setCheckingArticle(true);
-    const checked = await checkArticle(values.article);
-    setCheckingArticle(false);
-    if (gone.current) return;
-    if ("message" in checked) {
-      setFieldErrors({ article: checked.message });
+      showFieldError(result.field, result.message);
       return;
     }
     setFieldErrors({});
-    const outcome = await library.save(task?.id ?? null, { ...result.draft, article: checked.article });
-    if (outcome.kind === "failed") setRefusal(outcome.message);
+    const outcome = await library.save(task?.id ?? null, result.draft);
     if (outcome.kind === "done") onSaved();
+    if (outcome.kind !== "failed") return;
+    if (outcome.field) showFieldError(FORM_FIELD_OF[outcome.field], outcome.message);
+    else setRefusal(outcome.message);
   };
 
   const chooseArticle = async () => {
@@ -150,7 +138,19 @@ export function TaskForm({ task, detailsInitiallyOpen, onSaved, onCancel }: Task
       >
         <Field label="Título" mark="required">
           {(id) => (
-            <Input id={id} autoFocus required placeholder="Ex.: Ler artigo do Foucault" value={values.title} onChange={(e) => set("title")(e.target.value)} />
+            <>
+              <Input
+                id={id}
+                autoFocus
+                required
+                placeholder="Ex.: Ler artigo do Foucault"
+                value={values.title}
+                aria-invalid={Boolean(fieldErrors.title)}
+                aria-describedby={fieldErrors.title ? `${id}-error` : undefined}
+                onChange={(e) => set("title")(e.target.value)}
+              />
+              <FieldMessage id={`${id}-error`} message={fieldErrors.title} />
+            </>
           )}
         </Field>
         <div className="grid grid-cols-2 gap-x-3.5">
@@ -209,7 +209,12 @@ export function TaskForm({ task, detailsInitiallyOpen, onSaved, onCancel }: Task
           </span>
         </div>
         <Field label="Tags" mark="optional">
-          {(id) => <TagPicker inputId={id} chosen={values.otherTags} onChange={set("otherTags")} />}
+          {(id) => (
+            <>
+              <TagPicker inputId={id} chosen={values.otherTags} onChange={set("otherTags")} />
+              <FieldMessage id={`${id}-refusal`} message={fieldErrors.otherTags} />
+            </>
+          )}
         </Field>
         <MoreDetails open={detailsOpen} onOpenChange={setDetailsOpen} summary={detailsSummary(values, new Date())}>
           <div className="grid grid-cols-[minmax(0,1fr)_5.5em] items-start gap-x-3.5">
@@ -246,10 +251,10 @@ export function TaskForm({ task, detailsInitiallyOpen, onSaved, onCancel }: Task
         </MoreDetails>
         {refusal && <Notice>{refusal}</Notice>}
         <DialogFooter className="mt-1.5 gap-2">
-          <Button type="button" variant="outline" onClick={cancel}>
+          <Button type="button" variant="outline" onClick={onCancel}>
             Cancelar
           </Button>
-          <Button type="submit" disabled={library.busy || checkingArticle}>
+          <Button type="submit" disabled={library.busy}>
             {task ? "Salvar" : "Criar tarefa"}
           </Button>
         </DialogFooter>

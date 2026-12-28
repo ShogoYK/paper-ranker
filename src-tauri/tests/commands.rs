@@ -1,7 +1,7 @@
 mod support;
 
 use serde_json::json;
-use support::{app, invoke, titles};
+use support::{app, field_refusal, invoke, refusal, titles};
 
 #[test]
 fn every_command_works_through_ipc_with_camel_case_arguments() {
@@ -37,9 +37,31 @@ fn every_command_works_through_ipc_with_camel_case_arguments() {
 fn command_errors_arrive_as_portuguese_messages() {
     let app = app();
     let err = invoke(&app, "create_task", json!({ "draft": { "title": " ", "urgency": 1, "importance": 1 } })).unwrap_err();
-    assert_eq!(err, json!("O título não pode ficar vazio."));
+    assert_eq!(err, field_refusal("title", "O título não pode ficar vazio."));
     let missing = invoke(&app, "start_task", json!({ "id": "00000000-0000-0000-0000-0000000000ff" })).unwrap_err();
-    assert_eq!(missing, json!("Essa tarefa não existe mais."));
+    assert_eq!(missing, refusal("Essa tarefa não existe mais."));
+}
+
+#[test]
+fn a_refused_draft_names_the_field_it_is_about() {
+    let app = app();
+    let valid = json!({ "title": "T", "urgency": 1, "importance": 1 });
+    let cases = [
+        ("urgency", json!(2)),
+        ("importance", json!(6)),
+        ("difficulty", json!(4)),
+        ("pages", json!(0)),
+        ("minutes", json!(0)),
+        ("tags", json!(["00000000-0000-0000-0000-0000000000ff"])),
+        ("article", json!("C:\\virus.exe")),
+    ];
+    for (field, value) in cases {
+        let mut draft = valid.clone();
+        draft[field] = value;
+        let err = invoke(&app, "create_task", json!({ "draft": draft })).unwrap_err();
+        assert_eq!(err["field"], field, "{err}");
+        assert!(err["message"].as_str().is_some_and(|message| !message.is_empty()), "{err}");
+    }
 }
 
 #[test]
@@ -76,5 +98,5 @@ fn tag_commands_work_through_ipc() {
     let deleted = invoke(&app, "delete_tag", json!({ "id": teoria["id"] })).unwrap();
     assert_eq!(deleted["tags"].as_array().unwrap().len(), 1);
     let err = invoke(&app, "delete_tag", json!({ "id": "00000000-0000-0000-0000-000000000001" })).unwrap_err();
-    assert_eq!(err, json!("A tag Conhecimento extra não pode ser renomeada nem excluída."));
+    assert_eq!(err, refusal("A tag Conhecimento extra não pode ser renomeada nem excluída."));
 }

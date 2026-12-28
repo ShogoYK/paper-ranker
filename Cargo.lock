@@ -2325,6 +2325,7 @@ dependencies = [
  "chrono",
  "pr-core",
  "pr-store",
+ "serde",
  "serde_json",
  "tauri",
  "tauri-build",

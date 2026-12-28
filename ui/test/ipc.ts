@@ -5,7 +5,6 @@ export type CommandName =
   | "get_snapshot"
   | "create_task"
   | "update_task"
-  | "check_article"
   | "pick_article"
   | "open_article"
   | "start_task"

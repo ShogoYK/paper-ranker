@@ -9,7 +9,7 @@ use crate::snapshot::{snapshot, Snapshot};
 use crate::status::TransitionError;
 use crate::store::{Changes, Store, Stored};
 use crate::tag::{normalize_name, refuse_duplicate_name, refuse_unknown_tags, Tag, TagDraft, TagError, TagId};
-use crate::task::{Task, TaskDraft, TaskId, ValidationError};
+use crate::task::{DraftField, Task, TaskDraft, TaskId, ValidationError};
 
 #[derive(Debug)]
 pub enum LibraryError<E> {
@@ -43,6 +43,15 @@ impl<E> From<TransitionError> for LibraryError<E> {
 impl<E> From<GraphError> for LibraryError<E> {
     fn from(e: GraphError) -> Self {
         Self::Graph(e)
+    }
+}
+
+impl<E> LibraryError<E> {
+    pub fn field(&self) -> Option<DraftField> {
+        match self {
+            Self::Validation(e) => e.field(),
+            _ => None,
+        }
     }
 }
 

@@ -5,10 +5,8 @@ import { idOf, monday } from "@/test/fixtures";
 import type { Snapshot } from "@/api/types";
 import type { Handlers } from "@/test/ipc";
 
-const acceptArticle: Handlers = { check_article: ({ text }) => (text === "" ? null : text) };
-
 async function openView(title: string, handlers: Handlers = {}, snapshot: Snapshot = monday) {
-  const rendered = renderApp({ snapshot, handlers: { ...acceptArticle, ...handlers } });
+  const rendered = renderApp({ snapshot, handlers });
   await rendered.user.click(await screen.findByRole("tab", { name: "Tarefas" }));
   await rendered.user.click(within(screen.getByRole("table")).getByRole("button", { name: title }));
   await screen.findByRole("dialog", { name: title });
@@ -100,7 +98,7 @@ test("Cancelar and Esc go back to view mode without saving; Esc in view mode clo
 test("a refusal from the core keeps the form open with its message", async () => {
   const { user } = await openView("Artigo 1", {
     update_task: () => {
-      throw "O título não pode ficar vazio.";
+      throw { message: "O título não pode ficar vazio." };
     },
   });
   await user.click(window_().getByRole("button", { name: "Editar" }));
@@ -133,7 +131,7 @@ test("the article address opens the article", async () => {
 });
 
 test("Editar in the ⋯ menu still opens the form directly, and Salvar closes it", async () => {
-  const { user } = renderApp({ snapshot: monday, handlers: { ...acceptArticle, update_task: () => monday } });
+  const { user } = renderApp({ snapshot: monday, handlers: { update_task: () => monday } });
   await screen.findByRole("tab", { name: "Recomendação" });
   await chooseFromTaskMenu(user, "Artigo 1", "Editar");
   expect(window_().getByRole("button", { name: /^Mais detalhes/ })).toHaveAttribute("aria-expanded", "false");

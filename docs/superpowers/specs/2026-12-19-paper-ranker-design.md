@@ -303,6 +303,16 @@ O trabalho vai se estender por várias sessões. **Cada sessão começa lendo es
 ### Redesenho da interface (V1–V5)
 Progresso e "Onde paramos" do redesenho: `docs/superpowers/specs/2026-12-22-ui-redesign-design.md`, seção 9. Mocks de referência: `docs/superpowers/mocks/`. Planos: `docs/superpowers/plans/2026-12-22-v1-fundacao-visual.md`, `…-v2-recomendacao.md`, `…-v3-formulario.md`, `…-v4-tarefas-dialogos.md`, `…/2026-12-23-v5-alinhar-aos-mocks.md`.
 
+### Correções da auditoria (2026-12-28)
+Plano, com o "pronto quando" de cada tarefa: `docs/superpowers/plans/2026-12-28-correcoes-da-auditoria.md`.
+- [ ] 1. Caminhos do backup ficam no Rust
+- [ ] 2. Erros com tipo no IPC
+- [ ] 3. Invariantes do core garantidas pelo tipo
+- [ ] 4. Fonte única da verdade
+- [ ] 5. Qualidade do código da UI
+- [ ] 6. Testes
+- [ ] 7. Documentação
+
 ### v1
 - [ ] Uma semana real de uso pela amiga, e o que ela relatar foi registrado
 
@@ -447,3 +457,4 @@ Lista única do que falta e não é item de entrega. Ao resolver um item, tire-o
 - 2026-12-25: **Sugestões antes de digitar nos campos Pré-requisitos e Tags** (pedido do usuário): focar ou clicar no campo abre a lista com todas as opções; Pré-requisitos só oferece tarefas ativas (sem concluídas). Regra em `2026-12-22-ui-redesign-design.md`, seção 4.5. Evidência: testes novos vermelhos antes e verdes depois; `npm run check` com saída 0. Não conferido no app real. **Próximo passo:** o usuário confere no app; instalador precisa ser gerado de novo.
 - 2026-12-25: **Visualizador da tarefa: design e mock aprovados** (`docs/superpowers/specs/2026-12-25-visualizador-da-tarefa-design.md`; mock novo `tarefa.html`). Clicar numa tarefa abre a janela no modo ver (mesma moldura do formulário, "Mais detalhes" aberto); Editar troca para o formulário na mesma janela, e Salvar/Cancelar voltam ao modo ver. **Próximo passo:** plano de implementação, depois executar.
 - 2026-12-25: **Visualizador da tarefa concluído** na branch `feat/visualizador-tarefa` (plano `docs/superpowers/plans/2026-12-25-visualizador-da-tarefa.md`). Clicar na linha, no título, no bloco Próxima tarefa, no cartão em andamento ou numa linha da tabela abre a janela no modo ver; Editar troca para o formulário na mesma janela, com "Mais detalhes" aberto; Salvar e Cancelar voltam ao ver. Botões, links e seleção de texto não abrem a janela, e num notebook com toque o primeiro toque numa linha só revela os botões. Evidência: `npm run check` com saída 0 (381 testes de UI); revisão final fria sem achado crítico, achados corrigidos com teste vermelho antes. App real (`npm run tauri dev`, CDP, 1280 px, banco do usuário guardado e devolvido, `backup-v1.json` importado), nos dois temas: Artigo 1, Artigo paralelo 1 (herança) e Curiosidade Foucault (extra como primeira tag, campos vazios com "—") batem com `tarefa.png`; Editar mantém o mesmo nó da janela; uma nota de 80 linhas salva volta ao ver com Páginas 31 e foco no Editar, e a janela inteira rola até o rodapé; Cancelar volta ao ver; clique na linha da tabela abre a janela. Fica para depois: a janela de uma tarefa que some e volta por importação pode reabrir sozinha (mesmo padrão de editar/excluir). **Próximo passo:** versão 1.0.1.
+- 2026-12-28: **Auditoria do projeto** (arquitetura, comentários, atalhos, testes, duplicação, docs). Nenhum comentário nem supressão de lint no código; os achados viraram o plano `docs/superpowers/plans/2026-12-28-correcoes-da-auditoria.md`, com sete tarefas. Alguns já estavam nas pendências acima (campos públicos do `Backup`, "Conhecimento extra" escrito no `TagPicker`, collator da UI); cada tarefa diz qual pendência fecha. Só documentação mudou. **Próximo passo:** Tarefa 1 do plano, numa branch nova.

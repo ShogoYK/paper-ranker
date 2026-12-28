@@ -1,4 +1,5 @@
 import type { Tag } from "@/api/types";
+import { plural } from "@/format";
 import { readableTextOn } from "@/theme/contrast";
 
 const PILL = "inline-flex h-5 shrink-0 items-center whitespace-nowrap rounded-full px-2 text-[11.5px] font-semibold";
@@ -21,7 +22,7 @@ export function TagBadge({ tag }: { tag: Tag }) {
 function MoreTags({ hidden }: { hidden: Tag[] }) {
   const names = hidden.map((tag) => tag.name).join(", ");
   return (
-    <span role="img" aria-label={`Mais ${hidden.length} tags: ${names}`} title={names} className={`${PILL} border border-border px-1.5 text-muted-foreground`}>
+    <span role="img" aria-label={`Mais ${plural(hidden.length, "tag", "tags")}: ${names}`} title={names} className={`${PILL} border border-border px-1.5 text-muted-foreground`}>
       +{hidden.length}
     </span>
   );

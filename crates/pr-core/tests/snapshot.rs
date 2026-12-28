@@ -146,7 +146,7 @@ fn each_task_carries_the_tasks_its_deletion_affects_in_the_order_they_are_shown(
     running.start().unwrap();
     let expected = vec![running.id, queued.id, finished.id];
     let s = snapshot(&[base.clone(), finished, queued, running, make(draft("Solta", 1, 1), 4)], &[]);
-    let dependents_of = |title: &str| s.in_progress.iter().chain(&s.queue).chain(&s.done).find(|r| r.task.title == title).unwrap().dependents.clone();
-    assert_eq!(dependents_of("Base"), expected);
-    assert!(dependents_of("Solta").is_empty());
+    let affected_by_deleting = |title: &str| s.in_progress.iter().chain(&s.queue).chain(&s.done).find(|r| r.task.title == title).unwrap().affected_by_deletion.clone();
+    assert_eq!(affected_by_deleting("Base"), expected);
+    assert!(affected_by_deleting("Solta").is_empty());
 }

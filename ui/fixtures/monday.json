@@ -4,7 +4,7 @@
       "actions": [
         "reopen"
       ],
-      "dependents": [],
+      "affectedByDeletion": [],
       "effective": {
         "importance": 2,
         "importanceSource": null,
@@ -39,7 +39,7 @@
         "start",
         "complete"
       ],
-      "dependents": [],
+      "affectedByDeletion": [],
       "effective": {
         "importance": 3,
         "importanceSource": null,
@@ -76,7 +76,7 @@
         "start",
         "complete"
       ],
-      "dependents": [
+      "affectedByDeletion": [
         "00000000-0000-0000-0000-000000000102"
       ],
       "effective": {
@@ -112,7 +112,7 @@
         "start",
         "complete"
       ],
-      "dependents": [],
+      "affectedByDeletion": [],
       "effective": {
         "importance": 4,
         "importanceSource": null,
@@ -149,7 +149,7 @@
         "start",
         "complete"
       ],
-      "dependents": [],
+      "affectedByDeletion": [],
       "effective": {
         "importance": 5,
         "importanceSource": null,
@@ -182,7 +182,7 @@
         "start",
         "complete"
       ],
-      "dependents": [],
+      "affectedByDeletion": [],
       "effective": {
         "importance": 5,
         "importanceSource": null,
@@ -213,7 +213,7 @@
         "start",
         "complete"
       ],
-      "dependents": [],
+      "affectedByDeletion": [],
       "effective": {
         "importance": 4,
         "importanceSource": null,

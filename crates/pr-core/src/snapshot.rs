@@ -17,7 +17,7 @@ pub struct RankedTask {
     pub effective: Effective,
     pub queue_position: Option<u32>,
     pub actions: Vec<Action>,
-    pub dependents: Vec<TaskId>,
+    pub affected_by_deletion: Vec<TaskId>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -39,11 +39,11 @@ impl Snapshot {
         self.in_progress.iter_mut().chain(&mut self.queue).chain(&mut self.extras).chain(&mut self.done)
     }
 
-    fn fill_dependents(&mut self) {
-        let dependents: Vec<Vec<TaskId>> =
+    fn fill_affected_by_deletion(&mut self) {
+        let affected: Vec<Vec<TaskId>> =
             self.ranked().map(|r| affected_by_deleting(r.task.id, self.ranked().map(|other| &other.task))).collect();
-        for (ranked, dependents) in self.ranked_mut().zip(dependents) {
-            ranked.dependents = dependents;
+        for (ranked, affected) in self.ranked_mut().zip(affected) {
+            ranked.affected_by_deletion = affected;
         }
     }
 }
@@ -68,7 +68,7 @@ pub(crate) fn snapshot_with(tasks: &[Task], tags: &[Tag], criteria: &[Criterion]
             effective: effective[&task.id],
             queue_position: None,
             actions: task.available_actions(),
-            dependents: Vec::new(),
+            affected_by_deletion: Vec::new(),
         };
         let section = match task.status {
             Status::InProgress => &mut sections.in_progress,
@@ -85,7 +85,7 @@ pub(crate) fn snapshot_with(tasks: &[Task], tags: &[Tag], criteria: &[Criterion]
     }
     sections.extras = order_with_prerequisites_first(sections.extras, EXTRAS_CRITERIA, tasks);
     sections.done.sort_by_key(|r| (Reverse(r.task.completed_at), r.task.id));
-    sections.fill_dependents();
+    sections.fill_affected_by_deletion();
     sections
 }
 

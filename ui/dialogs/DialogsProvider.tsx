@@ -50,7 +50,7 @@ export function DialogsProvider({ children }: { children: ReactNode }) {
       {open.kind === "delete" && target && (
         <ConfirmDelete
           title={target.task.title}
-          dependentTitles={target.dependents.map(titleOf(library.snapshot))}
+          affectedTitles={target.affectedByDeletion.map(titleOf(library.snapshot))}
           onCancel={close}
           onConfirm={() => {
             close();

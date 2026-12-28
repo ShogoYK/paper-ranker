@@ -352,7 +352,7 @@ test("a row shows two tags right after the title and +N with the rest in the hin
   const row = queueItem("Artigo 1");
   const tags = row.querySelector("[data-row-tags]") as HTMLElement;
   expect(within(tags).getAllByRole("img").map((badge) => badge.textContent)).toEqual(["Fichamento", "Metodologia", "+1"]);
-  expect(within(tags).getByRole("img", { name: "Mais 1 tags: Sociologia" })).toHaveAttribute("title", "Sociologia");
+  expect(within(tags).getByRole("img", { name: "Mais 1 tag: Sociologia" })).toHaveAttribute("title", "Sociologia");
   const order = [...row.querySelector("[data-task]")!.children].map((child) => child.tagName === "H3" ? "title" : child.hasAttribute("data-row-tags") ? "tags" : child.hasAttribute("data-row-note") ? "note" : null).filter(Boolean);
   expect(order).toEqual(["title", "tags", "note"]);
   expect(tags).toHaveClass("shrink-0");

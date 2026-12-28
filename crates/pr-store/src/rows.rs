@@ -64,7 +64,7 @@ pub(crate) fn delete_tag(conn: &Connection, id: TagId) -> Result<(), StoreError>
 }
 
 pub(crate) fn read_tags(conn: &Connection) -> Result<Vec<Tag>, StoreError> {
-    let mut statement = conn.prepare("SELECT id, name, color FROM tags")?;
+    let mut statement = conn.prepare("SELECT id, name, color FROM tags ORDER BY id")?;
     let raw: Vec<(String, String, String)> = statement.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?.collect::<Result<_, _>>()?;
     raw.into_iter().map(|(id, name, color)| Ok(Tag { id: TagId(uuid(&id)?), name, color })).collect()
 }

@@ -27,7 +27,7 @@ Cada comando da `Library`: `Store::load` → mudança numa cópia → validaçã
 
 ## Tags
 
-As regras estão no design das tags (`docs/superpowers/specs/2026-12-24-gerenciamento-de-tags-design.md`, seção 5) e inteiras em `tag.rs` e `library.rs`. Nome: sem espaços nas pontas, 1 a 40 caracteres, único sem diferenciar maiúsculas (comparação por `to_lowercase`, a própria tag não conta), contra todas as tags, a Extra inclusive. Cor: `#RRGGBB`, gravada em maiúsculas. A Extra só troca a cor: `update_tag` recusa outro nome e `delete_tag` a recusa (`TagError::SystemTag`). O retrato leva `tags` na ordem em que o `Store` as entrega, que o banco não define; quem ordena para mostrar é a UI. As tags não entram no ranqueamento.
+As regras estão no design das tags (`docs/superpowers/specs/2026-12-24-gerenciamento-de-tags-design.md`, seção 5) e inteiras em `tag.rs` e `library.rs`. Nome: sem espaços nas pontas, 1 a 40 caracteres, único sem diferenciar maiúsculas (comparação por `to_lowercase`, a própria tag não conta), contra todas as tags, a Extra inclusive. Cor: `#RRGGBB`, gravada em maiúsculas. A Extra só troca a cor: `update_tag` recusa outro nome e `delete_tag` a recusa (`TagError::SystemTag`). O retrato leva `tags` na ordem em que o `Store` as entrega (o banco, por ID, só para ser determinística); quem ordena para mostrar é a UI. As tags não entram no ranqueamento.
 
 ## Artigo
 
@@ -42,7 +42,7 @@ A regra está no design do campo (`docs/superpowers/specs/2026-12-23-artigo-da-t
 - O retrato que um comando da `Library` devolve vem sempre do que foi gravado, porque ela recarrega depois do commit.
 - Urgência, importância e dificuldade serializam como números (1–5); o JSON usa camelCase.
 - Cada `RankedTask` traz `actions`, as transições que o status atual permite. A UI desenha os botões a partir dele.
-- Cada `RankedTask` traz `dependents`: as tarefas (concluídas inclusive, na ordem das seções) que perdem o pré-requisito se ela for excluída. É a mesma regra que `Library::delete` aplica.
+- Cada `RankedTask` traz `affectedByDeletion`: as tarefas (concluídas inclusive, na ordem das seções) que perdem o pré-requisito se ela for excluída. É a mesma regra que `Library::delete` aplica.
 - Uma tarefa só aceita tags conhecidas: `Library` chama `refuse_unknown_tags` ao criar e editar, e `Backup::parse` confere as tarefas contra as tags do arquivo (no v1/v2, só a Extra).
 - Todo `Snapshot` traz as tags: `snapshot` as exige como argumento.
 - Os campos de `Backup` são privados fora do crate: lá ele só nasce de `Backup::parse`, que valida o arquivo, ou de `Library::export`, que copia o que está gravado. `Library::import` não recebe backup montado à mão.

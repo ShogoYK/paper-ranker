@@ -130,6 +130,7 @@ fn each_task_carries_the_actions_it_allows() {
 
 #[test]
 fn the_snapshot_carries_the_tags_it_was_given() {
-    let tags = extra_tag_only();
+    let user_tag = |name| Tag::create(tag(name, "#8CC5A3"), TagId::new()).unwrap();
+    let tags = [vec![user_tag("Teoria")], extra_tag_only(), vec![user_tag("Metodologia")]].concat();
     assert_eq!(snapshot(&[], &tags).tags, tags);
 }

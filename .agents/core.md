@@ -44,7 +44,7 @@ A regra está no design do campo (`docs/superpowers/specs/2026-12-23-artigo-da-t
 - Cada `RankedTask` traz `actions`, as transições que o status atual permite. A UI desenha os botões a partir dele.
 - Uma tarefa só aceita tags conhecidas: `Library` chama `refuse_unknown_tags` ao criar e editar, e `Backup::parse` confere as tarefas contra as tags do arquivo (no v1/v2, só a Extra).
 - Todo `Snapshot` traz as tags: `snapshot` as exige como argumento.
-- Os campos de `Backup` são privados: fora do crate ele só nasce de `Backup::parse`, que valida o arquivo, ou de `Library::export`, que copia o que está gravado. `Library::import` não recebe backup montado à mão.
+- Os campos de `Backup` são privados fora do crate: lá ele só nasce de `Backup::parse`, que valida o arquivo, ou de `Library::export`, que copia o que está gravado. `Library::import` não recebe backup montado à mão.
 - `Backup::parse` passa cada tarefa por `Task::validated_keeping_article_as_given`, que é a mesma regra do formulário (menos a do artigo, ver "Artigo") mais "concluída ⇔ tem data de conclusão". Depois recusa IDs repetidos e roda `validate_prerequisites` em todas. Um erro aponta a posição da tarefa no arquivo.
 - Um artigo que passa na regra é um link `http(s)` ou o caminho absoluto de um arquivo com extensão de `ARTICLE_EXTENSIONS`, nunca um texto que começa com dois separadores (caminho de rede). Uma unidade de rede mapeada (`Z:\`) não se distingue de um disco local e é aceita.
 - `Library::import` substitui tudo num único commit: grava as tags e as tarefas do backup e exclui só as atuais (tarefas e tags) que não estão nele.

@@ -4,6 +4,7 @@ mod recording;
 
 use std::path::{Path, PathBuf};
 
+use paper_ranker_lib::backup_file::backup_file_name;
 use pr_core::{ArticleError, Backup, Tag, EXTRA_TAG_COLOR};
 use recording::{recorded, DesktopCall, Dialog, RecordingDesktop};
 use serde_json::{json, Value};
@@ -179,7 +180,7 @@ fn backup_dialog(title: &str) -> Dialog {
 }
 
 fn suggested_today() -> String {
-    format!("paper-ranker-backup-{}.json", chrono::Local::now().format("%Y-%m-%d"))
+    backup_file_name(chrono::Local::now())
 }
 
 #[test]
@@ -224,6 +225,19 @@ fn a_path_sent_by_the_screen_is_never_used() {
     assert_eq!(invoke(&app, "import_backup", json!({ "path": path })).unwrap_err(), json!(NOTHING_CHOSEN));
     assert!(every_id(&snapshot(&app)).is_empty());
     assert_eq!(std::fs::read(&path).unwrap(), exported);
+}
+
+#[test]
+fn cancelling_the_confirmation_forgets_the_chosen_file() {
+    let (app, desktop) = populated();
+    let before = snapshot(&app);
+    let path = backup_path(&app);
+    export_to(&app, &desktop, &path);
+    inspect(&app, &desktop, &path).unwrap();
+    assert_eq!(invoke(&app, "cancel_import", json!({})).unwrap(), Value::Null);
+    assert_eq!(confirm_import(&app).unwrap_err(), json!(NOTHING_CHOSEN));
+    assert_eq!(snapshot(&app), before);
+    assert!(safety_copies(&app).is_empty());
 }
 
 #[test]

@@ -19,6 +19,7 @@ export const commands = {
   exportBackup: () => invoke<string | null>("export_backup"),
   inspectBackup: () => invoke<BackupSummary | null>("inspect_backup"),
   importBackup: () => invoke<Snapshot>("import_backup"),
+  cancelImport: () => invoke<null>("cancel_import"),
   damagedDatabase: () => invoke<string | null>("damaged_database"),
   setAsideDamagedDatabase: () => invoke<Snapshot>("set_aside_damaged_database"),
 };

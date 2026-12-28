@@ -61,7 +61,7 @@ O `tauri-plugin-single-instance` faz com que abrir o app de novo só traga a jan
 
 - Os comandos ficam em `src-tauri/src/commands.rs` e são registrados por `with_commands`.
 - Todos são `async`, para não travar a janela durante o `busy_timeout` de 5 s.
-- Os que alteram dados devolvem `Result<Snapshot, String>`: o retrato completo, ou a mensagem em pt-BR. As exceções são `open_article` (`()`), `check_article` (texto ou `null`), `pick_article` e `export_backup` (caminho ou `null`), `inspect_backup` (`BackupSummary` ou `null`) e `damaged_database` (caminho ou `null`).
+- Os que alteram dados devolvem `Result<Snapshot, String>`: o retrato completo, ou a mensagem em pt-BR. As exceções são `open_article` e `cancel_import` (`()`), `check_article` (texto ou `null`), `pick_article` e `export_backup` (caminho ou `null`), `inspect_backup` (`BackupSummary` ou `null`) e `damaged_database` (caminho ou `null`).
 - Os argumentos chegam do JS em camelCase: `{ id }` e `{ draft: { title, urgency, importance, … } }`.
 - Tags: `create_tag { draft: { name, color } }`, `update_tag { id, draft }` e `delete_tag { id }` devolvem o retrato, como os de tarefa.
 - Os testes IPC (`src-tauri/tests/commands.rs`) invocam cada comando pelo `tauri::test`, com uma pasta temporária. Eles nunca tocam na pasta de dados real.
@@ -92,11 +92,12 @@ A tela não é confiável para escolher em que arquivo o app mexe.
 - **Arquivos:** `src-tauri/src/backup_file.rs` lê e grava. Exportar grava em `<destino>.tmp`, faz `sync` e renomeia por cima, então um erro no meio deixa o arquivo antigo intacto.
 - **Importar:**
   - `inspect_backup` abre o diálogo, valida o arquivo, devolve o resumo para a confirmação e guarda no `Backend` o caminho e o que leu. Cancelar ou falhar não guarda nada, e apaga a escolha anterior;
-  - `import_backup` não tem argumentos: relê o arquivo guardado e só importa se ele ainda for igual ao confirmado. Cada confirmação vale uma vez;
+  - `import_backup` não tem argumentos: relê o arquivo guardado e só importa se ele ainda for igual ao confirmado. Cada confirmação vale uma vez, mesmo quando a importação falha: para tentar de novo, é preciso escolher o arquivo outra vez;
+  - `cancel_import` é chamado quando a confirmação é cancelada e esquece a escolha;
   - antes de substituir, os dados atuais são exportados para `<pasta de dados>/backups/antes-de-importar-AAAAMMDD-HHMMSS-mmm.json`, sem sobrescrever (`create_new`);
   - se essa cópia falhar, nada é importado;
   - como a substituição é gravada: `.agents/core.md`, `Library::import`.
-- **Diálogos de arquivo:** `export_backup` e `inspect_backup` os abrem pela trait `Desktop`, com o filtro "Backup do Paper Ranker" (`.json`); exportar sugere `paper-ranker-backup-AAAA-MM-DD.json` com a data local e devolve o caminho salvo para o aviso. O `tauri-plugin-dialog` é registrado em `run()`, fora do `with_commands`, para os testes IPC não dependerem dele.
+- **Diálogos de arquivo:** `export_backup` e `inspect_backup` os abrem pela trait `Desktop`. Títulos, filtro e nome sugerido ficam em `backup_file.rs`: o filtro é "Backup do Paper Ranker" (`.json`); exportar sugere `paper-ranker-backup-AAAA-MM-DD.json` com a data local e devolve o caminho salvo para o aviso. O `tauri-plugin-dialog` é registrado em `run()`, fora do `with_commands`, para os testes IPC não dependerem dele.
 
 ## Pendências
 

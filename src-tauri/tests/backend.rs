@@ -1,5 +1,6 @@
 use chrono::{FixedOffset, TimeZone, Utc};
-use paper_ranker_lib::backend::{backup_file_name, Backend};
+use paper_ranker_lib::backend::Backend;
+use paper_ranker_lib::backup_file::backup_file_name;
 use pr_core::testing::draft;
 
 #[test]

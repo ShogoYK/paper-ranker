@@ -36,6 +36,15 @@ export function BackupMenu() {
     }
   };
 
+  const cancelImport = async () => {
+    setPending(null);
+    try {
+      await commands.cancelImport();
+    } catch (reason) {
+      library.reportError(messageOf(reason));
+    }
+  };
+
   const confirmImport = async (summary: BackupSummary) => {
     setImporting(true);
     const outcome = await library.importBackup();
@@ -84,7 +93,7 @@ export function BackupMenu() {
           currentCount={allTasks(library.snapshot).length}
           importing={importing}
           locked={library.busy}
-          onCancel={() => setPending(null)}
+          onCancel={() => void cancelImport()}
           onConfirm={() => void confirmImport(pending)}
         />
       )}

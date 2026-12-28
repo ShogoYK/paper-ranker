@@ -19,6 +19,7 @@ export type CommandName =
   | "export_backup"
   | "inspect_backup"
   | "import_backup"
+  | "cancel_import"
   | "damaged_database"
   | "set_aside_damaged_database";
 

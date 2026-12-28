@@ -66,12 +66,13 @@ test("importar mostra o que vai ser substituído e só grava depois de confirmar
   expect(screen.getByRole("region", { name: "Próxima tarefa" })).toHaveTextContent("Artigo 1");
 });
 
-test("cancelar a confirmação não importa nada", async () => {
-  const { user, calls } = await openMenu({ inspect_backup: () => summary });
+test("cancelar a confirmação esquece o arquivo escolhido e não importa nada", async () => {
+  const { user, calls } = await openMenu({ inspect_backup: () => summary, cancel_import: () => null });
   await user.click(screen.getByRole("menuitem", { name: "Importar dados" }));
   const dialog = await screen.findByRole("alertdialog", { name: "Importar backup?" });
   await user.click(within(dialog).getByRole("button", { name: "Cancelar" }));
   expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  expect(sent(calls, "cancel_import")).toEqual([{ cmd: "cancel_import", args: {} }]);
   expect(sent(calls, "import_backup")).toHaveLength(0);
 });
 

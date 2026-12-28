@@ -5,17 +5,11 @@ use chrono::{Local, Utc};
 use pr_core::{classify_article, Article, BackupSummary, Snapshot, TagDraft, TagId, TaskDraft, TaskId, ARTICLE_EXTENSIONS};
 use tauri::State;
 
-use crate::backend::{backup_file_name, AppLibrary, Backend, Outcome};
-use crate::backup_file;
+use crate::backend::{AppLibrary, Backend, Outcome};
+use crate::backup_file::{self, backup_file_name, EXPORT_DIALOG, IMPORT_DIALOG};
 use crate::desktop::{FileDialog, SharedDesktop};
 
 const ARTICLE_FILTER: &str = "Artigo";
-const BACKUP_FILTER: &str = "Backup do Paper Ranker";
-const BACKUP_EXTENSIONS: [&str; 1] = ["json"];
-
-fn backup_dialog(title: &str) -> FileDialog<'_> {
-    FileDialog { title: Some(title), filter: BACKUP_FILTER, extensions: &BACKUP_EXTENSIONS }
-}
 
 type Shared<'a> = State<'a, Mutex<Backend>>;
 
@@ -107,8 +101,7 @@ pub async fn delete_tag(state: Shared<'_>, id: TagId) -> Result<Snapshot, String
 
 #[tauri::command]
 pub async fn export_backup(state: Shared<'_>, desktop: State<'_, SharedDesktop>) -> Result<Option<PathBuf>, String> {
-    let dialog = backup_dialog("Exportar dados do Paper Ranker");
-    let Some(path) = desktop.pick_save_file(&dialog, &backup_file_name(Local::now()))? else {
+    let Some(path) = desktop.pick_save_file(&EXPORT_DIALOG, &backup_file_name(Local::now()))? else {
         return Ok(None);
     };
     let backup = backend(&state).export(Utc::now())?;
@@ -119,7 +112,7 @@ pub async fn export_backup(state: Shared<'_>, desktop: State<'_, SharedDesktop>)
 #[tauri::command]
 pub async fn inspect_backup(state: Shared<'_>, desktop: State<'_, SharedDesktop>) -> Result<Option<BackupSummary>, String> {
     backend(&state).forget_import();
-    let Some(path) = desktop.pick_file(&backup_dialog("Importar backup do Paper Ranker"))? else {
+    let Some(path) = desktop.pick_file(&IMPORT_DIALOG)? else {
         return Ok(None);
     };
     let backup = backup_file::read(&path)?;
@@ -131,6 +124,12 @@ pub async fn inspect_backup(state: Shared<'_>, desktop: State<'_, SharedDesktop>
 #[tauri::command]
 pub async fn import_backup(state: Shared<'_>) -> Result<Snapshot, String> {
     backend(&state).confirm_import(Utc::now())
+}
+
+#[tauri::command]
+pub async fn cancel_import(state: Shared<'_>) -> Result<(), String> {
+    backend(&state).forget_import();
+    Ok(())
 }
 
 #[tauri::command]

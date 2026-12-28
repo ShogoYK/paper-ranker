@@ -1,5 +1,5 @@
 pub mod backend;
-mod backup_file;
+pub mod backup_file;
 mod commands;
 pub mod desktop;
 
@@ -29,6 +29,7 @@ pub fn with_commands<R: Runtime>(builder: Builder<R>) -> Builder<R> {
         commands::export_backup,
         commands::inspect_backup,
         commands::import_backup,
+        commands::cancel_import,
         commands::damaged_database,
         commands::set_aside_damaged_database,
     ])

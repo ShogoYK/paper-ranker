@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use chrono::{DateTime, TimeZone, Utc};
+use chrono::{DateTime, Utc};
 use pr_core::{Backup, Library, LibraryError, Snapshot};
 pub use pr_store::file_stamp;
 use pr_store::{sibling_with_suffix, SqliteStore, StoreError};
@@ -16,10 +16,6 @@ pub type Outcome<T = Snapshot> = Result<T, LibraryError<StoreError>>;
 const NOTHING_CHOSEN: &str = "Escolha um arquivo de backup antes de importar.";
 const CHANGED_SINCE_CONFIRMATION: &str =
     "O arquivo mudou depois da confirmação. Escolha-o de novo. Os dados atuais não foram alterados.";
-
-pub fn backup_file_name<Tz: TimeZone>(now: DateTime<Tz>) -> String {
-    format!("paper-ranker-backup-{}.json", now.date_naive().format("%Y-%m-%d"))
-}
 
 pub struct PendingImport {
     path: PathBuf,

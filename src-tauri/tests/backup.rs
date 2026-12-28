@@ -6,7 +6,8 @@ use std::path::{Path, PathBuf};
 
 use paper_ranker_lib::backup_file::backup_file_name;
 use pr_core::testing::{exported_backup, extra_tag_only};
-use pr_core::{ArticleError, Backup};
+use pr_core::{ArticleError, Backup, BackupError};
+use pr_store::{StoreError, SCHEMA_VERSION};
 use recording::{recorded, DesktopCall, Dialog, RecordingDesktop};
 use serde_json::{json, Value};
 use support::{app, app_in, field_refusal, invoke, refusal, titles, App};
@@ -101,9 +102,23 @@ fn with_third_task_urgency_7(path: &Path) {
     std::fs::write(path, value.to_string()).unwrap();
 }
 
+fn create_tag(app: &App, name: &str, color: &str) -> Value {
+    let snapshot = invoke(app, "create_tag", json!({ "draft": { "name": name, "color": color } })).unwrap();
+    snapshot["tags"].as_array().unwrap().iter().find(|t| t["name"] == name).unwrap()["id"].clone()
+}
+
+fn tag_names(snapshot: &Value) -> Vec<&str> {
+    let mut names: Vec<&str> = snapshot["tags"].as_array().unwrap().iter().map(|t| t["name"].as_str().unwrap()).collect();
+    names.sort();
+    names
+}
+
 #[test]
 fn export_wipe_import_round_trip_through_ipc() {
     let (app, desktop) = populated();
+    let theory = create_tag(&app, "Teoria", "#7FA7D9");
+    create_tag(&app, "Sem uso", "#B39DDB");
+    create(&app, json!({ "title": "Resenha", "urgency": 3, "importance": 2, "tags": [theory] }));
     let before = snapshot(&app);
     let path = backup_path(&app);
     export_to(&app, &desktop, &path);
@@ -112,10 +127,15 @@ fn export_wipe_import_round_trip_through_ipc() {
     for id in every_id(&before) {
         invoke(&app, "delete_task", json!({ "id": id })).unwrap();
     }
+    for tag in before["tags"].as_array().unwrap().iter().filter(|t| t["name"] != "Conhecimento extra") {
+        invoke(&app, "delete_tag", json!({ "id": tag["id"] })).unwrap();
+    }
+    create_tag(&app, "Depois do backup", "#7FA7D9");
     assert!(every_id(&snapshot(&app)).is_empty());
     let restored = import_from(&app, &desktop, &path).unwrap();
     assert_eq!(restored, before);
-    assert_eq!(titles(&restored["queue"]), ["Base", "Artigo 1"]);
+    assert_eq!(tag_names(&restored), ["Conhecimento extra", "Sem uso", "Teoria"]);
+    assert_eq!(titles(&restored["queue"]), ["Base", "Artigo 1", "Resenha"]);
     assert_eq!(snapshot(&app), before);
     let again = app.data_dir().join("escolhido").join("de-novo.json");
     export_to(&app, &desktop, &again);
@@ -289,7 +309,7 @@ fn invalid_file_is_refused_and_nothing_changes() {
     let path = backup_path(&app);
     export_to(&app, &desktop, &path);
     with_third_task_urgency_7(&path);
-    let message = refusal("A tarefa nº 3 do backup tem dados inválidos. Os dados atuais não foram alterados.");
+    let message = backup_refusal(BackupError::InvalidTask { number: 3, reason: None });
     assert_eq!(inspect(&app, &desktop, &path).unwrap_err(), message);
     assert_eq!(confirm_import(&app).unwrap_err(), refusal(NOTHING_CHOSEN));
     assert_eq!(snapshot(&app), before);
@@ -306,7 +326,7 @@ fn missing_or_binary_file_is_refused() {
     std::fs::write(&binary, [0xff, 0xfe, 0x00, 0x81]).unwrap();
     assert_eq!(
         import_from(&app, &desktop, &binary).unwrap_err(),
-        refusal("Este arquivo não é um backup do Paper Ranker, ou está danificado. Os dados atuais não foram alterados.")
+        backup_refusal(BackupError::NotABackup)
     );
 }
 
@@ -336,7 +356,15 @@ fn two_imports_in_a_row_keep_both_safety_copies() {
     assert_eq!(safety_copies(&app).len(), 2);
 }
 
-const DAMAGED: &str = "Não foi possível abrir os dados do Paper Ranker: O arquivo de dados do Paper Ranker está danificado ou não é um arquivo de dados. Ele não foi alterado.";
+fn unopened(error: StoreError) -> String {
+    format!("Não foi possível abrir os dados do Paper Ranker: {error}")
+}
+
+fn backup_refusal(error: BackupError) -> Value {
+    refusal(format!("{error} Os dados atuais não foram alterados."))
+}
+
+const NOTHING_MOVED: &str = "Os dados abriram normalmente; nada foi movido.";
 
 fn dir_with(files: &[(&str, &[u8])]) -> tempfile::TempDir {
     let dir = tempfile::tempdir().unwrap();
@@ -358,7 +386,7 @@ const JOURNAL: &[u8] = b"journal quente de mentira";
 #[test]
 fn damaged_database_is_reported_with_its_path() {
     let app = app_in(dir_with(&[("paper-ranker.db", GARBAGE)]));
-    assert_eq!(invoke(&app, "get_snapshot", json!({})).unwrap_err(), refusal(DAMAGED));
+    assert_eq!(invoke(&app, "get_snapshot", json!({})).unwrap_err(), refusal(unopened(StoreError::NotADatabase)));
     assert_eq!(invoke(&app, "damaged_database", json!({})).unwrap(), json!(app.data_dir().join("paper-ranker.db")));
 }
 
@@ -389,7 +417,7 @@ fn set_aside_refuses_when_database_is_not_damaged() {
     let app = app();
     populate(&app);
     let before = snapshot(&app);
-    assert_eq!(invoke(&app, "set_aside_damaged_database", json!({})).unwrap_err(), refusal("Os dados abriram normalmente; nada foi movido."));
+    assert_eq!(invoke(&app, "set_aside_damaged_database", json!({})).unwrap_err(), refusal(NOTHING_MOVED));
     assert_eq!(snapshot(&app), before);
 }
 
@@ -405,9 +433,10 @@ fn set_aside_refuses_a_newer_schema_database() {
     bytes[60..64].copy_from_slice(&99u32.to_be_bytes());
     std::fs::write(kept.path().join("paper-ranker.db"), &bytes).unwrap();
     let app = app_in(kept);
-    assert!(invoke(&app, "get_snapshot", json!({})).unwrap_err()["message"].as_str().unwrap().contains("versão mais nova"));
+    let newer = StoreError::NewerSchema { found: 99, supported: SCHEMA_VERSION };
+    assert_eq!(invoke(&app, "get_snapshot", json!({})).unwrap_err(), refusal(unopened(newer)));
     assert_eq!(invoke(&app, "damaged_database", json!({})).unwrap(), Value::Null);
-    assert_eq!(invoke(&app, "set_aside_damaged_database", json!({})).unwrap_err(), refusal("Os dados abriram normalmente; nada foi movido."));
+    assert_eq!(invoke(&app, "set_aside_damaged_database", json!({})).unwrap_err(), refusal(NOTHING_MOVED));
     assert_eq!(std::fs::read(app.data_dir().join("paper-ranker.db")).unwrap(), bytes);
     assert_eq!(file_names(app.data_dir()), ["paper-ranker.db"]);
 }

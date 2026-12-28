@@ -104,7 +104,6 @@ fn snapshot_serializes_in_camel_case() {
     let json = serde_json::to_value(snapshot(&[make(TaskDraft { pages: Some(2), ..draft("A", 1, 1) }, 0)], &[])).unwrap();
     assert!(json.get("inProgress").is_some());
     assert_eq!(json["queue"][0]["queuePosition"], 1);
-    assert!(json["queue"][0].get("estimatedMinutes").is_none());
     assert_eq!(json["queue"][0]["task"]["minutes"], serde_json::Value::Null);
     assert_eq!(json["queue"][0]["effective"]["urgency"], 1);
 }

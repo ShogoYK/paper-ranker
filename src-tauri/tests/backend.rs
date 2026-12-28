@@ -2,6 +2,8 @@ use chrono::{FixedOffset, TimeZone, Utc};
 use paper_ranker_lib::backend::Backend;
 use paper_ranker_lib::backup_file::backup_file_name;
 use pr_core::testing::draft;
+use pr_core::ValidationError;
+use pr_store::StoreError;
 
 #[test]
 fn missing_data_folder_is_created_on_first_run() {
@@ -28,8 +30,7 @@ fn non_sqlite_file_leaves_the_app_usable_with_a_message_and_the_file_intact() {
     std::fs::write(&path, &garbage).unwrap();
     let mut backend = Backend::open(dir.path());
     let err = backend.run(|lib| lib.snapshot()).unwrap_err();
-    assert!(err.message.starts_with("Não foi possível abrir os dados do Paper Ranker"), "{err:?}");
-    assert!(err.message.contains("Ele não foi alterado."), "{err:?}");
+    assert_eq!(err.message, format!("Não foi possível abrir os dados do Paper Ranker: {}", StoreError::NotADatabase));
     assert_eq!(std::fs::read(&path).unwrap(), garbage);
 }
 
@@ -51,10 +52,10 @@ fn unavailable_without_a_folder_reports_its_message() {
 }
 
 #[test]
-fn command_errors_reach_the_ui_in_portuguese() {
+fn a_refused_command_reaches_the_ui_with_the_core_message() {
     let dir = tempfile::tempdir().unwrap();
     let err = Backend::open(dir.path()).run(|lib| lib.create(draft("   ", 1, 1), Utc::now())).unwrap_err();
-    assert_eq!(err.message, "O título não pode ficar vazio.");
+    assert_eq!(err.message, ValidationError::EmptyTitle.to_string());
 }
 
 #[test]

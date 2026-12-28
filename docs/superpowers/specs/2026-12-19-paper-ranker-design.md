@@ -310,7 +310,7 @@ Plano, com o "pronto quando" de cada tarefa: `docs/superpowers/plans/2026-12-28-
 - [x] 3. Invariantes do core garantidas pelo tipo
 - [x] 4. Fonte única da verdade
 - [x] 5. Qualidade do código da UI
-- [ ] 6. Testes
+- [x] 6. Testes
 - [ ] 7. Documentação
 
 ### v1
@@ -326,8 +326,16 @@ Lista única do que falta e não é item de entrega. Ao resolver um item, tire-o
 - **Artigo, telas diferentes do mock, à espera da escolha do usuário** (ajustar o mock ou os componentes): o aviso de arquivo não encontrado usa o `Notice` do app (16px, botão "Fechar") e o erro do campo usa o `FieldMessage` (14px), e `artigo.html` desenha 13px sem botão. Na linha de Curiosidade Foucault do exemplo, o app corta o título e esconde a nota, que o mock mostra inteiros (a linha leva também páginas e dificuldade, que o mock não tem).
 - **Artigo no app instalado:** abrir um PDF e um link foi conferido só no modo dev.
 - **Menores adiados da E4:** não há teto de tamanho para o arquivo importado; exportar trunca um `<destino>.tmp` que já exista; o aviso de sucesso fica no cabeçalho até a próxima ação de backup; "Começar do zero" não tem trava contra duplo clique.
-- **Menores adiados das tags:** o filtro Tag poda um ID excluído num efeito, então um quadro pode filtrar pela tag morta; não há teste de ponta a ponta exportar→importar pelo SQLite no `src-tauri` (as partes têm testes, e o app real foi conferido); o collator da UI pode divergir do `to_lowercase` do Rust com texto em NFD; sem teste de importar v1/v2 por cima de tags do usuário na `Library`.
+- **Menores adiados das tags:** o filtro Tag poda um ID excluído num efeito, então um quadro pode filtrar pela tag morta; o collator da UI pode divergir do `to_lowercase` do Rust com texto em NFD; sem teste de importar v1/v2 por cima de tags do usuário na `Library`.
 - **Conferir no app real:** títulos longos sem espaço no bloco "Próxima tarefa" e no baralho quebram a linha; o jsdom não mede layout. Nas linhas da Recomendação e na tabela de Tarefas, título e pré-requisitos cortam com reticências numa linha (conferido no app real na V5, com um DOI). O título da tabela de Tarefas ganhou o anel de foco dos outros títulos, num botão com `truncate`: conferir com o teclado que o anel aparece inteiro.
+- **Conferir no app real, aparência que os testes não medem** (jsdom não aplica CSS; comparar com os mocks de `docs/superpowers/mocks/`, nos dois temas):
+  - cabeçalho: "PAPER RANKER" em maiúsculas, fora da Fraunces, com "RANKER" na cor de destaque; a aba ativa sem sublinhado nem texto em destaque (`recomendacao.png`);
+  - confirmações de importar e de excluir com o título na Fraunces (sem mock: seguir o título das outras janelas);
+  - Recomendação: o bloco escuro tem uma coluna sem tarefa em andamento e duas (a segunda com 300px) com alguma; os rótulos das seções em maiúsculas (`recomendacao.png`);
+  - linhas: tudo numa linha só, título e nota com reticências (também a nota de várias linhas), atributos à direita sem encolher, as tags sem encolher e a nota encolhendo antes do título;
+  - ícone do artigo na cor de destaque, preenchido no hover (`artigo.html`);
+  - notas do bloco e do cartão mantêm as quebras e linhas em branco;
+  - Tarefas: o cabeçalho "Ações" não aparece; a seta de ordenação na cor de destaque; título (fora da Fraunces) e pré-requisitos cortam com reticências sem alargar a tabela; os botões de cada linha ficam invisíveis até a linha ser revelada (`tarefas.png`).
 
 ### Onde paramos
 - 2026-12-19: design escrito e revisado com o usuário (duas visões, status em andamento, sem campo Tipo). Próximo passo: aprovação do design e depois o plano de implementação.
@@ -462,3 +470,4 @@ Lista única do que falta e não é item de entrega. Ao resolver um item, tire-o
 - 2026-12-28: **Correções da auditoria, Tarefa 2**: toda recusa de comando chega como `{ field?, message }`, o formulário salva com uma chamada só e mostra a recusa embaixo do campo apontado (agora também Título e Tags), e `check_article` saiu. Enquanto o salvar está em curso, o formulário não fecha. Evidência: testes IPC e de UI vermelhos antes e verdes depois; `npm run check` com saída 0. Não conferido no app real. **Próximo passo:** Tarefa 3 do plano.
 - 2026-12-28: **Correções da auditoria, Tarefa 4**: cada regra num lugar só. O retrato traz em `affectedByDeletion` o que excluir cada tarefa afeta (a mesma regra de `Library::delete`), o armazenamento usa os nomes do serde para o status e não ordena mais as tags, o texto de herança passou a "herdada de …" em toda a tela, e as confirmações usam um só `ConfirmDialog`. Evidência: teste novo do core vermelho antes e verde depois; `npm run check` com saída 0. Não conferido no app real. `recomendacao.png` foi gerado de novo a partir do HTML (Edge headless, 1250×1420). **Próximo passo:** Tarefa 5 do plano.
 - 2026-12-28: **Correções da auditoria, Tarefa 5**: o `LibraryProvider` tem uma fila de comandos (nada é descartado; só a repetição do último pendente é fundida), toda recusa é normalizada em `api/commands.ts`, os índices de títulos são montados uma vez por retrato, e os `!` de busca saíram. Evidência: testes novos vermelhos antes e verdes depois, e vermelhos de novo sem a fusão ou sem a fila; `npm run check` com saída 0. Não conferido no app real. **Próximo passo:** Tarefa 6 do plano.
+- 2026-12-28: **Correções da auditoria, Tarefa 6** (testes): as asserções de classe Tailwind saíram (ficou só a classe `dark` do tema), e o que só o layout prova entrou em "Conferir no app real"; cada variante de erro tem o texto pt-BR conferido num só lugar, e os demais testes conferem a variante; a ida e volta pelo IPC com SQLite em `src-tauri` passou a cobrir tags. Evidência: mutações (exportar sem uma tag, importar sem as tags, importar mantendo tags que o arquivo não tem) derrubam esse teste; `npm run check` com saída 0. A aparência listada acima não foi conferida no app real. **Próximo passo:** Tarefa 7 do plano.

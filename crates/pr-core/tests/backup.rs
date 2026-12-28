@@ -260,33 +260,32 @@ fn refuses_bad_prerequisites() {
 #[test]
 fn messages_are_portuguese() {
     let cases = [
-        (BackupError::NotABackup, "Este arquivo não é um backup do Paper Ranker, ou está danificado."),
+        (BackupError::NotABackup, "Este arquivo não é um backup do Paper Ranker, ou está danificado.".to_string()),
         (
             BackupError::NewerVersion { found: 4 },
-            "Este backup foi criado por uma versão mais nova do Paper Ranker (formato 4; esta aceita até 3). Instale a versão mais recente.",
+            "Este backup foi criado por uma versão mais nova do Paper Ranker (formato 4; esta aceita até 3). Instale a versão mais recente.".to_string(),
         ),
-        (BackupError::InvalidTag { number: 2, reason: None }, "A tag nº 2 do backup tem dados inválidos."),
+        (BackupError::InvalidTag { number: 2, reason: None }, "A tag nº 2 do backup tem dados inválidos.".to_string()),
         (
             BackupError::InvalidTag { number: 2, reason: Some(TagError::EmptyName) },
-            "A tag nº 2 do backup tem dados inválidos. Dê um nome à tag.",
+            format!("A tag nº 2 do backup tem dados inválidos. {}", TagError::EmptyName),
         ),
-        (BackupError::DuplicateTag { number: 3 }, "A tag nº 3 do backup repete o nome ou o identificador de outra tag."),
-        (BackupError::MissingExtraTag, "O backup não traz a tag Conhecimento extra."),
-        (BackupError::InvalidTask { number: 3, reason: None }, "A tarefa nº 3 do backup tem dados inválidos."),
+        (BackupError::DuplicateTag { number: 3 }, "A tag nº 3 do backup repete o nome ou o identificador de outra tag.".to_string()),
+        (BackupError::MissingExtraTag, "O backup não traz a tag Conhecimento extra.".to_string()),
+        (BackupError::InvalidTask { number: 3, reason: None }, "A tarefa nº 3 do backup tem dados inválidos.".to_string()),
         (
             BackupError::InvalidTask { number: 3, reason: Some(ValidationError::EmptyTitle) },
-            "A tarefa nº 3 do backup tem dados inválidos. O título não pode ficar vazio.",
+            format!("A tarefa nº 3 do backup tem dados inválidos. {}", ValidationError::EmptyTitle),
         ),
-        (BackupError::DuplicateTask { number: 4 }, "A tarefa nº 4 do backup repete o identificador de outra tarefa."),
+        (BackupError::DuplicateTask { number: 4 }, "A tarefa nº 4 do backup repete o identificador de outra tarefa.".to_string()),
         (
             BackupError::Prerequisites(GraphError::Cycle(vec![])),
-            "O backup tem pré-requisitos inválidos. Esses pré-requisitos criariam uma dependência circular.",
+            format!("O backup tem pré-requisitos inválidos. {}", GraphError::Cycle(vec![])),
         ),
     ];
     for (error, message) in cases {
         assert_eq!(error.to_string(), message);
     }
-    assert_eq!(ValidationError::CompletionMismatch.to_string(), "A data de conclusão não combina com o status da tarefa.");
 }
 
 #[test]

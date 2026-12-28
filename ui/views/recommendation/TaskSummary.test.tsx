@@ -41,7 +41,6 @@ test("notes keep their lines, combine both marks and show escaped characters as 
   renderSummary(withNotes("***Vigiar e punir***\n\n2 \\* 3 em C:\\notas"));
   const notes = await screen.findByLabelText("Notas");
   expect(notes.textContent).toBe("Vigiar e punir\n\n2 * 3 em C:\\notas");
-  expect(notes).toHaveClass("whitespace-pre-line");
   expect(marked(notes, "strong em")).toEqual(["Vigiar e punir"]);
 });
 

@@ -27,18 +27,6 @@ test("the next task opens the block with its inheritance and the queue follows",
   expect(items.map((li) => li.querySelector("[data-position]")?.textContent)).toEqual(["2", "3", "4", "5"]);
 });
 
-test("without tasks in progress the next task takes the whole block", async () => {
-  renderApp({ snapshot: monday });
-  const region = await screen.findByRole("region", { name: "Próxima tarefa" });
-  expect(region.parentElement!.className).not.toMatch(/grid-cols/);
-});
-
-test("with a task in progress the block splits into two columns", async () => {
-  renderApp({ snapshot: mondayTwoStarted });
-  const region = await screen.findByRole("region", { name: "Próxima tarefa" });
-  expect(region.parentElement!.className).toMatch(/grid-cols-\[minmax\(0,1fr\)_300px\]/);
-});
-
 test("the inheritance asterisk is hidden from screen readers", async () => {
   renderApp({ snapshot: monday });
   await screen.findByRole("region", { name: "Próxima tarefa" });
@@ -51,7 +39,6 @@ test("the section labels are headings named in plain case", async () => {
   for (const name of ["Próxima tarefa", "Em andamento", "Depois", "Conhecimento extra"]) {
     const heading = screen.getByRole("heading", { level: 2, name });
     expect(heading).toHaveTextContent(new RegExp(`^${name}$`));
-    expect(heading).toHaveClass("uppercase");
   }
 });
 
@@ -91,20 +78,18 @@ test("every task shows urgency and importance; the extras panel does not repeat 
   expect(extras.getByText("12 pág. · dif. 3")).toBeInTheDocument();
 });
 
-test("each row is one line: title, the grey note, then badges and attributes on the right", async () => {
+test("each row has its title, the grey note with the whole text in its hint, badges, attributes and actions", async () => {
   renderApp({ snapshot: monday });
   await screen.findByRole("region", { name: "Próxima tarefa" });
   const row = queueItems()[0].querySelector("[data-task]") as HTMLElement;
   const artigo = within(row);
-  expect(artigo.getByRole("button", { name: "Artigo 1" })).toHaveClass("truncate");
+  expect(artigo.getByRole("button", { name: "Artigo 1" })).toBeInTheDocument();
   const note = row.querySelector("[data-row-note]") as HTMLElement;
   expect(note).toHaveTextContent(/^depois de Artigo paralelo 1 · Ler com o caderno ao lado$/);
   expect(note).toHaveAttribute("title", "depois de Artigo paralelo 1 · Ler com o caderno ao lado");
   expect(marked(note, "strong")).toEqual(["caderno"]);
   expect(marked(note, "em")).toEqual(["lado"]);
-  expect(note).toHaveClass("truncate", "min-w-0");
   const trailing = row.querySelector("[data-row-trailing]") as HTMLElement;
-  expect(trailing).toHaveClass("shrink-0");
   expect(within(trailing).getByLabelText(/^Urgência 5/)).toBeInTheDocument();
   expect(within(trailing).getByLabelText(/^Importância 4/)).toBeInTheDocument();
   expect(within(trailing).getByText("30 pág. · dif. 3 · sex 25/12")).toBeInTheDocument();
@@ -138,7 +123,7 @@ test("the in-progress card shows the notes formatted", async () => {
   expect(marked(notes, "em")).toEqual(["quarta"]);
 });
 
-test("a row with several lines of notes stays one cut line and its tooltip has no markers", async () => {
+test("a row with several lines of notes shows them as plain text and its tooltip has no markers", async () => {
   const queue = monday.queue.map((ranked) =>
     ranked.task.title === "Assunto X" ? { ...ranked, task: { ...ranked.task, notes: "**um**\n*dois* \\* <b>três</b>" } } : ranked,
   );
@@ -146,7 +131,6 @@ test("a row with several lines of notes stays one cut line and its tooltip has n
   await screen.findByRole("region", { name: "Próxima tarefa" });
   const row = screen.getByRole("heading", { name: "Assunto X" }).closest("[data-task]") as HTMLElement;
   const note = row.querySelector("[data-row-note]") as HTMLElement;
-  expect(note).toHaveClass("truncate");
   expect(note.textContent).toBe("um\ndois * <b>três</b>");
   expect(note).toHaveAttribute("title", "um\ndois * <b>três</b>");
   expect(note.querySelector("br, b, div, p")).toBeNull();
@@ -369,8 +353,6 @@ test("a row shows two tags right after the title and +N with the rest in the hin
   expect(within(tags).getByRole("img", { name: "Mais 1 tag: Sociologia" })).toHaveAttribute("title", "Sociologia");
   const order = [...found(row.querySelector("[data-task]")).children].map((child) => child.tagName === "H3" ? "title" : child.hasAttribute("data-row-tags") ? "tags" : child.hasAttribute("data-row-note") ? "note" : null).filter(Boolean);
   expect(order).toEqual(["title", "tags", "note"]);
-  expect(tags).toHaveClass("shrink-0");
-  expect(row.querySelector("[data-row-note]")).toHaveClass("flex-[1_1_0]");
 });
 
 test("a row without tags renders no tag strip", async () => {

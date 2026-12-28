@@ -120,7 +120,7 @@ Regras: `docs/superpowers/specs/2026-12-25-visualizador-da-tarefa-design.md`; ap
 
 ## Testes
 
-- Ficam ao lado do componente, como `*.test.tsx`, e consultam a tela por papel e texto.
+- Ficam ao lado do componente, como `*.test.tsx`, e consultam a tela por papel e texto. Não conferem classes do Tailwind (a exceção é a classe `dark` do tema): o jsdom não aplica CSS, então o comportamento vira papel, nome acessível ou atributo (`data-revealed`, `aria-sort`), e a aparência se confere no app real (seção 13 do spec).
 - `renderApp({ snapshot, handlers })` monta o app com `mockIPC`. Os diálogos de arquivo ficam no Rust (ver `.agents/persistence.md`): no teste de UI, `export_backup` ou `inspect_backup` devolver `null` simula cancelar. Cada handler devolve uma fixture ou lança uma mensagem que o core realmente produz (copie do `Display` do erro no Rust), e `calls` registra cada comando com os argumentos.
 - `setupTests.ts` traz os polyfills que o Radix exige no jsdom (`ResizeObserver`, `scrollIntoView`, pointer capture). Ele também fixa a data em 21/12/2026 (só `Date` é falso; os timers são reais), instala um `matchMedia` controlável (em `test/media.ts`, `setSystemDark` muda o tema do Windows e `setPrimaryPointerCoarse` simula um tablet, avisando os ouvintes) e, depois de cada teste, limpa os mocks, o `localStorage`, as respostas do `matchMedia` (`resetMedia`) e a classe `dark`.
 - Um diálogo modal deixa o resto da página `aria-hidden`. Para consultar a página por trás dele, use `{ hidden: true }`.

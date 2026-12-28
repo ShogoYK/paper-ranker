@@ -17,6 +17,7 @@ Avisos do Rust falham o gate: clippy roda com `-D warnings`, e dependência decl
 - **Comandos Tauri:** `src-tauri/tests/`; os comandos são invocados pelo IPC do `tauri::test`, sem abrir janela real.
 - **Interface:** `*.test.tsx` ao lado do componente em `ui/`, consultando a tela por papel e texto, como a usuária enxerga. Os retratos usados vêm de `ui/fixtures/`, gerados pelo core (ver `.agents/ui.md`).
 - **Contrato UI ↔ core:** `crates/pr-core/tests/ui_contract.rs` falha se o JSON do retrato mudar sem as fixtures serem regeradas.
+- **Erros do Rust:** o texto pt-BR de cada variante é conferido uma vez, no teste de mensagens do crate que define o enum; os outros testes comparam a variante (no IPC, pelo `Display` dela).
 
 ## Verificar o app de verdade
 

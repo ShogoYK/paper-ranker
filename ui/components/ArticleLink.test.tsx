@@ -64,7 +64,6 @@ test("the icon sits right after the row title, outside the buttons that wait to 
   const icon = found(opener("Artigo 1"));
   expect(icon.previousElementSibling).toBe(screen.getByRole("heading", { name: "Artigo 1" }));
   expect(icon.closest("[data-row-actions]")).toBeNull();
-  expect(icon).toHaveClass("text-brand", "hover:bg-primary", "hover:text-primary-foreground");
 });
 
 test("done rows show the icon only on tasks with an article", async () => {

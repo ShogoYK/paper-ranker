@@ -123,7 +123,7 @@ fn storage_failure_is_reported_and_state_is_unchanged() {
 #[test]
 fn library_errors_explain_in_portuguese() {
     assert_eq!(LibraryError::<MemoryError>::NotFound(TaskId::new()).to_string(), "Essa tarefa não existe mais.");
-    assert_eq!(LibraryError::<MemoryError>::Validation(ValidationError::EmptyTitle).to_string(), "O título não pode ficar vazio.");
+    assert_eq!(LibraryError::<MemoryError>::Validation(ValidationError::EmptyTitle).to_string(), ValidationError::EmptyTitle.to_string());
     assert_eq!(LibraryError::Storage(MemoryError).to_string(), "Não foi possível acessar os dados: falha simulada");
 }
 

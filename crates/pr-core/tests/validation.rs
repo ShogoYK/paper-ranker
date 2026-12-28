@@ -76,7 +76,7 @@ fn update_keeps_identity_status_and_dates_and_is_atomic_on_error() {
     assert_eq!((t.id, t.created_at, t.status), (before.id, before.created_at, before.status));
     assert_eq!((t.title.as_str(), t.urgency.value(), t.importance.value()), ("Artigo 1 revisado", 5, 4));
     let unchanged = t.clone();
-    assert!(t.update(draft("x", 2, 1)).is_err());
+    assert_eq!(t.update(draft("x", 2, 1)), Err(ValidationError::InvalidUrgency(2)));
     assert_eq!(t, unchanged);
 }
 
@@ -88,12 +88,19 @@ fn task_serializes_in_camel_case() {
 
 #[test]
 fn validation_errors_explain_in_portuguese() {
-    assert_eq!(ValidationError::EmptyTitle.to_string(), "O título não pode ficar vazio.");
-    assert_eq!(ValidationError::InvalidUrgency(2).to_string(), "Urgência deve ser 1, 3 ou 5 (recebido 2).");
-}
-
-#[test]
-fn unknown_tag_message_is_in_portuguese() {
-    let ghost = TagId(uuid::Uuid::from_u128(99));
-    assert_eq!(ValidationError::UnknownTag(ghost).to_string(), "Uma das etiquetas escolhidas não existe.");
+    let cases = [
+        (ValidationError::EmptyTitle, "O título não pode ficar vazio."),
+        (ValidationError::InvalidUrgency(2), "Urgência deve ser 1, 3 ou 5 (recebido 2)."),
+        (ValidationError::InvalidImportance(6), "Importância deve ser de 1 a 5 (recebido 6)."),
+        (ValidationError::InvalidDifficulty(4), "Dificuldade deve ser de 1 a 3 (recebido 4)."),
+        (ValidationError::ZeroPages, "O número de páginas deve ser maior que zero."),
+        (ValidationError::ZeroMinutes, "O tempo estimado deve ser maior que zero."),
+        (ValidationError::UnknownTag(TagId::new()), "Uma das etiquetas escolhidas não existe."),
+        (ValidationError::CompletionMismatch, "A data de conclusão não combina com o status da tarefa."),
+    ];
+    for (error, message) in cases {
+        assert_eq!(error.to_string(), message);
+    }
+    let article = ArticleError::UnsupportedType;
+    assert_eq!(ValidationError::InvalidArticle(article).to_string(), article.to_string());
 }

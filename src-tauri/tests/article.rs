@@ -4,7 +4,8 @@ mod recording;
 
 use std::path::{Path, PathBuf};
 
-use pr_core::{ArticleError, ARTICLE_EXTENSIONS};
+use pr_core::{ArticleError, LibraryError, TaskId, ARTICLE_EXTENSIONS};
+use pr_store::StoreError;
 use recording::{recorded, DesktopCall, Dialog, RecordingDesktop};
 use serde_json::{json, Value};
 use support::{app, field_refusal, invoke, refusal, titles, App};
@@ -136,7 +137,7 @@ fn open_article_refuses_a_stored_link_with_another_scheme() {
 fn open_article_of_an_unknown_task_is_refused() {
     let (app, desktop) = recorded();
     let err = invoke(&app, "open_article", json!({ "id": "00000000-0000-0000-0000-0000000000ff" })).unwrap_err();
-    assert_eq!(err, refusal("Essa tarefa não existe mais."));
+    assert_eq!(err, refusal(LibraryError::<StoreError>::NotFound(TaskId::new())));
     assert_eq!(desktop.calls(), []);
 }
 

@@ -55,7 +55,6 @@ test("importar mostra o que vai ser substituído e só grava depois de confirmar
   expect(dialog).toHaveTextContent("Backup de 19/12/2026 19:30, com 3 tarefas. Ele substitui todos os dados atuais (7 tarefas).");
   expect(dialog).toHaveAccessibleDescription(/Antes, o app guarda uma cópia dos dados atuais na pasta de dados\.$/);
   expect(dialog).toHaveTextContent("Antes, o app guarda uma cópia dos dados atuais na pasta de dados.");
-  expect(within(dialog).getByRole("heading", { name: "Importar backup?" })).toHaveClass("font-title");
   expect(within(dialog).getByRole("button", { name: "Substituir dados" })).toHaveAttribute("data-variant", "destructive");
   expect(sent(calls, "inspect_backup")).toEqual([{ cmd: "inspect_backup", args: {} }]);
   expect(sent(calls, "import_backup")).toHaveLength(0);

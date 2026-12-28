@@ -42,3 +42,9 @@ export function mockCommands(handlers: Handlers): { calls: Call[] } {
   });
   return { calls };
 }
+
+export function argsOf(calls: Call[], command: CommandName): unknown {
+  const found = calls.find((call) => call.cmd === command);
+  if (!found) throw new Error(`Comando ${command} não foi chamado`);
+  return found.args;
+}

@@ -129,6 +129,33 @@ test("a new tag typed while a rename is still saving waits for it instead of bei
   expect(tagsDialog().getByRole("textbox", { name: "Nome de Teoria social" })).not.toHaveAttribute("aria-invalid");
 });
 
+test("Enter followed by leaving the field while it is still saving renames once", async () => {
+  let finishRename: (snapshot: Snapshot) => void = () => {};
+  const { user, calls } = await openTags({ update_tag: () => new Promise<Snapshot>((resolve) => (finishRename = resolve)) });
+  await user.clear(nameField("Teoria"));
+  await user.type(nameField("Teoria"), "Teoria social{Enter}");
+  await user.tab();
+  finishRename({ ...monday, tags: monday.tags.map((tag) => (tag.name === "Teoria" ? { ...tag, name: "Teoria social" } : tag)) });
+  await waitFor(() => expect(tagsDialog().getByRole("textbox", { name: "Nome de Teoria social" })).toHaveAttribute("data-editing", "false"));
+  expect(calls.filter((c) => c.cmd === "update_tag")).toHaveLength(1);
+});
+
+test("leaving a field and then deleting another tag deletes it after the rename", async () => {
+  let finishRename: (snapshot: Snapshot) => void = () => {};
+  const withoutFichamento: Snapshot = { ...monday, tags: monday.tags.filter((tag) => tag.name !== "Fichamento") };
+  const { user, calls } = await openTags({
+    update_tag: () => new Promise<Snapshot>((resolve) => (finishRename = resolve)),
+    delete_tag: () => withoutFichamento,
+  });
+  await user.clear(nameField("Teoria"));
+  await user.type(nameField("Teoria"), "Teoria social");
+  await user.click(tagsDialog().getByRole("button", { name: "Excluir tag Fichamento" }));
+  await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Excluir" }));
+  expect(calls.some((c) => c.cmd === "delete_tag")).toBe(false);
+  finishRename(monday);
+  await waitFor(() => expect(tagsDialog().queryByRole("textbox", { name: "Nome de Fichamento" })).not.toBeInTheDocument());
+});
+
 test("recoloring extra sends its fixed name", async () => {
   const { user, calls } = await openTags({ update_tag: () => recolored("Conhecimento extra", "#2F5D8A") });
   await user.clear(hexField("Conhecimento extra"));

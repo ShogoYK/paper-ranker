@@ -91,6 +91,15 @@ test("a rejected command surfaces the core message", async () => {
   await expect(commands.startTask(idOf(monday, "Artigo 1"))).rejects.toEqual({ message: "Não é possível começar uma tarefa em andamento." });
 });
 
+test("a refusal from Tauri itself, plain text, has the shape of a core refusal", async () => {
+  mockCommands({
+    start_task: () => {
+      throw "Command start_task not found";
+    },
+  });
+  await expect(commands.startTask(idOf(monday, "Artigo 1"))).rejects.toEqual({ message: "Command start_task not found" });
+});
+
 test("fixtures match the TypeScript contract", () => {
   const typed = snapshotFromJson(mondayJson);
   expect(typed.extras[0].task.tags).toContain(EXTRA_TAG_ID);

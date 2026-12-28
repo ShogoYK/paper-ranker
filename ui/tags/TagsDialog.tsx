@@ -4,10 +4,10 @@ import type { Tag } from "@/api/types";
 import { Notice } from "@/components/Notice";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { nextTagColor } from "@/form/tagColors";
 import { useLibrary } from "@/library/LibraryProvider";
 import { ConfirmDeleteTag } from "./ConfirmDeleteTag";
 import { NewTagRow } from "./NewTagRow";
+import { nextTagColor } from "./tagColors";
 import { EDITING_FIELD, TagRow } from "./TagRow";
 
 export function TagsDialog({ onClose }: { onClose: () => void }) {

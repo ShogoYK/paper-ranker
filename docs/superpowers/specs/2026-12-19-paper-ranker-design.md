@@ -309,7 +309,7 @@ Plano, com o "pronto quando" de cada tarefa: `docs/superpowers/plans/2026-12-28-
 - [x] 2. Erros com tipo no IPC
 - [x] 3. Invariantes do core garantidas pelo tipo
 - [x] 4. Fonte única da verdade
-- [ ] 5. Qualidade do código da UI
+- [x] 5. Qualidade do código da UI
 - [ ] 6. Testes
 - [ ] 7. Documentação
 
@@ -461,3 +461,4 @@ Lista única do que falta e não é item de entrega. Ao resolver um item, tire-o
 - 2026-12-28: **Correções da auditoria, Tarefa 1** (branch `fix/correcoes-da-auditoria`): exportar e importar abrem o diálogo nativo no Rust, nenhum comando recebe caminho, e a importação recusa um arquivo que mudou depois da confirmação. Evidência: testes IPC e de UI vermelhos antes e verdes depois; `npm run check` com saída 0. Não conferido no app real: os diálogos nativos (título, nome sugerido, filtro). **Próximo passo:** Tarefa 2 do plano.
 - 2026-12-28: **Correções da auditoria, Tarefa 2**: toda recusa de comando chega como `{ field?, message }`, o formulário salva com uma chamada só e mostra a recusa embaixo do campo apontado (agora também Título e Tags), e `check_article` saiu. Enquanto o salvar está em curso, o formulário não fecha. Evidência: testes IPC e de UI vermelhos antes e verdes depois; `npm run check` com saída 0. Não conferido no app real. **Próximo passo:** Tarefa 3 do plano.
 - 2026-12-28: **Correções da auditoria, Tarefa 4**: cada regra num lugar só. O retrato traz em `affectedByDeletion` o que excluir cada tarefa afeta (a mesma regra de `Library::delete`), o armazenamento usa os nomes do serde para o status e não ordena mais as tags, o texto de herança passou a "herdada de …" em toda a tela, e as confirmações usam um só `ConfirmDialog`. Evidência: teste novo do core vermelho antes e verde depois; `npm run check` com saída 0. Não conferido no app real. `recomendacao.png` foi gerado de novo a partir do HTML (Edge headless, 1250×1420). **Próximo passo:** Tarefa 5 do plano.
+- 2026-12-28: **Correções da auditoria, Tarefa 5**: o `LibraryProvider` tem uma fila de comandos (nada é descartado; só a repetição do último pendente é fundida), toda recusa é normalizada em `api/commands.ts`, os índices de títulos são montados uma vez por retrato, e os `!` de busca saíram. Evidência: testes novos vermelhos antes e verdes depois, e vermelhos de novo sem a fusão ou sem a fila; `npm run check` com saída 0. Não conferido no app real. **Próximo passo:** Tarefa 6 do plano.

@@ -3,6 +3,7 @@ import { renderApp } from "@/test/renderApp";
 import { chooseFromTaskMenu } from "@/test/menu";
 import { idOf, monday, mondayNextDone, mondayRelatorioStarted, mondayThreeStarted, mondayTwoStarted } from "@/test/fixtures";
 import { EMPTY_SNAPSHOT } from "@/api/types";
+import { found } from "@/test/found";
 
 const next = () => within(screen.getByRole("region", { name: "Próxima tarefa" }));
 const queueItems = () => within(screen.getByRole("list", { name: "Fila" })).getAllByRole("listitem");
@@ -250,7 +251,7 @@ test("with two, the one behind shows as an edge above and a click brings it to t
   });
   await screen.findByRole("region", { name: "Em andamento" });
   expect(pinned().getByText("1 de 2")).toBeInTheDocument();
-  const edge = bring(second)!;
+  const edge = found(bring(second));
   expect(edge).toBeInTheDocument();
   expect(edge.compareDocumentPosition(pinned().getByRole("heading", { name: front })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   await user.click(edge);
@@ -269,8 +270,8 @@ test("with three, the counter says 1 of 3 and there are two edges", async () => 
   await screen.findByRole("region", { name: "Em andamento" });
   expect(pinned().getByText("1 de 3")).toBeInTheDocument();
   expect(pinned().getAllByRole("button", { name: /^Trazer/ })).toHaveLength(2);
-  const farEdge = bring(third)!;
-  const nearEdge = bring(second)!;
+  const farEdge = found(bring(third));
+  const nearEdge = found(bring(second));
   expect(farEdge.compareDocumentPosition(nearEdge) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
 
@@ -278,7 +279,7 @@ test("pausing the front one lets the one right behind take over", async () => {
   const [, second, third] = mondayThreeStarted.inProgress.map((ranked) => ranked.task.title);
   const { user } = renderApp({ snapshot: mondayThreeStarted, handlers: { pause_task: () => mondayTwoStarted } });
   await screen.findByRole("region", { name: "Em andamento" });
-  await user.click(bring(third)!);
+  await user.click(found(bring(third)));
   await user.click(pinned().getByRole("button", { name: `Pausar “${third}”` }));
   expect(await pinned().findByText("1 de 2")).toBeInTheDocument();
   expect(pinned().getByRole("heading", { name: second })).toBeInTheDocument();
@@ -290,7 +291,7 @@ test("a task started now enters at the end of the stack", async () => {
   const [, , third] = mondayThreeStarted.inProgress.map((ranked) => ranked.task.title);
   const { user } = renderApp({ snapshot: mondayTwoStarted, handlers: { start_task: () => mondayThreeStarted } });
   await screen.findByRole("region", { name: "Em andamento" });
-  await user.click(bring(second)!);
+  await user.click(found(bring(second)));
   await user.click(screen.getByRole("button", { name: `Começar “${third}”` }));
   expect(await pinned().findByText("1 de 3")).toBeInTheDocument();
   expect(pinned().getByRole("heading", { name: second })).toBeInTheDocument();
@@ -308,7 +309,7 @@ test("the task brought to the front stays there after visiting the Tarefas tab",
   const [front, second] = mondayTwoStarted.inProgress.map((ranked) => ranked.task.title);
   const { user } = renderApp({ snapshot: mondayTwoStarted });
   await screen.findByRole("region", { name: "Em andamento" });
-  await user.click(bring(second)!);
+  await user.click(found(bring(second)));
   await visitTasksAndReturn(user);
   expect(pinned().getByRole("heading", { name: second })).toBeInTheDocument();
   expect(bring(front)).toBeInTheDocument();
@@ -319,7 +320,7 @@ test("a task started now stays at the end of the stack after visiting the Tarefa
   const [, , third] = mondayThreeStarted.inProgress.map((ranked) => ranked.task.title);
   const { user } = renderApp({ snapshot: mondayTwoStarted, handlers: { start_task: () => mondayThreeStarted } });
   await screen.findByRole("region", { name: "Em andamento" });
-  await user.click(bring(second)!);
+  await user.click(found(bring(second)));
   await user.click(screen.getByRole("button", { name: `Começar “${third}”` }));
   await pinned().findByText("1 de 3");
   await visitTasksAndReturn(user);
@@ -332,12 +333,12 @@ test("bringing a task to the front with the keyboard moves focus to its card", a
   const [, second] = mondayTwoStarted.inProgress.map((ranked) => ranked.task.title);
   const { user } = renderApp({ snapshot: mondayTwoStarted });
   await screen.findByRole("region", { name: "Em andamento" });
-  bring(second)!.focus();
+  found(bring(second)).focus();
   await user.keyboard("{Enter}");
   expect(pinned().getByRole("article", { name: second })).toHaveFocus();
 });
 
-const queueItem = (title: string) => queueItems().find((li) => within(li).getByRole("heading").textContent === title)!;
+const queueItem = (title: string) => found(queueItems().find((li) => within(li).getByRole("heading").textContent === title));
 
 test("the next task block shows all its tags in full", async () => {
   renderApp({ snapshot: monday });
@@ -353,7 +354,7 @@ test("a row shows two tags right after the title and +N with the rest in the hin
   const tags = row.querySelector("[data-row-tags]") as HTMLElement;
   expect(within(tags).getAllByRole("img").map((badge) => badge.textContent)).toEqual(["Fichamento", "Metodologia", "+1"]);
   expect(within(tags).getByRole("img", { name: "Mais 1 tag: Sociologia" })).toHaveAttribute("title", "Sociologia");
-  const order = [...row.querySelector("[data-task]")!.children].map((child) => child.tagName === "H3" ? "title" : child.hasAttribute("data-row-tags") ? "tags" : child.hasAttribute("data-row-note") ? "note" : null).filter(Boolean);
+  const order = [...found(row.querySelector("[data-task]")).children].map((child) => child.tagName === "H3" ? "title" : child.hasAttribute("data-row-tags") ? "tags" : child.hasAttribute("data-row-note") ? "note" : null).filter(Boolean);
   expect(order).toEqual(["title", "tags", "note"]);
   expect(tags).toHaveClass("shrink-0");
   expect(row.querySelector("[data-row-note]")).toHaveClass("flex-[1_1_0]");

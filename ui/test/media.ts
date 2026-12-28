@@ -6,7 +6,11 @@ type ChangeListener = (event: MediaQueryListEvent) => void;
 const answers = new Map<string, boolean>();
 const listeners = new Map<string, Set<ChangeListener>>();
 
-const listenersOf = (query: string) => listeners.get(query) ?? listeners.set(query, new Set()).get(query)!;
+function listenersOf(query: string): Set<ChangeListener> {
+  const known = listeners.get(query) ?? new Set<ChangeListener>();
+  listeners.set(query, known);
+  return known;
+}
 
 function createMediaQueryList(query: string): MediaQueryList {
   return {

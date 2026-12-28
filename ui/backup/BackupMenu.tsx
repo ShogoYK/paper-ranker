@@ -2,11 +2,11 @@ import { useState } from "react";
 import { Download, Settings, Tag, Upload } from "lucide-react";
 import { commands } from "@/api/commands";
 import { allTasks } from "@/api/snapshot";
-import type { BackupSummary } from "@/api/types";
+import type { BackupSummary, CommandError } from "@/api/types";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { countTasks } from "@/format";
-import { messageOf, useLibrary } from "@/library/LibraryProvider";
+import { useLibrary } from "@/library/LibraryProvider";
 import { useDialogs } from "@/dialogs/DialogsProvider";
 import { ConfirmImport } from "./ConfirmImport";
 
@@ -17,39 +17,29 @@ export function BackupMenu() {
   const [pending, setPending] = useState<BackupSummary | null>(null);
   const [importing, setImporting] = useState(false);
 
-  const exportData = async () => {
+  const reportRefusal = (refusal: CommandError) => library.reportError(refusal.message);
+
+  const exportData = () => {
     setNotice(null);
-    try {
-      const path = await commands.exportBackup();
+    return commands.exportBackup().then((path) => {
       if (path !== null) setNotice(`Backup salvo em ${path}.`);
-    } catch (reason) {
-      library.reportError(messageOf(reason));
-    }
+    }, reportRefusal);
   };
 
-  const chooseImport = async () => {
+  const chooseImport = () => {
     setNotice(null);
-    try {
-      setPending(await commands.inspectBackup());
-    } catch (reason) {
-      library.reportError(messageOf(reason));
-    }
+    return commands.inspectBackup().then(setPending, reportRefusal);
   };
 
-  const cancelImport = async () => {
+  const cancelImport = () => {
     setPending(null);
-    try {
-      await commands.cancelImport();
-    } catch (reason) {
-      library.reportError(messageOf(reason));
-    }
+    return commands.cancelImport().catch(reportRefusal);
   };
 
   const confirmImport = async (summary: BackupSummary) => {
     setImporting(true);
     const outcome = await library.importBackup();
     setImporting(false);
-    if (outcome.kind === "ignored") return;
     setPending(null);
     if (outcome.kind === "done") {
       library.dismissError();

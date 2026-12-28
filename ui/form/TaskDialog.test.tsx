@@ -5,8 +5,9 @@ import { idOf, monday, mondayNextDone, tagIdOf } from "@/test/fixtures";
 import { openTasks, userTags } from "@/api/snapshot";
 import { DETAIL_FIELDS } from "./details";
 import type { Snapshot } from "@/api/types";
-import type { Call, Handlers } from "@/test/ipc";
+import { argsOf, type Call, type Handlers } from "@/test/ipc";
 import type { UserEvent } from "@testing-library/user-event";
+import { found } from "@/test/found";
 
 async function openApp(handlers: Handlers = {}, snapshot: Snapshot = monday) {
   const rendered = renderApp({ snapshot, handlers });
@@ -118,7 +119,7 @@ test("choosing a prerequisite by accent-free search", async () => {
   expect(prerequisites()).toHaveValue("");
   expect(prerequisites()).toHaveFocus();
   await user.click(dialog().getByRole("button", { name: "Criar tarefa" }));
-  const sent = calls.find((c) => c.cmd === "create_task")!.args as { draft: { prerequisites: string[] } };
+  const sent = argsOf(calls, "create_task") as { draft: { prerequisites: string[] } };
   expect(sent.draft.prerequisites).toEqual([idOf(monday, "Relatório mensal")]);
 });
 
@@ -155,7 +156,7 @@ test("prerequisites are chosen and removed with the keyboard alone", async () =>
   expect(screen.queryByRole("option")).not.toBeInTheDocument();
   expect(screen.getByRole("dialog")).toBeInTheDocument();
   await user.click(dialog().getByRole("button", { name: "Criar tarefa" }));
-  const sent = calls.find((c) => c.cmd === "create_task")!.args as { draft: { prerequisites: string[] } };
+  const sent = argsOf(calls, "create_task") as { draft: { prerequisites: string[] } };
   expect(sent.draft.prerequisites).toEqual([idOf(monday, secondTitle)]);
 });
 
@@ -372,7 +373,7 @@ test("salvar sem abrir Mais detalhes mantém os detalhes da tarefa", async () =>
   const { user, calls } = await openApp({ update_task: () => monday });
   await chooseFromTaskMenu(user, "Artigo 1", "Editar");
   await user.click(dialog().getByRole("button", { name: "Salvar" }));
-  const sent = calls.find((c) => c.cmd === "update_task")!.args as { draft: { pages: number | null; difficulty: number | null; deadline: string | null } };
+  const sent = argsOf(calls, "update_task") as { draft: { pages: number | null; difficulty: number | null; deadline: string | null } };
   expect(sent.draft).toMatchObject({ pages: 30, difficulty: 3, deadline: "2026-12-25" });
 });
 
@@ -400,13 +401,13 @@ test("Mais detalhes contém exatamente os campos de DETAIL_FIELDS", async () => 
   const { user } = await openApp();
   await user.click(screen.getAllByRole("button", { name: "+ Nova tarefa" })[0]);
   await user.click(details());
-  const region = within(document.getElementById(details().getAttribute("aria-controls")!)!);
+  const region = within(found(document.getElementById(found(details().getAttribute("aria-controls")))));
   for (const field of DETAIL_FIELDS) {
     const { kind, name } = DETAIL_CONTROLS[field];
     expect(kind === "group" ? region.getByRole("group", { name }) : region.getByLabelText(name)).toBeVisible();
   }
   expect(region.getAllByRole("group")).toHaveLength(DETAIL_FIELDS.filter((field) => DETAIL_CONTROLS[field].kind === "group").length);
-  const regionElement = document.getElementById(details().getAttribute("aria-controls")!)!;
+  const regionElement = found(document.getElementById(found(details().getAttribute("aria-controls"))));
   const singleControls = regionElement.querySelectorAll("input:not([type=radio]), textarea, select");
   expect(singleControls).toHaveLength(DETAIL_FIELDS.filter((field) => DETAIL_CONTROLS[field].kind === "label").length);
 });
@@ -442,7 +443,7 @@ test("clicking the chosen difficulty again clears it, and saving sends no diffic
   await user.click(dense);
   for (const radio of group("Dificuldade").getAllByRole("radio")) expect(radio).not.toBeChecked();
   await user.click(dialog().getByRole("button", { name: "Salvar" }));
-  const sent = calls.find((c) => c.cmd === "update_task")!.args as { draft: { difficulty: number | null } };
+  const sent = argsOf(calls, "update_task") as { draft: { difficulty: number | null } };
   expect(sent.draft.difficulty).toBeNull();
 });
 
@@ -486,8 +487,7 @@ test("Tempo estimado stays empty when only Páginas and Dificuldade are filled",
   expect(minutes).toHaveValue("");
   expect(minutes).toHaveAttribute("placeholder", "hh:mm");
   await user.click(dialog().getByRole("button", { name: "Criar tarefa" }));
-  const created = calls.find((c) => c.cmd === "create_task");
-  expect((created!.args as { draft: object }).draft).toMatchObject({ pages: 8, difficulty: 2, minutes: null });
+  expect((argsOf(calls, "create_task") as { draft: object }).draft).toMatchObject({ pages: 8, difficulty: 2, minutes: null });
 });
 
 test("Tempo estimado takes hh:mm through a mask and saves minutes", async () => {
@@ -503,7 +503,7 @@ test("Tempo estimado takes hh:mm through a mask and saves minutes", async () => 
   await user.click(details());
   expect(details()).toHaveAccessibleName("Mais detalhes · ~3h");
   await user.click(dialog().getByRole("button", { name: "Criar tarefa" }));
-  expect((calls.find((c) => c.cmd === "create_task")!.args as { draft: object }).draft).toMatchObject({ minutes: 180 });
+  expect((argsOf(calls, "create_task") as { draft: object }).draft).toMatchObject({ minutes: 180 });
 });
 
 test("a half-typed Tempo estimado is caught before sending", async () => {
@@ -534,7 +534,7 @@ const UNSUPPORTED_TYPE =
 const ARTIGO_1_FILE = "C:\\Users\\Shogo\\Downloads\\artigo-1.pdf";
 const article = () => dialog().getByLabelText("Artigo");
 const sentDraft = (calls: { cmd: string; args: unknown }[], cmd: "create_task" | "update_task") =>
-  (calls.find((c) => c.cmd === cmd)!.args as { draft: { article: string | null } }).draft;
+  (argsOf(calls, cmd) as { draft: { article: string | null } }).draft;
 
 async function startNewTask(user: ReturnType<typeof renderApp>["user"]) {
   await user.click(screen.getAllByRole("button", { name: "+ Nova tarefa" })[0]);
@@ -882,7 +882,7 @@ test.each([
 });
 
 const tagField = () => dialog().getByRole("combobox", { name: "Tags" });
-const chipNames = () => [...dialog().getByLabelText("Tags").closest("[data-chip-field]")!.querySelectorAll("[role=img]")].map((chip) => chip.textContent);
+const chipNames = () => [...found(dialog().getByLabelText("Tags").closest("[data-chip-field]")).querySelectorAll("[role=img]")].map((chip) => chip.textContent);
 
 test("choosing Teoria with the keyboard and saving sends its id", async () => {
   const { user, calls } = await openApp({ create_task: () => monday });
@@ -896,7 +896,7 @@ test("choosing Teoria with the keyboard and saving sends its id", async () => {
   expect(chipNames()).toEqual(["Teoria"]);
   expect(tagField()).toHaveValue("");
   await user.click(dialog().getByRole("button", { name: "Criar tarefa" }));
-  const sent = calls.find((c) => c.cmd === "create_task")!.args as { draft: { tags: string[] } };
+  const sent = argsOf(calls, "create_task") as { draft: { tags: string[] } };
   expect(sent.draft.tags).toEqual([tagIdOf(monday, "Teoria")]);
 });
 
@@ -920,7 +920,7 @@ test("editing Artigo 1 opens with its tags and Backspace takes the last one off"
   await user.click(dialog().getByRole("button", { name: "Remover “Fichamento”" }));
   expect(chipNames()).toEqual(["Metodologia"]);
   await user.click(dialog().getByRole("button", { name: "Salvar" }));
-  const sent = calls.find((c) => c.cmd === "update_task")!.args as { draft: { tags: string[] } };
+  const sent = argsOf(calls, "update_task") as { draft: { tags: string[] } };
   expect(sent.draft.tags).toEqual([tagIdOf(monday, "Metodologia")]);
 });
 
@@ -930,7 +930,7 @@ test("the extra checkbox and the tags field build one tag list", async () => {
   await user.click(dialog().getByRole("checkbox", { name: "Conhecimento extra" }));
   await user.type(tagField(), "teoria{Enter}");
   await user.click(dialog().getByRole("button", { name: "Criar tarefa" }));
-  const sent = calls.find((c) => c.cmd === "create_task")!.args as { draft: { tags: string[] } };
+  const sent = argsOf(calls, "create_task") as { draft: { tags: string[] } };
   expect(sent.draft.tags).toEqual(["00000000-0000-0000-0000-000000000001", tagIdOf(monday, "Teoria")]);
 });
 
@@ -957,7 +957,7 @@ test("typing a new name and Enter creates the tag with the next rotation color a
   expect(await screen.findByRole("img", { name: "Tag Epistemologia" })).toBeInTheDocument();
   expect(chipNames()).toEqual(["Epistemologia"]);
   await user.click(dialog().getByRole("button", { name: "Criar tarefa" }));
-  const sent = calls.find((c) => c.cmd === "create_task")!.args as { draft: { tags: string[] } };
+  const sent = argsOf(calls, "create_task") as { draft: { tags: string[] } };
   expect(sent.draft.tags).toEqual([epistemologia.id]);
 });
 

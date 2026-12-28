@@ -1,5 +1,5 @@
 import { useId, useRef, useState, type ReactNode } from "react";
-import { DIFFICULTY_LEVELS, DIFFICULTY_MEANINGS, IMPORTANCE_LEVELS, URGENCY_LEVELS, URGENCY_MEANINGS, type DraftField, type Task } from "@/api/types";
+import { DIFFICULTY_LEVELS, DIFFICULTY_MEANINGS, IMPORTANCE_LEVELS, URGENCY_LEVELS, URGENCY_MEANINGS, type CommandError, type DraftField, type Task } from "@/api/types";
 import { openTasks, prerequisiteLabelOf } from "@/api/snapshot";
 import { Notice } from "@/components/Notice";
 import { Button } from "@/components/ui/button";
@@ -7,7 +7,7 @@ import { DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { commands } from "@/api/commands";
-import { messageOf, useLibrary } from "@/library/LibraryProvider";
+import { useLibrary } from "@/library/LibraryProvider";
 import { NotesEditor, type NotesEditorHandle } from "@/notes/NotesEditor";
 import { DETAIL_FIELDS, detailsSummary } from "./details";
 import { emptyForm, formFromTask, toDraft, type FormValues } from "./draft";
@@ -56,6 +56,12 @@ function Field({ label, mark, hint, focusOnLabelClick, children }: FieldProps) {
   );
 }
 
+interface NumberFieldOptions {
+  mask?: (typed: string) => string;
+  inputClassName?: string;
+  placeholder?: string;
+}
+
 interface TaskFormProps {
   task: Task | null;
   detailsInitiallyOpen: boolean;
@@ -92,23 +98,21 @@ export function TaskForm({ task, detailsInitiallyOpen, onSaved, onCancel }: Task
     saving.setHeld(true);
     const outcome = await library.save(task?.id ?? null, result.draft);
     saving.setHeld(false);
-    if (outcome.kind === "done") onSaved();
-    if (outcome.kind !== "failed") return;
+    if (outcome.kind === "done") return onSaved();
     const refused = outcome.field && FORM_FIELD_OF[outcome.field];
     if (refused) showFieldError(refused, outcome.message);
     else setRefusal(outcome.message);
   };
 
-  const chooseArticle = async () => {
-    try {
-      const path = await commands.pickArticle();
-      if (path !== null) set("article")(path);
-    } catch (reason) {
-      setFieldErrors({ article: messageOf(reason) });
-    }
-  };
+  const chooseArticle = () =>
+    commands.pickArticle().then(
+      (path) => {
+        if (path !== null) set("article")(path);
+      },
+      (refused: CommandError) => setFieldErrors({ article: refused.message }),
+    );
 
-  const numberField = (key: "pages" | "minutes", label: string, mask: (typed: string) => string = (typed) => typed, inputClassName?: string, placeholder?: string) => (
+  const numberField = (key: "pages" | "minutes", label: string, { mask = (typed) => typed, inputClassName, placeholder }: NumberFieldOptions = {}) => (
     <Field label={label}>
       {(id) => (
         <>
@@ -229,10 +233,10 @@ export function TaskForm({ task, detailsInitiallyOpen, onSaved, onCancel }: Task
               error={fieldErrors.difficulty}
               onChange={set("difficulty")}
             />
-            {numberField("pages", "Páginas", undefined, "text-center")}
+            {numberField("pages", "Páginas", { inputClassName: "text-center" })}
           </div>
           <div className="grid grid-cols-2 items-start gap-x-3.5">
-            {numberField("minutes", "Tempo estimado", maskDuration, undefined, DURATION_PLACEHOLDER)}
+            {numberField("minutes", "Tempo estimado", { mask: maskDuration, placeholder: DURATION_PLACEHOLDER })}
             <Field label="Prazo">
               {(id) => (
                 <>

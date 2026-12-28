@@ -5,6 +5,7 @@ import { chooseFromTaskMenu } from "@/test/menu";
 import { idOf, monday, mondayNextDone, mondayRelatorioStarted } from "@/test/fixtures";
 import type { Snapshot } from "@/api/types";
 import type { Handlers } from "@/test/ipc";
+import { found } from "@/test/found";
 
 async function openTasks(snapshot: Snapshot = monday, handlers: Handlers = {}) {
   const rendered = renderApp({ snapshot, handlers });
@@ -273,7 +274,7 @@ test("the mouse over a row reveals its buttons", async () => {
 
 test("a row's buttons start hidden and show only when the row is revealed", async () => {
   await openTasks();
-  const actions = rowOf("Assunto Y").querySelector("[data-row-actions]")!;
+  const actions = found(rowOf("Assunto Y").querySelector("[data-row-actions]"));
   expect(actions).toHaveClass("opacity-0", "group-data-[revealed=true]:opacity-100");
 });
 

@@ -2,11 +2,11 @@ import { render, screen } from "@testing-library/react";
 import { LibraryProvider, useLibrary } from "@/library/LibraryProvider";
 import { DialogsProvider } from "@/dialogs/DialogsProvider";
 import { mockCommands } from "@/test/ipc";
-import { monday } from "@/test/fixtures";
+import { monday, rankedOf } from "@/test/fixtures";
 import type { RankedTask } from "@/api/types";
 import { TaskSummary } from "./TaskSummary";
 
-const artigo = monday.queue.find((candidate) => candidate.task.title === "Artigo 1")!;
+const artigo = rankedOf(monday, "Artigo 1");
 
 function Summary({ ranked }: { ranked: RankedTask }) {
   const { snapshot } = useLibrary();

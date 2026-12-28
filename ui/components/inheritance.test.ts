@@ -1,10 +1,10 @@
 import { inheritanceNote, inheritedFrom } from "./inheritance";
 import { titleOf } from "@/api/snapshot";
-import { monday } from "@/test/fixtures";
+import { monday, rankedOf } from "@/test/fixtures";
 import type { Effective } from "@/api/types";
 
 const titles = titleOf(monday);
-const find = (title: string) => [...monday.queue].find((r) => r.task.title === title)!.effective;
+const find = (title: string) => rankedOf(monday, title).effective;
 
 test("inheritance note names the source task", () => {
   expect(inheritanceNote(find("Artigo paralelo 1"), titles)).toBe("herdada de Artigo 1");

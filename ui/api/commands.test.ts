@@ -35,6 +35,9 @@ test("each command invokes its Tauri name with camelCase arguments", async () =>
     create_tag: answer,
     update_tag: answer,
     delete_tag: answer,
+    export_backup: () => null,
+    inspect_backup: () => null,
+    import_backup: answer,
   });
   const id = idOf(monday, "Artigo 1");
 
@@ -54,6 +57,9 @@ test("each command invokes its Tauri name with camelCase arguments", async () =>
   await commands.createTag(tagDraft);
   await commands.updateTag(tagId, tagDraft);
   await expect(commands.deleteTag(tagId)).resolves.toEqual(monday);
+  await expect(commands.exportBackup()).resolves.toBeNull();
+  await expect(commands.inspectBackup()).resolves.toBeNull();
+  await expect(commands.importBackup()).resolves.toEqual(monday);
 
   expect(calls).toEqual([
     { cmd: "get_snapshot", args: {} },
@@ -70,6 +76,9 @@ test("each command invokes its Tauri name with camelCase arguments", async () =>
     { cmd: "create_tag", args: { draft: tagDraft } },
     { cmd: "update_tag", args: { id: tagId, draft: tagDraft } },
     { cmd: "delete_tag", args: { id: tagId } },
+    { cmd: "export_backup", args: {} },
+    { cmd: "inspect_backup", args: {} },
+    { cmd: "import_backup", args: {} },
   ]);
 });
 

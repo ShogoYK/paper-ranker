@@ -16,7 +16,7 @@ interface Actions {
   remove(id: TaskId): Promise<void>;
   openArticle(id: TaskId): Promise<void>;
   save(id: TaskId | null, draft: TaskDraft): Promise<Outcome>;
-  importBackup(path: string): Promise<Outcome>;
+  importBackup(): Promise<Outcome>;
   createTag(draft: TagDraft): Promise<SnapshotOutcome>;
   updateTag(id: TagId, draft: TagDraft): Promise<Outcome>;
   deleteTag(id: TagId): Promise<Outcome>;
@@ -92,7 +92,7 @@ function createActions({ setLoad, setBusy, setError }: Setters): Actions {
     remove: (id) => act(() => commands.deleteTask(id)),
     openArticle: (id) => commands.openArticle(id).then(() => setError(null), (reason) => setError(messageOf(reason))),
     save: (id, draft) => exclusive(() => (id === null ? commands.createTask(draft) : commands.updateTask(id, draft))),
-    importBackup: (path) => exclusive(() => commands.importBackup(path)),
+    importBackup: () => exclusive(() => commands.importBackup()),
     createTag: (draft) => afterRunning(() => commands.createTag(draft)),
     updateTag: (id, draft) => exclusive(() => commands.updateTag(id, draft), true),
     deleteTag: (id) => exclusive(() => commands.deleteTag(id), true),

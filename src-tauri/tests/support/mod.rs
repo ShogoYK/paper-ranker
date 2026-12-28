@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-use paper_ranker_lib::desktop::{Desktop, SharedDesktop};
+use paper_ranker_lib::desktop::{Desktop, FileDialog, SharedDesktop};
 use paper_ranker_lib::{backend::Backend, with_commands};
 use serde_json::Value;
 use tauri::ipc::{CallbackFn, InvokeBody};
@@ -42,7 +42,11 @@ impl Desktop for RefusingDesktop {
         self.refuse()
     }
 
-    fn pick_file(&self, _filter: &str, _extensions: &[&str]) -> Result<Option<PathBuf>, String> {
+    fn pick_file(&self, _dialog: &FileDialog) -> Result<Option<PathBuf>, String> {
+        self.refuse()
+    }
+
+    fn pick_save_file(&self, _dialog: &FileDialog, _suggested_name: &str) -> Result<Option<PathBuf>, String> {
         self.refuse()
     }
 }

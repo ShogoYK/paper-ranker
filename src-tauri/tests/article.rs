@@ -5,7 +5,7 @@ mod recording;
 use std::path::{Path, PathBuf};
 
 use pr_core::{ArticleError, ARTICLE_EXTENSIONS};
-use recording::{recorded, DesktopCall};
+use recording::{recorded, DesktopCall, Dialog, RecordingDesktop};
 use serde_json::{json, Value};
 use support::{app, app_in, invoke, titles, App};
 
@@ -22,15 +22,22 @@ fn article_file(app: &App, name: &str) -> PathBuf {
     path
 }
 
-fn store_article_outside_the_rule(app: &App, stored: &str) -> Value {
+fn store_article_outside_the_rule(app: &App, desktop: &RecordingDesktop, stored: &str) -> Value {
     let id = create_with_article(app, "Artigo 1", json!("https://exemplo.org/artigo"));
     let path = app.data_dir().join("b.json");
-    invoke(app, "export_backup", json!({ "path": path })).unwrap();
+    desktop.choose(Some(path.clone()));
+    invoke(app, "export_backup", json!({})).unwrap();
     let mut backup: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
     backup["tasks"][0]["article"] = json!(stored);
     std::fs::write(&path, backup.to_string()).unwrap();
-    invoke(app, "import_backup", json!({ "path": path })).unwrap();
+    invoke(app, "inspect_backup", json!({})).unwrap();
+    invoke(app, "import_backup", json!({})).unwrap();
     id
+}
+
+fn opened(desktop: &RecordingDesktop) -> Vec<DesktopCall> {
+    let opens = |call: &DesktopCall| matches!(call, DesktopCall::OpenUrl(_) | DesktopCall::OpenPath(_));
+    desktop.calls().into_iter().filter(opens).collect()
 }
 
 fn snapshot(app: &App) -> Value {
@@ -108,28 +115,28 @@ fn open_article_refuses_a_stored_executable_without_asking_the_system() {
     let (app, desktop) = recorded();
     let program = app.data_dir().join("virus.exe");
     std::fs::write(&program, b"MZ").unwrap();
-    let id = store_article_outside_the_rule(&app, program.to_str().unwrap());
+    let id = store_article_outside_the_rule(&app, &desktop, program.to_str().unwrap());
     let err = invoke(&app, "open_article", json!({ "id": id })).unwrap_err();
     assert_eq!(err, json!(ArticleError::UnsupportedType.to_string()));
-    assert_eq!(desktop.calls(), []);
+    assert_eq!(opened(&desktop), []);
 }
 
 #[test]
 fn open_article_refuses_a_stored_network_path_without_asking_the_system() {
     let (app, desktop) = recorded();
-    let id = store_article_outside_the_rule(&app, r"\\servidor\pasta\a.pdf");
+    let id = store_article_outside_the_rule(&app, &desktop, r"\\servidor\pasta\a.pdf");
     let err = invoke(&app, "open_article", json!({ "id": id })).unwrap_err();
     assert_eq!(err, json!(ArticleError::NetworkPath.to_string()));
-    assert_eq!(desktop.calls(), []);
+    assert_eq!(opened(&desktop), []);
 }
 
 #[test]
 fn open_article_refuses_a_stored_link_with_another_scheme() {
     let (app, desktop) = recorded();
-    let id = store_article_outside_the_rule(&app, "file:///C:/Artigos/a.pdf");
+    let id = store_article_outside_the_rule(&app, &desktop, "file:///C:/Artigos/a.pdf");
     let err = invoke(&app, "open_article", json!({ "id": id })).unwrap_err();
     assert_eq!(err, json!(ArticleError::Unrecognized.to_string()));
-    assert_eq!(desktop.calls(), []);
+    assert_eq!(opened(&desktop), []);
 }
 
 #[test]
@@ -141,14 +148,18 @@ fn open_article_of_an_unknown_task_is_refused() {
 }
 
 fn picker_with_core_extensions() -> DesktopCall {
-    DesktopCall::PickFile { filter: "Artigo".to_string(), extensions: ARTICLE_EXTENSIONS.iter().map(|e| e.to_string()).collect() }
+    DesktopCall::PickFile(Dialog {
+        title: None,
+        filter: "Artigo".to_string(),
+        extensions: ARTICLE_EXTENSIONS.iter().map(|e| e.to_string()).collect(),
+    })
 }
 
 #[test]
 fn pick_article_returns_the_chosen_path_with_the_core_filter() {
     let (app, desktop) = recorded();
     let chosen = Path::new(r"C:\Artigos\escolhido.pdf").to_path_buf();
-    *desktop.choice.lock().unwrap() = Some(chosen.clone());
+    desktop.choose(Some(chosen.clone()));
     assert_eq!(invoke(&app, "pick_article", json!({})).unwrap(), json!(chosen));
     assert_eq!(desktop.calls(), [picker_with_core_extensions()]);
 }

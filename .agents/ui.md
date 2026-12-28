@@ -10,7 +10,7 @@ A UI só exibe o `Snapshot` que os comandos devolvem. Fila, posição (`queuePos
 
 | Pasta | O que tem |
 |---|---|
-| `api/` | Tipos do contrato e níveis (`types.ts`), um wrapper de `invoke` por comando (`commands.ts`), diálogos de arquivo (`files.ts`), leituras do retrato (`snapshot.ts`: `openTasks` e `allTasks`, `isExtra`, títulos, rótulo de pré-requisito concluído, e as tags: `userTags`, `extraTag`, `tagsOfTask`, `tagByName`, `tagCollator`) |
+| `api/` | Tipos do contrato e níveis (`types.ts`), um wrapper de `invoke` por comando (`commands.ts`), leituras do retrato (`snapshot.ts`: `openTasks` e `allTasks`, `isExtra`, títulos, rótulo de pré-requisito concluído, e as tags: `userTags`, `extraTag`, `tagsOfTask`, `tagByName`, `tagCollator`) |
 | `library/` | `LibraryProvider` e `useLibrary`: o retrato atual, carregamento, erro e ações. Uma ação por vez; as outras são ignoradas enquanto `busy`, e `save` devolve `done`, `ignored` ou `failed`, para o formulário só fechar quando gravou. Os comandos de tag (`createTag`, `updateTag`, `deleteTag`) não são ignorados: esperam o comando em curso (`afterRunning`), porque sair de um campo e clicar em outro botão dispara dois seguidos. `createTag` devolve o retrato novo, para o formulário achar a tag criada |
 | `backup/` | Menu Mais opções (ícone de engrenagem, `Settings`) com Tags, Exportar dados e Importar dados (ícones `Tag`, `Upload` e `Download`), e a confirmação de importação |
 | `tags/` | Janela Tags (`TagsDialog`), uma linha por tag (`TagRow`) e a confirmação de excluir tag |
@@ -119,7 +119,7 @@ Regras: `docs/superpowers/specs/2026-12-25-visualizador-da-tarefa-design.md`; ap
 ## Testes
 
 - Ficam ao lado do componente, como `*.test.tsx`, e consultam a tela por papel e texto.
-- `renderApp({ snapshot, handlers })` monta o app com `mockIPC`. Os diálogos de arquivo também passam por ele, como `plugin:dialog|save` e `plugin:dialog|open`; devolver `null` simula cancelar. Cada handler devolve uma fixture ou lança uma mensagem que o core realmente produz (copie do `Display` do erro no Rust), e `calls` registra cada comando com os argumentos.
+- `renderApp({ snapshot, handlers })` monta o app com `mockIPC`. Os diálogos de arquivo ficam no Rust (ver `.agents/persistence.md`): no teste de UI, `export_backup` ou `inspect_backup` devolver `null` simula cancelar. Cada handler devolve uma fixture ou lança uma mensagem que o core realmente produz (copie do `Display` do erro no Rust), e `calls` registra cada comando com os argumentos.
 - `setupTests.ts` traz os polyfills que o Radix exige no jsdom (`ResizeObserver`, `scrollIntoView`, pointer capture). Ele também fixa a data em 21/12/2026 (só `Date` é falso; os timers são reais), instala um `matchMedia` controlável (em `test/media.ts`, `setSystemDark` muda o tema do Windows e `setPrimaryPointerCoarse` simula um tablet, avisando os ouvintes) e, depois de cada teste, limpa os mocks, o `localStorage`, as respostas do `matchMedia` (`resetMedia`) e a classe `dark`.
 - Um diálogo modal deixa o resto da página `aria-hidden`. Para consultar a página por trás dele, use `{ hidden: true }`.
 
@@ -133,7 +133,7 @@ O WebView2 aceita depuração remota: rode `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENT
 
 - Comandos podem ser chamados por `window.__TAURI_INTERNALS__.invoke`.
 - Esse objeto é somente leitura, então não dá para substituir o diálogo nativo de arquivo pelo CDP. Para conferir importar e exportar pela tela, alguém precisa escolher o arquivo no diálogo.
-- Para ter dados de exemplo sem digitar, importe `crates/pr-core/tests/fixtures/backup-v1.json` com `invoke('import_backup', { path })` e recarregue. A importação cria uma cópia prévia em `backups/` na pasta de dados.
+- Para ter dados de exemplo sem digitar, importe `crates/pr-core/tests/fixtures/backup-v1.json` por Mais opções → Importar dados, escolhendo o arquivo no diálogo. A importação cria uma cópia prévia em `backups/` na pasta de dados.
 - Menus do Radix abrem no `pointerdown`: um `element.click()` não abre. Use `Input.dispatchMouseEvent` do CDP.
 - Logo depois de abrir, o `localStorage` pode recusar acesso até a página terminar de carregar; espere o `document.readyState` e o app aparecerem.
 - Encerrar o `npm run tauri dev` não fecha o `paper-ranker.exe`; feche-o pelo PID.

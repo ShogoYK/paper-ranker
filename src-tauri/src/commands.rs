@@ -1,15 +1,21 @@
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
-use chrono::Utc;
+use chrono::{Local, Utc};
 use pr_core::{classify_article, Article, BackupSummary, Snapshot, TagDraft, TagId, TaskDraft, TaskId, ARTICLE_EXTENSIONS};
 use tauri::State;
 
-use crate::backend::{AppLibrary, Backend, Outcome};
+use crate::backend::{backup_file_name, AppLibrary, Backend, Outcome};
 use crate::backup_file;
-use crate::desktop::SharedDesktop;
+use crate::desktop::{FileDialog, SharedDesktop};
 
 const ARTICLE_FILTER: &str = "Artigo";
+const BACKUP_FILTER: &str = "Backup do Paper Ranker";
+const BACKUP_EXTENSIONS: [&str; 1] = ["json"];
+
+fn backup_dialog(title: &str) -> FileDialog<'_> {
+    FileDialog { title: Some(title), filter: BACKUP_FILTER, extensions: &BACKUP_EXTENSIONS }
+}
 
 type Shared<'a> = State<'a, Mutex<Backend>>;
 
@@ -56,7 +62,7 @@ pub async fn open_article(state: Shared<'_>, desktop: State<'_, SharedDesktop>, 
 
 #[tauri::command]
 pub async fn pick_article(desktop: State<'_, SharedDesktop>) -> Result<Option<PathBuf>, String> {
-    desktop.pick_file(ARTICLE_FILTER, &ARTICLE_EXTENSIONS)
+    desktop.pick_file(&FileDialog { title: None, filter: ARTICLE_FILTER, extensions: &ARTICLE_EXTENSIONS })
 }
 
 #[tauri::command]
@@ -100,20 +106,31 @@ pub async fn delete_tag(state: Shared<'_>, id: TagId) -> Result<Snapshot, String
 }
 
 #[tauri::command]
-pub async fn export_backup(state: Shared<'_>, path: PathBuf) -> Result<(), String> {
+pub async fn export_backup(state: Shared<'_>, desktop: State<'_, SharedDesktop>) -> Result<Option<PathBuf>, String> {
+    let dialog = backup_dialog("Exportar dados do Paper Ranker");
+    let Some(path) = desktop.pick_save_file(&dialog, &backup_file_name(Local::now()))? else {
+        return Ok(None);
+    };
     let backup = backend(&state).export(Utc::now())?;
-    backup_file::write(&path, &backup)
+    backup_file::write(&path, &backup)?;
+    Ok(Some(path))
 }
 
 #[tauri::command]
-pub async fn inspect_backup(path: PathBuf) -> Result<BackupSummary, String> {
-    backup_file::read(&path).map(|backup| backup.summary())
-}
-
-#[tauri::command]
-pub async fn import_backup(state: Shared<'_>, path: PathBuf) -> Result<Snapshot, String> {
+pub async fn inspect_backup(state: Shared<'_>, desktop: State<'_, SharedDesktop>) -> Result<Option<BackupSummary>, String> {
+    backend(&state).forget_import();
+    let Some(path) = desktop.pick_file(&backup_dialog("Importar backup do Paper Ranker"))? else {
+        return Ok(None);
+    };
     let backup = backup_file::read(&path)?;
-    backend(&state).import(backup, Utc::now())
+    let summary = backup.summary();
+    backend(&state).await_confirmation(path, backup)?;
+    Ok(Some(summary))
+}
+
+#[tauri::command]
+pub async fn import_backup(state: Shared<'_>) -> Result<Snapshot, String> {
+    backend(&state).confirm_import(Utc::now())
 }
 
 #[tauri::command]

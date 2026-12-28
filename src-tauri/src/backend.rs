@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, TimeZone, Utc};
 use pr_core::{Backup, Library, LibraryError, Snapshot};
 pub use pr_store::file_stamp;
 use pr_store::{sibling_with_suffix, SqliteStore, StoreError};
@@ -13,6 +13,19 @@ pub const SAFETY_COPIES_DIR: &str = "backups";
 pub type AppLibrary = Library<SqliteStore>;
 pub type Outcome<T = Snapshot> = Result<T, LibraryError<StoreError>>;
 
+const NOTHING_CHOSEN: &str = "Escolha um arquivo de backup antes de importar.";
+const CHANGED_SINCE_CONFIRMATION: &str =
+    "O arquivo mudou depois da confirmação. Escolha-o de novo. Os dados atuais não foram alterados.";
+
+pub fn backup_file_name<Tz: TimeZone>(now: DateTime<Tz>) -> String {
+    format!("paper-ranker-backup-{}.json", now.date_naive().format("%Y-%m-%d"))
+}
+
+pub struct PendingImport {
+    path: PathBuf,
+    backup: Backup,
+}
+
 pub struct OpenFailure {
     message: String,
     damaged: bool,
@@ -20,12 +33,12 @@ pub struct OpenFailure {
 
 pub enum Backend {
     Unavailable(String),
-    Located { data_dir: PathBuf, library: Result<AppLibrary, OpenFailure> },
+    Located { data_dir: PathBuf, library: Result<AppLibrary, OpenFailure>, pending_import: Option<Box<PendingImport>> },
 }
 
 impl Backend {
     pub fn open(data_dir: &Path) -> Backend {
-        Backend::Located { data_dir: data_dir.to_path_buf(), library: connect(data_dir) }
+        Backend::Located { data_dir: data_dir.to_path_buf(), library: connect(data_dir), pending_import: None }
     }
 
     pub fn unavailable(message: String) -> Backend {
@@ -40,7 +53,39 @@ impl Backend {
         self.run(|library| library.export(now))
     }
 
-    pub fn import(&mut self, backup: Backup, now: DateTime<Utc>) -> Result<Snapshot, String> {
+    pub fn forget_import(&mut self) {
+        if let Backend::Located { pending_import, .. } = self {
+            *pending_import = None;
+        }
+    }
+
+    pub fn await_confirmation(&mut self, path: PathBuf, backup: Backup) -> Result<(), String> {
+        match self {
+            Backend::Unavailable(message) => Err(message.clone()),
+            Backend::Located { pending_import, .. } => {
+                *pending_import = Some(Box::new(PendingImport { path, backup }));
+                Ok(())
+            }
+        }
+    }
+
+    pub fn confirm_import(&mut self, now: DateTime<Utc>) -> Result<Snapshot, String> {
+        let backup = self.take_confirmed_backup()?;
+        self.import(backup, now)
+    }
+
+    fn take_confirmed_backup(&mut self) -> Result<Backup, String> {
+        let pending = match self {
+            Backend::Unavailable(message) => return Err(message.clone()),
+            Backend::Located { pending_import, .. } => pending_import.take().ok_or_else(|| NOTHING_CHOSEN.to_string())?,
+        };
+        if backup_file::read(&pending.path)? != pending.backup {
+            return Err(CHANGED_SINCE_CONFIRMATION.to_string());
+        }
+        Ok(pending.backup)
+    }
+
+    fn import(&mut self, backup: Backup, now: DateTime<Utc>) -> Result<Snapshot, String> {
         self.with_data(|data_dir, library| {
             let current = library.export(now).map_err(|e| e.to_string())?;
             let stem = format!("antes-de-importar-{}", file_stamp(now));
@@ -52,7 +97,7 @@ impl Backend {
 
     pub fn damaged_database(&self) -> Option<PathBuf> {
         match self {
-            Backend::Located { data_dir, library: Err(OpenFailure { damaged: true, .. }) } => Some(data_dir.join(DATABASE_FILE)),
+            Backend::Located { data_dir, library: Err(OpenFailure { damaged: true, .. }), .. } => Some(data_dir.join(DATABASE_FILE)),
             _ => None,
         }
     }
@@ -62,7 +107,7 @@ impl Backend {
             return Err("Os dados abriram normalmente; nada foi movido.".to_string());
         };
         set_aside(&database, now)?;
-        if let Backend::Located { data_dir, library } = self {
+        if let Backend::Located { data_dir, library, .. } = self {
             *library = connect(data_dir);
         }
         self.run(|library| library.snapshot())
@@ -71,7 +116,7 @@ impl Backend {
     fn with_data<T>(&mut self, command: impl FnOnce(&Path, &mut AppLibrary) -> Result<T, String>) -> Result<T, String> {
         match self {
             Backend::Unavailable(message) => Err(message.clone()),
-            Backend::Located { data_dir, library } => {
+            Backend::Located { data_dir, library, .. } => {
                 if library.is_err() {
                     *library = connect(data_dir);
                 }

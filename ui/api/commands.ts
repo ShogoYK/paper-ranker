@@ -16,9 +16,9 @@ export const commands = {
   createTag: (draft: TagDraft) => invoke<Snapshot>("create_tag", { draft }),
   updateTag: (id: TagId, draft: TagDraft) => invoke<Snapshot>("update_tag", { id, draft }),
   deleteTag: (id: TagId) => invoke<Snapshot>("delete_tag", { id }),
-  exportBackup: (path: string) => invoke<null>("export_backup", { path }),
-  inspectBackup: (path: string) => invoke<BackupSummary>("inspect_backup", { path }),
-  importBackup: (path: string) => invoke<Snapshot>("import_backup", { path }),
+  exportBackup: () => invoke<string | null>("export_backup"),
+  inspectBackup: () => invoke<BackupSummary | null>("inspect_backup"),
+  importBackup: () => invoke<Snapshot>("import_backup"),
   damagedDatabase: () => invoke<string | null>("damaged_database"),
   setAsideDamagedDatabase: () => invoke<Snapshot>("set_aside_damaged_database"),
 };

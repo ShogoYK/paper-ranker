@@ -20,9 +20,7 @@ export type CommandName =
   | "inspect_backup"
   | "import_backup"
   | "damaged_database"
-  | "set_aside_damaged_database"
-  | "plugin:dialog|save"
-  | "plugin:dialog|open";
+  | "set_aside_damaged_database";
 
 export type Handler = (args: Record<string, unknown>) => unknown;
 export type Handlers = Partial<Record<CommandName, Handler>>;

@@ -61,10 +61,20 @@ O `tauri-plugin-single-instance` faz com que abrir o app de novo só traga a jan
 
 - Os comandos ficam em `src-tauri/src/commands.rs` e são registrados por `with_commands`.
 - Todos são `async`, para não travar a janela durante o `busy_timeout` de 5 s.
-- Os que alteram dados devolvem `Result<Snapshot, String>`: o retrato completo, ou a mensagem em pt-BR. As exceções são `export_backup` e `open_article` (`()`), `check_article` (texto ou `null`), `pick_article` (caminho ou `null`), `inspect_backup` (`BackupSummary`) e `damaged_database` (caminho ou `null`).
+- Os que alteram dados devolvem `Result<Snapshot, String>`: o retrato completo, ou a mensagem em pt-BR. As exceções são `open_article` (`()`), `check_article` (texto ou `null`), `pick_article` e `export_backup` (caminho ou `null`), `inspect_backup` (`BackupSummary` ou `null`) e `damaged_database` (caminho ou `null`).
 - Os argumentos chegam do JS em camelCase: `{ id }` e `{ draft: { title, urgency, importance, … } }`.
 - Tags: `create_tag { draft: { name, color } }`, `update_tag { id, draft }` e `delete_tag { id }` devolvem o retrato, como os de tarefa.
 - Os testes IPC (`src-tauri/tests/commands.rs`) invocam cada comando pelo `tauri::test`, com uma pasta temporária. Eles nunca tocam na pasta de dados real.
+
+## Fronteira de confiança
+
+A tela não é confiável para escolher em que arquivo o app mexe.
+
+- **Vem da tela:** rascunhos de tarefa e de tag, IDs e o texto do artigo. O core valida tudo antes de gravar.
+- **Nunca vem da tela:** caminho de arquivo para ler ou escrever. Nenhum comando recebe caminho: o backup é escolhido num diálogo nativo aberto pelo Rust, e a pasta de dados é a do Tauri.
+- **Artigo:** o caminho do arquivo é um dado da tarefa e chega no rascunho; por isso `open_article` recebe só o ID e revalida o que está gravado.
+- A tela recebe caminhos só para mostrar (backup salvo, banco danificado) ou para preencher o rascunho (`pick_article`).
+- `capabilities/default.json` só libera `core:default`: a tela não chama os plugins de diálogo nem de abertura.
 
 ## Artigo
 
@@ -81,11 +91,12 @@ O `tauri-plugin-single-instance` faz com que abrir o app de novo só traga a jan
 - **Fixture do formato:** cada versão tem uma fixture `crates/pr-core/tests/fixtures/backup-vN.json`, que nunca é regerada, e o teste não tem atalho para isso. Para mudar o formato, suba `BACKUP_VERSION`, adicione a fixture da versão nova com o teste dela e mantenha os testes que leem as anteriores. A versão 2 acrescentou `article`: um v1 importa sem artigo, e um app que só conhece o v1 recusa o v2 como versão mais nova. A versão 3 acrescentou `tags` (`{ id, name, color }`, com a Extra): um v1/v2 importa com a Extra na cor padrão.
 - **Arquivos:** `src-tauri/src/backup_file.rs` lê e grava. Exportar grava em `<destino>.tmp`, faz `sync` e renomeia por cima, então um erro no meio deixa o arquivo antigo intacto.
 - **Importar:**
-  - `inspect_backup` valida o arquivo para a tela de confirmação, e `import_backup` lê e valida de novo antes de gravar;
+  - `inspect_backup` abre o diálogo, valida o arquivo, devolve o resumo para a confirmação e guarda no `Backend` o caminho e o que leu. Cancelar ou falhar não guarda nada, e apaga a escolha anterior;
+  - `import_backup` não tem argumentos: relê o arquivo guardado e só importa se ele ainda for igual ao confirmado. Cada confirmação vale uma vez;
   - antes de substituir, os dados atuais são exportados para `<pasta de dados>/backups/antes-de-importar-AAAAMMDD-HHMMSS-mmm.json`, sem sobrescrever (`create_new`);
   - se essa cópia falhar, nada é importado;
   - como a substituição é gravada: `.agents/core.md`, `Library::import`.
-- **Diálogo de arquivo:** o caminho vem do `tauri-plugin-dialog` (`dialog:allow-save` e `dialog:allow-open` em `capabilities/default.json`). O plugin é registrado em `run()`, fora do `with_commands`, para os testes IPC não dependerem dele.
+- **Diálogos de arquivo:** `export_backup` e `inspect_backup` os abrem pela trait `Desktop`, com o filtro "Backup do Paper Ranker" (`.json`); exportar sugere `paper-ranker-backup-AAAA-MM-DD.json` com a data local e devolve o caminho salvo para o aviso. O `tauri-plugin-dialog` é registrado em `run()`, fora do `with_commands`, para os testes IPC não dependerem dele.
 
 ## Pendências
 

@@ -18,19 +18,18 @@ function sent(calls: { cmd: string }[], cmd: string) {
   return calls.filter((c) => c.cmd === cmd);
 }
 
-test("exportar grava no caminho escolhido e avisa onde", async () => {
-  const { user, calls } = await openMenu({ "plugin:dialog|save": () => "C:\\b.json", export_backup: () => null });
+test("exportar avisa onde o arquivo foi salvo, sem mandar caminho nenhum", async () => {
+  const { user, calls } = await openMenu({ export_backup: () => "C:\\b.json" });
   await user.click(screen.getByRole("menuitem", { name: "Exportar dados" }));
   expect(await screen.findByRole("status")).toHaveTextContent("Backup salvo em C:\\b.json.");
-  expect(sent(calls, "export_backup")).toEqual([{ cmd: "export_backup", args: { path: "C:\\b.json" } }]);
+  expect(sent(calls, "export_backup")).toEqual([{ cmd: "export_backup", args: {} }]);
 });
 
-test("cancelar o diálogo de exportar não envia nada", async () => {
-  const { user, calls } = await openMenu({ "plugin:dialog|save": () => null });
+test("cancelar o diálogo de exportar não avisa nada", async () => {
+  const { user, calls } = await openMenu({ export_backup: () => null });
   await user.click(screen.getByRole("menuitem", { name: "Exportar dados" }));
   await screen.findByRole("button", { name: "Mais opções" });
-  expect(sent(calls, "plugin:dialog|save")).toHaveLength(1);
-  expect(sent(calls, "export_backup")).toHaveLength(0);
+  expect(sent(calls, "export_backup")).toHaveLength(1);
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   expect(screen.queryByRole("status")).not.toBeInTheDocument();
 });
@@ -38,7 +37,6 @@ test("cancelar o diálogo de exportar não envia nada", async () => {
 test("erro ao exportar aparece como veio", async () => {
   const message = "Não foi possível salvar o backup em C:\\b.json: acesso negado";
   const { user } = await openMenu({
-    "plugin:dialog|save": () => "C:\\b.json",
     export_backup: () => {
       throw message;
     },
@@ -49,7 +47,6 @@ test("erro ao exportar aparece como veio", async () => {
 
 test("importar mostra o que vai ser substituído e só grava depois de confirmar", async () => {
   const { user, calls } = await openMenu({
-    "plugin:dialog|open": () => "C:\\b.json",
     inspect_backup: () => summary,
     import_backup: () => mondayNextDone,
   });
@@ -60,17 +57,17 @@ test("importar mostra o que vai ser substituído e só grava depois de confirmar
   expect(dialog).toHaveTextContent("Antes, o app guarda uma cópia dos dados atuais na pasta de dados.");
   expect(within(dialog).getByRole("heading", { name: "Importar backup?" })).toHaveClass("font-title");
   expect(within(dialog).getByRole("button", { name: "Substituir dados" })).toHaveAttribute("data-variant", "destructive");
-  expect(sent(calls, "inspect_backup")).toEqual([{ cmd: "inspect_backup", args: { path: "C:\\b.json" } }]);
+  expect(sent(calls, "inspect_backup")).toEqual([{ cmd: "inspect_backup", args: {} }]);
   expect(sent(calls, "import_backup")).toHaveLength(0);
   await user.click(within(dialog).getByRole("button", { name: "Substituir dados" }));
   expect(await screen.findByRole("status")).toHaveTextContent("Backup importado: 3 tarefas.");
   expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
-  expect(sent(calls, "import_backup")).toEqual([{ cmd: "import_backup", args: { path: "C:\\b.json" } }]);
+  expect(sent(calls, "import_backup")).toEqual([{ cmd: "import_backup", args: {} }]);
   expect(screen.getByRole("region", { name: "Próxima tarefa" })).toHaveTextContent("Artigo 1");
 });
 
 test("cancelar a confirmação não importa nada", async () => {
-  const { user, calls } = await openMenu({ "plugin:dialog|open": () => "C:\\b.json", inspect_backup: () => summary });
+  const { user, calls } = await openMenu({ inspect_backup: () => summary });
   await user.click(screen.getByRole("menuitem", { name: "Importar dados" }));
   const dialog = await screen.findByRole("alertdialog", { name: "Importar backup?" });
   await user.click(within(dialog).getByRole("button", { name: "Cancelar" }));
@@ -78,18 +75,17 @@ test("cancelar a confirmação não importa nada", async () => {
   expect(sent(calls, "import_backup")).toHaveLength(0);
 });
 
-test("cancelar o diálogo de abrir não envia nada", async () => {
-  const { user, calls } = await openMenu({ "plugin:dialog|open": () => null });
+test("cancelar o diálogo de abrir não abre a confirmação", async () => {
+  const { user, calls } = await openMenu({ inspect_backup: () => null });
   await user.click(screen.getByRole("menuitem", { name: "Importar dados" }));
   await screen.findByRole("button", { name: "Mais opções" });
-  expect(sent(calls, "plugin:dialog|open")).toHaveLength(1);
-  expect(sent(calls, "inspect_backup")).toHaveLength(0);
+  expect(sent(calls, "inspect_backup")).toHaveLength(1);
   expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 });
 
 test("arquivo inválido mostra a mensagem do core e não abre a confirmação", async () => {
   const { user, calls } = await openMenu({
-    "plugin:dialog|open": () => "C:\\b.json",
     inspect_backup: () => {
       throw invalid;
     },
@@ -102,7 +98,6 @@ test("arquivo inválido mostra a mensagem do core e não abre a confirmação", 
 
 test("falha ao importar mantém a tela e mostra a mensagem", async () => {
   const { user } = await openMenu({
-    "plugin:dialog|open": () => "C:\\b.json",
     inspect_backup: () => summary,
     import_backup: () => {
       throw invalid;
@@ -119,7 +114,7 @@ test("falha ao importar mantém a tela e mostra a mensagem", async () => {
 test("a confirmação concorda no singular e quando não há dados atuais", async () => {
   const { user } = renderApp({
     snapshot: EMPTY_SNAPSHOT,
-    handlers: { "plugin:dialog|open": () => "C:\\b.json", inspect_backup: () => ({ ...summary, taskCount: 1 }) },
+    handlers: { inspect_backup: () => ({ ...summary, taskCount: 1 }) },
   });
   await user.click(await screen.findByRole("button", { name: "Mais opções" }));
   await user.click(screen.getByRole("menuitem", { name: "Importar dados" }));
@@ -132,7 +127,6 @@ test("a confirmação concorda no singular e quando não há dados atuais", asyn
 test("enquanto importa, a confirmação não pode ser cancelada nem clicada de novo", async () => {
   let finish: (snapshot: typeof mondayNextDone) => void = () => {};
   const { user, calls } = await openMenu({
-    "plugin:dialog|open": () => "C:\\b.json",
     inspect_backup: () => summary,
     import_backup: () => new Promise((resolve) => (finish = resolve)),
   });

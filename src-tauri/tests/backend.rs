@@ -1,5 +1,5 @@
-use chrono::Utc;
-use paper_ranker_lib::backend::Backend;
+use chrono::{FixedOffset, TimeZone, Utc};
+use paper_ranker_lib::backend::{backup_file_name, Backend};
 use pr_core::testing::draft;
 
 #[test]
@@ -54,4 +54,14 @@ fn command_errors_reach_the_ui_in_portuguese() {
     let dir = tempfile::tempdir().unwrap();
     let err = Backend::open(dir.path()).run(|lib| lib.create(draft("   ", 1, 1), Utc::now())).unwrap_err();
     assert_eq!(err, "O título não pode ficar vazio.");
+}
+
+#[test]
+fn backup_name_uses_the_date_on_the_users_clock() {
+    let brasilia = FixedOffset::west_opt(3 * 3600).unwrap();
+    let late_evening = brasilia.with_ymd_and_hms(2026, 12, 21, 23, 30, 0).unwrap();
+    assert_eq!(backup_file_name(late_evening), "paper-ranker-backup-2026-12-21.json");
+    let tokyo = FixedOffset::east_opt(9 * 3600).unwrap();
+    let after_midnight = tokyo.with_ymd_and_hms(2027, 1, 5, 0, 10, 0).unwrap();
+    assert_eq!(backup_file_name(after_midnight), "paper-ranker-backup-2027-01-05.json");
 }

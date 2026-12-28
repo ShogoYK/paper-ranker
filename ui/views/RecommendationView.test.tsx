@@ -83,7 +83,7 @@ test("each row has its title, the grey note with the whole text in its hint, bad
   await screen.findByRole("region", { name: "Próxima tarefa" });
   const row = queueItems()[0].querySelector("[data-task]") as HTMLElement;
   const artigo = within(row);
-  expect(artigo.getByRole("button", { name: "Artigo 1" })).toBeInTheDocument();
+  expect(artigo.getByRole("heading", { name: "Artigo 1" })).toHaveAttribute("title", "Artigo 1");
   const note = row.querySelector("[data-row-note]") as HTMLElement;
   expect(note).toHaveTextContent(/^depois de Artigo paralelo 1 · Ler com o caderno ao lado$/);
   expect(note).toHaveAttribute("title", "depois de Artigo paralelo 1 · Ler com o caderno ao lado");

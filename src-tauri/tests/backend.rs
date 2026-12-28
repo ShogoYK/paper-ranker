@@ -1,4 +1,8 @@
+#[path = "support/messages.rs"]
+mod messages;
+
 use chrono::{FixedOffset, TimeZone, Utc};
+use messages::unopened;
 use paper_ranker_lib::backend::Backend;
 use paper_ranker_lib::backup_file::backup_file_name;
 use pr_core::testing::draft;
@@ -30,7 +34,7 @@ fn non_sqlite_file_leaves_the_app_usable_with_a_message_and_the_file_intact() {
     std::fs::write(&path, &garbage).unwrap();
     let mut backend = Backend::open(dir.path());
     let err = backend.run(|lib| lib.snapshot()).unwrap_err();
-    assert_eq!(err.message, format!("Não foi possível abrir os dados do Paper Ranker: {}", StoreError::NotADatabase));
+    assert_eq!(err.message, unopened(StoreError::NotADatabase));
     assert_eq!(std::fs::read(&path).unwrap(), garbage);
 }
 

@@ -1,4 +1,6 @@
 mod support;
+#[path = "support/messages.rs"]
+mod messages;
 #[path = "support/recording.rs"]
 mod recording;
 
@@ -6,6 +8,7 @@ use std::path::{Path, PathBuf};
 
 use paper_ranker_lib::backup_file::backup_file_name;
 use pr_core::testing::{exported_backup, extra_tag_only};
+use messages::unopened;
 use pr_core::{ArticleError, Backup, BackupError};
 use pr_store::{StoreError, SCHEMA_VERSION};
 use recording::{recorded, DesktopCall, Dialog, RecordingDesktop};
@@ -296,7 +299,7 @@ fn a_file_changed_after_the_confirmation_is_not_imported() {
     std::fs::write(&path, exported_backup(extra_tag_only(), vec![], chrono::Utc::now()).to_json()).unwrap();
     assert_eq!(
         confirm_import(&app).unwrap_err(),
-        refusal("O arquivo mudou depois da confirmação. Escolha-o de novo. Os dados atuais não foram alterados.")
+        refusal_keeping_data("O arquivo mudou depois da confirmação. Escolha-o de novo.")
     );
     assert_eq!(snapshot(&app), before);
     assert!(safety_copies(&app).is_empty());
@@ -309,7 +312,7 @@ fn invalid_file_is_refused_and_nothing_changes() {
     let path = backup_path(&app);
     export_to(&app, &desktop, &path);
     with_third_task_urgency_7(&path);
-    let message = backup_refusal(BackupError::InvalidTask { number: 3, reason: None });
+    let message = refusal_keeping_data(BackupError::InvalidTask { number: 3, reason: None });
     assert_eq!(inspect(&app, &desktop, &path).unwrap_err(), message);
     assert_eq!(confirm_import(&app).unwrap_err(), refusal(NOTHING_CHOSEN));
     assert_eq!(snapshot(&app), before);
@@ -326,7 +329,7 @@ fn missing_or_binary_file_is_refused() {
     std::fs::write(&binary, [0xff, 0xfe, 0x00, 0x81]).unwrap();
     assert_eq!(
         import_from(&app, &desktop, &binary).unwrap_err(),
-        backup_refusal(BackupError::NotABackup)
+        refusal_keeping_data(BackupError::NotABackup)
     );
 }
 
@@ -356,12 +359,8 @@ fn two_imports_in_a_row_keep_both_safety_copies() {
     assert_eq!(safety_copies(&app).len(), 2);
 }
 
-fn unopened(error: StoreError) -> String {
-    format!("Não foi possível abrir os dados do Paper Ranker: {error}")
-}
-
-fn backup_refusal(error: BackupError) -> Value {
-    refusal(format!("{error} Os dados atuais não foram alterados."))
+fn refusal_keeping_data(reason: impl std::fmt::Display) -> Value {
+    refusal(format!("{reason} Os dados atuais não foram alterados."))
 }
 
 const NOTHING_MOVED: &str = "Os dados abriram normalmente; nada foi movido.";

@@ -327,15 +327,15 @@ Lista única do que falta e não é item de entrega. Ao resolver um item, tire-o
 - **Artigo no app instalado:** abrir um PDF e um link foi conferido só no modo dev.
 - **Menores adiados da E4:** não há teto de tamanho para o arquivo importado; exportar trunca um `<destino>.tmp` que já exista; o aviso de sucesso fica no cabeçalho até a próxima ação de backup; "Começar do zero" não tem trava contra duplo clique.
 - **Menores adiados das tags:** o filtro Tag poda um ID excluído num efeito, então um quadro pode filtrar pela tag morta; o collator da UI pode divergir do `to_lowercase` do Rust com texto em NFD; sem teste de importar v1/v2 por cima de tags do usuário na `Library`.
-- **Conferir no app real:** títulos longos sem espaço no bloco "Próxima tarefa" e no baralho quebram a linha; o jsdom não mede layout. Nas linhas da Recomendação e na tabela de Tarefas, título e pré-requisitos cortam com reticências numa linha (conferido no app real na V5, com um DOI). O título da tabela de Tarefas ganhou o anel de foco dos outros títulos, num botão com `truncate`: conferir com o teclado que o anel aparece inteiro.
-- **Conferir no app real, aparência que os testes não medem** (jsdom não aplica CSS; comparar com os mocks de `docs/superpowers/mocks/`, nos dois temas):
+- **Conferir no app real, o que os testes não medem** (jsdom não aplica CSS nem mede layout; comparar com os mocks de `docs/superpowers/mocks/`, nos dois temas):
   - cabeçalho: "PAPER RANKER" em maiúsculas, fora da Fraunces, com "RANKER" na cor de destaque; a aba ativa sem sublinhado nem texto em destaque (`recomendacao.png`);
   - confirmações de importar e de excluir com o título na Fraunces (sem mock: seguir o título das outras janelas);
   - Recomendação: o bloco escuro tem uma coluna sem tarefa em andamento e duas (a segunda com 300px) com alguma; os rótulos das seções em maiúsculas (`recomendacao.png`);
+  - títulos longos sem espaço no bloco "Próxima tarefa" e no baralho quebram a linha;
   - linhas: tudo numa linha só, título e nota com reticências (também a nota de várias linhas), atributos à direita sem encolher, as tags sem encolher e a nota encolhendo antes do título;
   - ícone do artigo na cor de destaque, preenchido no hover (`artigo.html`);
   - notas do bloco e do cartão mantêm as quebras e linhas em branco;
-  - Tarefas: o cabeçalho "Ações" não aparece; a seta de ordenação na cor de destaque; título (fora da Fraunces) e pré-requisitos cortam com reticências sem alargar a tabela; os botões de cada linha ficam invisíveis até a linha ser revelada (`tarefas.png`).
+  - Tarefas: o cabeçalho "Ações" não aparece; a seta de ordenação na cor de destaque; título (fora da Fraunces) e pré-requisitos cortam com reticências sem alargar a tabela; os botões de cada linha ficam invisíveis até a linha ser revelada (`tarefas.png`); com o teclado, o anel de foco do título aparece inteiro apesar do corte.
 
 ### Onde paramos
 - 2026-12-19: design escrito e revisado com o usuário (duas visões, status em andamento, sem campo Tipo). Próximo passo: aprovação do design e depois o plano de implementação.

@@ -1,8 +1,10 @@
 pub mod backend;
-pub mod backup_file;
+mod backup_file;
 mod commands;
 pub mod desktop;
 pub mod error;
+
+pub use backup_file::backup_file_name;
 
 use std::sync::Mutex;
 

@@ -335,7 +335,7 @@ Design: `docs/superpowers/specs/2026-12-22-ui-redesign-design.md`. Mocks de refe
 - [x] Instalador gerado de novo
 
 ### Correções da auditoria (2026-12-28)
-Plano, com o "pronto quando" de cada tarefa: `docs/superpowers/plans/2026-12-28-correcoes-da-auditoria.md`.
+Plano concluído e removido; ver `git log`.
 - [x] 1. Caminhos do backup ficam no Rust
 - [x] 2. Erros com tipo no IPC
 - [x] 3. Invariantes do core garantidas pelo tipo
@@ -357,7 +357,7 @@ Lista única do que falta e não é item de entrega. Ao resolver um item, tire-o
 - **Artigo, telas diferentes do mock, à espera da escolha do usuário** (ajustar o mock ou os componentes): o aviso de arquivo não encontrado usa o `Notice` do app (16px, botão "Fechar") e o erro do campo usa o `FieldMessage` (14px), e `artigo.html` desenha 13px sem botão. Na linha de Curiosidade Foucault do exemplo, o app corta o título e esconde a nota, que o mock mostra inteiros (a linha leva também páginas e dificuldade, que o mock não tem).
 - **Artigo no app instalado:** abrir um PDF e um link foi conferido só no modo dev.
 - **Menores adiados da E4:** não há teto de tamanho para o arquivo importado; exportar trunca um `<destino>.tmp` que já exista; o aviso de sucesso fica no cabeçalho até a próxima ação de backup; "Começar do zero" não tem trava contra duplo clique.
-- **Menores adiados das tags:** o filtro Tag poda um ID excluído num efeito, então um quadro pode filtrar pela tag morta; o collator da UI pode divergir do `to_lowercase` do Rust com texto em NFD; sem teste de importar v1/v2 por cima de tags do usuário na `Library`.
+- **Menores adiados das tags:** o filtro Tag poda um ID excluído num efeito, então um quadro pode filtrar pela tag morta; o collator da UI pode divergir do `to_lowercase` do Rust com texto em NFD; sem teste de importar v1/v2 por cima de tags do usuário na `Library`; em `ui/tags/TagRow.tsx` (`useTagSave`), um novo nome enfileirado atrás de uma cor ainda gravando manda a cor antiga e a desfaz, porque cada gravação envia `{ name, color }` inteiro a partir da `tag` atual.
 - **Formulário:** o foco não vai ao campo com erro, e a mensagem de campo não é uma região viva.
 - **Lampejo claro ao abrir no Escuro:** o CSS do `<head>` pinta o Papel antes de o módulo rodar o `bootTheme`. A CSP sem `'unsafe-inline'` impede um script inline; se incomodar, a saída é um script externo pequeno no `<head>`.
 - **Menores adiados do redesenho e das telas:** o `bootTheme` não protege o `localStorage` com try/catch (risco visto pelo revisor, não reproduzido); a janela de uma tarefa que some e volta por importação pode reabrir sozinha (o mesmo padrão vale para editar e excluir); dois espaços seguidos nas notas aparecem no editor, mas o bloco "Próxima tarefa" junta em um (`whitespace-pre-line`).

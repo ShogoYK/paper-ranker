@@ -6,7 +6,7 @@ mod recording;
 
 use std::path::{Path, PathBuf};
 
-use paper_ranker_lib::backup_file::backup_file_name;
+use paper_ranker_lib::backup_file_name;
 use pr_core::testing::{exported_backup, extra_tag_only};
 use messages::unopened;
 use pr_core::{ArticleError, Backup, BackupError};

@@ -4,7 +4,7 @@ mod messages;
 use chrono::{FixedOffset, TimeZone, Utc};
 use messages::unopened;
 use paper_ranker_lib::backend::Backend;
-use paper_ranker_lib::backup_file::backup_file_name;
+use paper_ranker_lib::backup_file_name;
 use pr_core::testing::draft;
 use pr_core::ValidationError;
 use pr_store::StoreError;

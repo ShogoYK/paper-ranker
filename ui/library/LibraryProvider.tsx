@@ -4,7 +4,7 @@ import type { CommandError, Snapshot, TagDraft, TagId, TaskDraft, TaskId } from 
 import { Notice } from "@/components/Notice";
 import { Button } from "@/components/ui/button";
 
-export type Outcome = { kind: "done"; snapshot: Snapshot } | ({ kind: "failed" } & CommandError);
+type Outcome = { kind: "done"; snapshot: Snapshot } | ({ kind: "failed" } & CommandError);
 
 interface Actions {
   start(id: TaskId): Promise<void>;

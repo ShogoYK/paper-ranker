@@ -46,19 +46,21 @@ function requestSnapshot(setLoad: Setters["setLoad"]) {
 }
 
 function createCommandQueue({ setLoad, setBusy }: Setters) {
+  let pending = 0;
   let last: { key: string; outcome: Promise<Outcome> } | null = null;
+  const settle = (outcome: Outcome) => {
+    pending -= 1;
+    if (pending === 0) {
+      last = null;
+      setBusy(false);
+    }
+    return outcome;
+  };
   return (intent: unknown[], command: () => Promise<Snapshot>): Promise<Outcome> => {
     const key = JSON.stringify(intent);
     if (last?.key === key) return last.outcome;
-    const settle = (settled: Outcome) => {
-      if (last?.outcome === outcome) {
-        last = null;
-        setBusy(false);
-      }
-      return settled;
-    };
     const previous: Promise<unknown> = last?.outcome ?? Promise.resolve();
-    const outcome: Promise<Outcome> = previous.then(command).then(
+    const outcome = previous.then(command).then(
       (snapshot) => {
         setLoad({ kind: "ready", snapshot });
         return settle({ kind: "done", snapshot });
@@ -66,6 +68,7 @@ function createCommandQueue({ setLoad, setBusy }: Setters) {
       (refusal: CommandError) => settle({ kind: "failed", ...refusal }),
     );
     last = { key, outcome };
+    pending += 1;
     setBusy(true);
     return outcome;
   };
@@ -74,9 +77,16 @@ function createCommandQueue({ setLoad, setBusy }: Setters) {
 function createActions(setters: Setters): Actions {
   const { setError } = setters;
   const enqueue = createCommandQueue(setters);
+  let refusals = 0;
   const act = async (intent: unknown[], command: () => Promise<Snapshot>) => {
+    const refusalsWhenAsked = refusals;
     const outcome = await enqueue(intent, command);
-    setError(outcome.kind === "failed" ? outcome.message : null);
+    if (outcome.kind === "failed") {
+      refusals += 1;
+      setError(outcome.message);
+    } else if (refusals === refusalsWhenAsked) {
+      setError(null);
+    }
   };
   return {
     start: (id) => act(["start", id], () => commands.startTask(id)),

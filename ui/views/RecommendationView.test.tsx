@@ -180,6 +180,19 @@ test("completing the next task promotes the following one", async () => {
   expect(await next().findByRole("heading", { name: "Artigo 1" })).toBeInTheDocument();
 });
 
+test("a double click on Concluir completes the task once", async () => {
+  let finish: () => void = () => {};
+  const { user, calls } = renderApp({
+    snapshot: monday,
+    handlers: { complete_task: () => new Promise((resolve) => (finish = () => resolve(mondayNextDone))) },
+  });
+  await screen.findByRole("region", { name: "Próxima tarefa" });
+  await user.dblClick(next().getByRole("button", { name: "Concluir “Artigo paralelo 1”" }));
+  finish();
+  expect(await next().findByRole("button", { name: "Concluir “Artigo 1”" })).toBeEnabled();
+  expect(calls.filter((c) => c.cmd === "complete_task")).toHaveLength(1);
+});
+
 test("an in-progress task sits in the dark block as a sibling region, after the next one", async () => {
   const { user } = renderApp({
     snapshot: monday,

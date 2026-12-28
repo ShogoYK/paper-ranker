@@ -140,6 +140,21 @@ test("Enter followed by leaving the field while it is still saving renames once"
   expect(calls.filter((c) => c.cmd === "update_tag")).toHaveLength(1);
 });
 
+test("Enter followed by leaving the field with a refused rename asks once and shows the refusal once", async () => {
+  let refuse: () => void = () => {};
+  const { user, calls } = await openTags({
+    update_tag: () => new Promise((_, reject) => (refuse = () => reject({ message: "Já existe uma tag com esse nome." }))),
+  });
+  await user.clear(nameField("Sociologia"));
+  await user.type(nameField("Sociologia"), "metodologia{Enter}");
+  await user.tab();
+  refuse();
+  expect(await tagsDialog().findByText("Já existe uma tag com esse nome.")).toBeInTheDocument();
+  expect(tagsDialog().getAllByText("Já existe uma tag com esse nome.")).toHaveLength(1);
+  expect(nameField("Sociologia")).toHaveValue("metodologia");
+  expect(calls.filter((c) => c.cmd === "update_tag")).toHaveLength(1);
+});
+
 test("leaving a field and then deleting another tag deletes it after the rename", async () => {
   let finishRename: (snapshot: Snapshot) => void = () => {};
   const withoutFichamento: Snapshot = { ...monday, tags: monday.tags.filter((tag) => tag.name !== "Fichamento") };

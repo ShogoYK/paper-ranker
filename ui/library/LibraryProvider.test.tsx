@@ -59,7 +59,7 @@ function Probe() {
   );
 }
 
-test("a double click sends the command once", async () => {
+test("a repeated command while it runs is sent once", async () => {
   let finish: (s: typeof mondayNextDone) => void = () => {};
   const { calls } = mockCommands({
     get_snapshot: () => monday,
@@ -170,6 +170,23 @@ test("a refused command does not stop the ones waiting behind it", async () => {
   expect(screen.getByText("salvo")).toBeInTheDocument();
   expect(screen.getByText("Erro: Os dados estão em uso.")).toBeInTheDocument();
   expect(sent(calls)).toEqual(["complete_task", "create_task"]);
+});
+
+test("a success queued behind a refusal keeps the refusal visible until a later action succeeds", async () => {
+  let refuse: () => void = () => {};
+  mockCommands({
+    get_snapshot: () => monday,
+    complete_task: () => new Promise((_, reject) => (refuse = () => reject({ message: "Os dados estão em uso." }))),
+    start_task: () => monday,
+  });
+  const user = renderProbe();
+  await user.click(await screen.findByRole("button", { name: "concluir duas vezes" }));
+  await user.click(screen.getByRole("button", { name: "começar" }));
+  await act(async () => refuse());
+  expect(screen.getByText("Ocupado: não")).toBeInTheDocument();
+  expect(screen.getByText("Erro: Os dados estão em uso.")).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "começar" }));
+  expect(screen.getByText("Erro: nenhum")).toBeInTheDocument();
 });
 
 test("the same command can be sent again after it finished", async () => {

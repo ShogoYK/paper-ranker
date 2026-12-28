@@ -9,32 +9,38 @@ fn fixed_tag(n: u128, name: &str, color: &str) -> Tag {
 }
 
 fn sample_v2() -> Backup {
-    Backup { exported_at: at(60), tags: vec![Tag::extra(EXTRA_TAG_COLOR).unwrap()], tasks: every_field() }
+    exported_backup(extra_tag_only(), every_field(), at(60))
 }
 
 fn sample_v2_with_articles() -> Backup {
-    with_articles(sample_v2())
+    exported_backup(extra_tag_only(), with_articles(every_field()), at(60))
+}
+
+fn sample_tags_and_tasks() -> (Vec<Tag>, Vec<Task>) {
+    let teoria = fixed_tag(0x301, "Teoria", "#B39DDB");
+    let metodologia = fixed_tag(0x302, "Metodologia", "#8CC5A3");
+    let mut tasks = every_field();
+    for (title, tag) in [("Curiosidade Foucault", &teoria), ("Leitura antiga", &teoria), ("Artigo 1", &metodologia)] {
+        tasks.iter_mut().find(|t| t.title == title).unwrap().tags.insert(tag.id);
+    }
+    (vec![Tag::extra("#2F5D8A").unwrap(), teoria, metodologia], tasks)
 }
 
 fn sample() -> Backup {
-    let teoria = fixed_tag(0x301, "Teoria", "#B39DDB");
-    let metodologia = fixed_tag(0x302, "Metodologia", "#8CC5A3");
-    let mut backup = Backup { tags: vec![Tag::extra("#2F5D8A").unwrap(), teoria.clone(), metodologia.clone()], ..sample_v2() };
-    for (title, tag) in [("Curiosidade Foucault", &teoria), ("Leitura antiga", &teoria), ("Artigo 1", &metodologia)] {
-        backup.tasks.iter_mut().find(|t| t.title == title).unwrap().tags.insert(tag.id);
-    }
-    backup
+    let (tags, tasks) = sample_tags_and_tasks();
+    exported_backup(tags, tasks, at(60))
 }
 
 fn sample_with_articles() -> Backup {
-    with_articles(sample())
+    let (tags, tasks) = sample_tags_and_tasks();
+    exported_backup(tags, with_articles(tasks), at(60))
 }
 
-fn with_articles(mut backup: Backup) -> Backup {
+fn with_articles(mut tasks: Vec<Task>) -> Vec<Task> {
     for (title, article) in [("Artigo 1", r"C:\Artigos\Artigo 1.pdf"), ("Curiosidade Foucault", "https://example.org/foucault")] {
-        backup.tasks.iter_mut().find(|t| t.title == title).unwrap().article = Some(article.to_string());
+        tasks.iter_mut().find(|t| t.title == title).unwrap().article = Some(article.to_string());
     }
-    backup
+    tasks
 }
 
 fn sample_json() -> Value {
@@ -86,7 +92,7 @@ fn format_3_fixture_matches_export() {
 fn format_1_fixture_still_parses() {
     let parsed = Backup::parse(&std::fs::read_to_string(fixture_path(1)).unwrap()).unwrap();
     assert_eq!(parsed, sample_v2());
-    assert!(parsed.tasks.iter().all(|t| t.article.is_none()));
+    assert!(parsed.tasks().iter().all(|t| t.article.is_none()));
 }
 
 #[test]
@@ -104,8 +110,8 @@ fn format_3_fixture_parses_with_tags() {
 #[test]
 fn v3_round_trip_keeps_tags_colors_and_done_tasks() {
     let parsed = Backup::parse(&sample().to_json()).unwrap();
-    assert_eq!(parsed.tags[0], Tag::extra("#2F5D8A").unwrap());
-    let antiga = parsed.tasks.iter().find(|t| t.title == "Leitura antiga").unwrap();
+    assert_eq!(parsed.tags()[0], Tag::extra("#2F5D8A").unwrap());
+    let antiga = parsed.tasks().iter().find(|t| t.title == "Leitura antiga").unwrap();
     assert_eq!(antiga.status, Status::Done);
     assert_eq!(antiga.tags, [TagId(uuid::Uuid::from_u128(0x301))].into());
     assert_eq!(parsed, sample());
@@ -161,7 +167,7 @@ fn file_without_extra_is_refused() {
 fn extra_name_from_file_is_ignored() {
     let mut tags = sample_json()["tags"].clone();
     tags[0]["name"] = json!("Outro nome");
-    assert_eq!(parse_value(&with_tags(tags)).unwrap().tags[0], Tag::extra("#2F5D8A").unwrap());
+    assert_eq!(parse_value(&with_tags(tags)).unwrap().tags()[0], Tag::extra("#2F5D8A").unwrap());
 }
 
 #[test]
@@ -229,7 +235,7 @@ fn names_the_bad_task_by_position() {
 #[test]
 fn trims_titles_like_the_form() {
     let padded = with_task_field(2, "title", json!("  Relatório mensal  "));
-    assert_eq!(parse_value(&padded).unwrap().tasks[2].title, "Relatório mensal");
+    assert_eq!(parse_value(&padded).unwrap().tasks()[2].title, "Relatório mensal");
 }
 
 #[test]

@@ -211,7 +211,7 @@ mod library {
     fn user_tags_do_not_change_queue_order() {
         let (mut lib, store) = library();
         let teoria = with_tag(&mut lib, "Teoria");
-        let plain = snapshot(&monday());
+        let plain = snapshot(&monday(), &[]);
         store.state.borrow_mut().tasks = monday()
             .into_iter()
             .enumerate()
@@ -231,7 +231,7 @@ mod library {
         let antiga = with_tag(&mut lib, "Antiga");
         let nova = Tag::create(tag("Nova", "#8CC5A3"), TagId::new()).unwrap();
         let task = Task::create(TaskDraft { tags: [nova.id].into(), ..draft("A", 1, 1) }, TaskId::new(), at(0)).unwrap();
-        let backup = Backup { exported_at: at(5), tags: vec![Tag::extra("#2F5D8A").unwrap(), nova.clone()], tasks: vec![task] };
+        let backup = parsed_backup(vec![Tag::extra("#2F5D8A").unwrap(), nova.clone()], vec![task], at(5));
         let before = commits(&store);
         let s = lib.import(backup).unwrap();
         assert_eq!(commits(&store), before + 1);
@@ -244,6 +244,6 @@ mod library {
     fn export_carries_the_tags() {
         let (mut lib, _) = library();
         let s = lib.create_tag(tag("Teoria", "#B39DDB")).unwrap();
-        assert_eq!(lib.export(at(5)).unwrap().tags, s.tags);
+        assert_eq!(lib.export(at(5)).unwrap().tags(), s.tags);
     }
 }

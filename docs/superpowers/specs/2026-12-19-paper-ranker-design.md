@@ -307,7 +307,7 @@ Progresso e "Onde paramos" do redesenho: `docs/superpowers/specs/2026-12-22-ui-r
 Plano, com o "pronto quando" de cada tarefa: `docs/superpowers/plans/2026-12-28-correcoes-da-auditoria.md`.
 - [x] 1. Caminhos do backup ficam no Rust
 - [x] 2. Erros com tipo no IPC
-- [ ] 3. Invariantes do core garantidas pelo tipo
+- [x] 3. Invariantes do core garantidas pelo tipo
 - [ ] 4. Fonte única da verdade
 - [ ] 5. Qualidade do código da UI
 - [ ] 6. Testes
@@ -325,8 +325,8 @@ Lista única do que falta e não é item de entrega. Ao resolver um item, tire-o
 - **Artigo em unidade de rede mapeada** (`Z:\`): é aceito e, ao abrir, acessa a rede.
 - **Artigo, telas diferentes do mock, à espera da escolha do usuário** (ajustar o mock ou os componentes): o aviso de arquivo não encontrado usa o `Notice` do app (16px, botão "Fechar") e o erro do campo usa o `FieldMessage` (14px), e `artigo.html` desenha 13px sem botão. Na linha de Curiosidade Foucault do exemplo, o app corta o título e esconde a nota, que o mock mostra inteiros (a linha leva também páginas e dificuldade, que o mock não tem).
 - **Artigo no app instalado:** abrir um PDF e um link foi conferido só no modo dev.
-- **Menores adiados da E4:** `Backup` tem campos públicos e `Library::import` confia que ele veio de `parse`; não há teto de tamanho para o arquivo importado; exportar trunca um `<destino>.tmp` que já exista; o aviso de sucesso fica no cabeçalho até a próxima ação de backup; "Começar do zero" não tem trava contra duplo clique.
-- **Menores adiados das tags:** o filtro Tag poda um ID excluído num efeito, então um quadro pode filtrar pela tag morta; não há teste de ponta a ponta exportar→importar pelo SQLite no `src-tauri` (as partes têm testes, e o app real foi conferido); o `TagPicker` escreve "Conhecimento extra" em vez de ler `extraTag`; o collator da UI pode divergir do `to_lowercase` do Rust com texto em NFD; `ConfirmDeleteTag` é um segundo diálogo, e o design das tags pede o mesmo `ConfirmDelete`; `Library::import` confia num `Backup` sem a Extra (só `parse` o alimenta); sem teste de importar v1/v2 por cima de tags do usuário na `Library`.
+- **Menores adiados da E4:** não há teto de tamanho para o arquivo importado; exportar trunca um `<destino>.tmp` que já exista; o aviso de sucesso fica no cabeçalho até a próxima ação de backup; "Começar do zero" não tem trava contra duplo clique.
+- **Menores adiados das tags:** o filtro Tag poda um ID excluído num efeito, então um quadro pode filtrar pela tag morta; não há teste de ponta a ponta exportar→importar pelo SQLite no `src-tauri` (as partes têm testes, e o app real foi conferido); o `TagPicker` escreve "Conhecimento extra" em vez de ler `extraTag`; o collator da UI pode divergir do `to_lowercase` do Rust com texto em NFD; `ConfirmDeleteTag` é um segundo diálogo, e o design das tags pede o mesmo `ConfirmDelete`; sem teste de importar v1/v2 por cima de tags do usuário na `Library`.
 - **Conferir no app real:** títulos longos sem espaço no bloco "Próxima tarefa" e no baralho quebram a linha; o jsdom não mede layout. Nas linhas da Recomendação e na tabela de Tarefas, título e pré-requisitos cortam com reticências numa linha (conferido no app real na V5, com um DOI).
 
 ### Onde paramos

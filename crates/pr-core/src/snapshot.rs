@@ -19,7 +19,7 @@ pub struct RankedTask {
     pub actions: Vec<Action>,
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Snapshot {
     pub in_progress: Vec<RankedTask>,
@@ -29,14 +29,20 @@ pub struct Snapshot {
     pub tags: Vec<Tag>,
 }
 
-pub fn snapshot(tasks: &[Task]) -> Snapshot {
-    snapshot_with(tasks, DEFAULT_CRITERIA)
+pub fn snapshot(tasks: &[Task], tags: &[Tag]) -> Snapshot {
+    snapshot_with(tasks, tags, DEFAULT_CRITERIA)
 }
 
-pub fn snapshot_with(tasks: &[Task], criteria: &[Criterion]) -> Snapshot {
+pub(crate) fn snapshot_with(tasks: &[Task], tags: &[Tag], criteria: &[Criterion]) -> Snapshot {
     let effective = effective_attributes(tasks);
     let unlocks_main = extras_unlocking_main_tasks(tasks);
-    let mut sections = Snapshot::default();
+    let mut sections = Snapshot {
+        in_progress: Vec::new(),
+        queue: Vec::new(),
+        extras: Vec::new(),
+        done: Vec::new(),
+        tags: tags.to_vec(),
+    };
     for task in tasks {
         let ranked = RankedTask {
             task: task.clone(),

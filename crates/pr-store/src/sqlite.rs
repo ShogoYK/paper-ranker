@@ -16,10 +16,15 @@ pub struct SqliteStore {
 
 impl SqliteStore {
     pub fn open(path: &Path) -> Result<SqliteStore, StoreError> {
-        Self::open_migrating(path, MIGRATIONS, Utc::now())
+        Self::migrate_and_open(path, MIGRATIONS, Utc::now())
     }
 
+    #[cfg(feature = "testing")]
     pub fn open_migrating(path: &Path, migrations: &[&str], now: DateTime<Utc>) -> Result<SqliteStore, StoreError> {
+        Self::migrate_and_open(path, migrations, now)
+    }
+
+    fn migrate_and_open(path: &Path, migrations: &[&str], now: DateTime<Utc>) -> Result<SqliteStore, StoreError> {
         let mut conn = Connection::open(path)?;
         conn.busy_timeout(Duration::from_secs(5))?;
         conn.pragma_update(None, "foreign_keys", true)?;

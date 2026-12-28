@@ -249,7 +249,7 @@ impl Task {
         Ok(())
     }
 
-    pub fn validated(self) -> Result<Task, ValidationError> {
+    pub fn validated_keeping_article_as_given(self) -> Result<Task, ValidationError> {
         if (self.status == Status::Done) != self.completed_at.is_some() {
             return Err(ValidationError::CompletionMismatch);
         }

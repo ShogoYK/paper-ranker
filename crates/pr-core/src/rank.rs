@@ -5,7 +5,7 @@ use crate::snapshot::RankedTask;
 use crate::task::{Task, TaskId, Urgency};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Criterion {
+pub(crate) enum Criterion {
     ImmediateFirst,
     Importance,
     Urgency,
@@ -14,7 +14,7 @@ pub enum Criterion {
     CreatedAt,
 }
 
-pub const DEFAULT_CRITERIA: &[Criterion] = &[
+pub(crate) const DEFAULT_CRITERIA: &[Criterion] = &[
     Criterion::ImmediateFirst,
     Criterion::Importance,
     Criterion::Urgency,
@@ -23,7 +23,7 @@ pub const DEFAULT_CRITERIA: &[Criterion] = &[
     Criterion::CreatedAt,
 ];
 
-pub const EXTRAS_CRITERIA: &[Criterion] = &[Criterion::Importance, Criterion::CreatedAt];
+pub(crate) const EXTRAS_CRITERIA: &[Criterion] = &[Criterion::Importance, Criterion::CreatedAt];
 
 impl Criterion {
     fn compare(self, a: &RankedTask, b: &RankedTask) -> Ordering {

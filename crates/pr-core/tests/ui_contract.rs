@@ -60,7 +60,7 @@ impl Monday {
     }
 
     fn snapshot(&self) -> Snapshot {
-        Snapshot { tags: self.tags.clone(), ..snapshot(&self.tasks) }
+        snapshot(&self.tasks, &self.tags)
     }
 }
 

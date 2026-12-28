@@ -3,6 +3,9 @@ name = "pr-store"
 version = "0.1.0"
 edition = "2021"
 
+[features]
+testing = []
+
 [dependencies]
 pr-core = { path = "../pr-core" }
 rusqlite = { version = "0.44", features = ["bundled"] }
@@ -10,6 +13,7 @@ uuid = "1"
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 
 [dev-dependencies]
+pr-store = { path = ".", features = ["testing"] }
 pr-core = { path = "../pr-core", features = ["testing"] }
 tempfile = "3"
 

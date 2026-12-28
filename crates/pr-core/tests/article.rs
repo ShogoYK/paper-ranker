@@ -195,7 +195,7 @@ fn validating_stored_data_keeps_the_article_as_it_came() {
     for stored in [r"C:\virus.exe", "  \"C:\\a.pdf\"  ", "qualquer coisa"] {
         let mut task = make(draft("t", 1, 1), 0);
         task.article = Some(stored.to_string());
-        assert_eq!(task.validated().unwrap().article.as_deref(), Some(stored));
+        assert_eq!(task.validated_keeping_article_as_given().unwrap().article.as_deref(), Some(stored));
     }
 }
 
@@ -204,7 +204,7 @@ fn validating_stored_data_drops_a_blank_article() {
     for stored in ["", "   ", "\t\n", "\"\"", " \"  \" "] {
         let mut task = make(draft("t", 1, 1), 0);
         task.article = Some(stored.to_string());
-        assert_eq!(task.validated().unwrap().article, None, "{stored:?}");
+        assert_eq!(task.validated_keeping_article_as_given().unwrap().article, None, "{stored:?}");
     }
 }
 

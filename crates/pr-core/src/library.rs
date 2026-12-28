@@ -67,7 +67,8 @@ impl<S: Store> Library<S> {
     }
 
     pub fn snapshot(&self) -> Outcome<S> {
-        Ok(view(self.load()?))
+        let stored = self.load()?;
+        Ok(snapshot(&stored.tasks, &stored.tags))
     }
 
     pub fn task(&self, id: TaskId) -> Result<Task, LibraryError<S::Error>> {
@@ -187,16 +188,12 @@ impl<S: Store> Library<S> {
     fn save(&mut self, changes: Changes) -> Outcome<S> {
         self.store.commit(changes).map_err(LibraryError::Storage)?;
         let saved = self.store.load().map_err(LibraryError::SavedButNotReloaded)?;
-        Ok(view(saved))
+        Ok(snapshot(&saved.tasks, &saved.tags))
     }
 
     fn load(&self) -> Result<Stored, LibraryError<S::Error>> {
         self.store.load().map_err(LibraryError::Storage)
     }
-}
-
-fn view(stored: Stored) -> Snapshot {
-    Snapshot { tags: stored.tags, ..snapshot(&stored.tasks) }
 }
 
 fn find_tag<E>(tags: &[Tag], id: TagId) -> Result<Tag, LibraryError<E>> {

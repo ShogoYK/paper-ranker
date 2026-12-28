@@ -3,7 +3,7 @@ use pr_core::testing::*;
 use pr_core::*;
 
 fn queue(tasks: &[Task]) -> Vec<String> {
-    titles(&snapshot(tasks).queue).into_iter().map(String::from).collect()
+    titles(&snapshot(tasks, &[]).queue).into_iter().map(String::from).collect()
 }
 
 #[test]
@@ -52,7 +52,7 @@ fn pages_and_difficulty_never_fill_in_the_time() {
         make(TaskDraft { minutes: Some(500), ..draft("Tempo informado", 1, 3) }, 1),
     ];
     assert_eq!(queue(&tasks), ["Tempo informado", "Só páginas"]);
-    assert_eq!(snapshot(&tasks).queue[1].task.minutes, None);
+    assert_eq!(snapshot(&tasks, &[]).queue[1].task.minutes, None);
 }
 
 #[test]
@@ -78,20 +78,6 @@ fn prerequisite_jumps_ahead_of_unrelated_tasks_through_inheritance() {
     let d = make(TaskDraft { prerequisites: [p.id].into(), ..draft("Principal", 1, 5) }, 1);
     let other = make(draft("Outra", 1, 4), 2);
     assert_eq!(queue(&[other, d, p]), ["Base", "Principal", "Outra"]);
-}
-
-#[test]
-fn swapping_the_criteria_list_changes_the_order() {
-    let tasks = [make(draft("U3 I4", 3, 4), 0), make(draft("U1 I5", 1, 5), 1)];
-    let s = snapshot_with(&tasks, &[Criterion::Urgency, Criterion::Importance]);
-    assert_eq!(titles(&s.queue), ["U3 I4", "U1 I5"]);
-}
-
-#[test]
-fn default_criteria_are_the_spec_rule() {
-    use Criterion::*;
-    assert_eq!(DEFAULT_CRITERIA, [ImmediateFirst, Importance, Urgency, Deadline, EstimatedTime, CreatedAt]);
-    assert_eq!(EXTRAS_CRITERIA, [Importance, CreatedAt]);
 }
 
 #[test]

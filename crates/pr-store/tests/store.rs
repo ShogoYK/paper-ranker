@@ -1,7 +1,7 @@
 mod support;
 
 use chrono::{NaiveDate, TimeZone, Utc};
-use pr_core::{snapshot, Changes, Library, Snapshot, Status, Store, Tag, TagId, Task, TaskDraft, TaskId, EXTRA_TAG_COLOR};
+use pr_core::{snapshot, Changes, Library, Status, Store, Tag, TagId, Task, TaskDraft, TaskId, EXTRA_TAG_COLOR};
 use pr_store::{SqliteStore, StoreError};
 use rusqlite::Connection;
 use pr_core::testing::{at, draft, make, tag};
@@ -173,7 +173,7 @@ fn library_over_sqlite_gives_the_same_snapshot_after_reopening() {
     let after = Library::new(SqliteStore::open(&db_path(&dir)).unwrap()).snapshot().unwrap();
     assert_eq!(after, before);
     let stored = SqliteStore::open(&db_path(&dir)).unwrap().load().unwrap();
-    assert_eq!(after, Snapshot { tags: stored.tags, ..snapshot(&stored.tasks) });
+    assert_eq!(after, snapshot(&stored.tasks, &stored.tags));
     assert_eq!(after.in_progress[0].task.status, Status::InProgress);
 }
 

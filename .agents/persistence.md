@@ -30,7 +30,7 @@ A usuária só instala o `.exe`. Ela não tem servidor de banco, SQLite instalad
 - Cada migração é um arquivo `crates/pr-store/migrations/000N_*.sql`, listado no fim de `MIGRATIONS` (`migrate.rs`). A versão fica em `PRAGMA user_version`, e cada migração roda na própria transação.
 - Nunca edite uma migração que já foi publicada.
 - Cada versão de schema tem uma fixture em `crates/pr-store/tests/fixtures/vN.db`, que é um banco real daquela versão. Um teste prova que ele abre na versão atual com os dados intactos. Nunca regere uma fixture; ao criar a versão N, adicione `vN.db` e o teste dela.
-- **Cópia antes de migrar** (`pr-store/src/safety_copy.rs`, chamada por `SqliteStore::open_migrating`, que recebe a lista de migrações):
+- **Cópia antes de migrar** (`pr-store/src/safety_copy.rs`, chamada por `SqliteStore::open`; os testes passam outra lista de migrações a `SqliteStore::open_migrating`, atrás da feature `testing`):
   - um banco em versão anterior à atual é copiado com `VACUUM INTO` para `paper-ranker.db.v{n}.bak`, em que `{n}` é a versão dele; um banco novo (versão 0) não é copiado;
   - a cópia nunca sobrescreve: com o nome ocupado, vai para `.v{n}-AAAAMMDD-HHMMSS-mmm.bak`;
   - se a cópia falhar, nada é migrado e o erro é `StoreError::SafetyCopy`; um banco danificado descoberto na cópia continua saindo como `NotADatabase`;

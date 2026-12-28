@@ -5,7 +5,8 @@ mod recording;
 use std::path::{Path, PathBuf};
 
 use paper_ranker_lib::backup_file::backup_file_name;
-use pr_core::{ArticleError, Backup, Tag, EXTRA_TAG_COLOR};
+use pr_core::testing::{exported_backup, extra_tag_only};
+use pr_core::{ArticleError, Backup};
 use recording::{recorded, DesktopCall, Dialog, RecordingDesktop};
 use serde_json::{json, Value};
 use support::{app, app_in, field_refusal, invoke, refusal, titles, App};
@@ -32,7 +33,7 @@ const LIVRO: &str = r"C:\Usuários\Ana\Livros\livro y.epub";
 
 fn articles(path: &Path) -> Vec<(String, String)> {
     let backup = Backup::parse(&std::fs::read_to_string(path).unwrap()).unwrap();
-    let mut articles: Vec<_> = backup.tasks.into_iter().filter_map(|t| t.article.map(|article| (t.title, article))).collect();
+    let mut articles: Vec<_> = backup.tasks().iter().filter_map(|t| t.article.clone().map(|article| (t.title.clone(), article))).collect();
     articles.sort();
     articles
 }
@@ -156,7 +157,7 @@ fn export_overwrites_an_existing_file_and_leaves_no_temp() {
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
     std::fs::write(&path, "velho").unwrap();
     export_to(&app, &desktop, &path);
-    assert_eq!(Backup::parse(&std::fs::read_to_string(&path).unwrap()).unwrap().tasks.len(), 5);
+    assert_eq!(Backup::parse(&std::fs::read_to_string(&path).unwrap()).unwrap().tasks().len(), 5);
     let names: Vec<_> = std::fs::read_dir(path.parent().unwrap()).unwrap().map(|e| e.unwrap().file_name()).collect();
     assert_eq!(names, ["b.json"]);
 }
@@ -272,7 +273,7 @@ fn a_file_changed_after_the_confirmation_is_not_imported() {
     let path = backup_path(&app);
     export_to(&app, &desktop, &path);
     inspect(&app, &desktop, &path).unwrap();
-    std::fs::write(&path, Backup { exported_at: chrono::Utc::now(), tags: vec![Tag::extra(EXTRA_TAG_COLOR).unwrap()], tasks: vec![] }.to_json()).unwrap();
+    std::fs::write(&path, exported_backup(extra_tag_only(), vec![], chrono::Utc::now()).to_json()).unwrap();
     assert_eq!(
         confirm_import(&app).unwrap_err(),
         refusal("O arquivo mudou depois da confirmação. Escolha-o de novo. Os dados atuais não foram alterados.")
@@ -314,7 +315,7 @@ fn import_first_saves_the_current_data() {
     let (app, desktop) = populated();
     let path = backup_path(&app);
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-    std::fs::write(&path, Backup { exported_at: chrono::Utc::now(), tags: vec![Tag::extra(EXTRA_TAG_COLOR).unwrap()], tasks: vec![] }.to_json()).unwrap();
+    std::fs::write(&path, exported_backup(extra_tag_only(), vec![], chrono::Utc::now()).to_json()).unwrap();
     import_from(&app, &desktop, &path).unwrap();
     assert!(every_id(&snapshot(&app)).is_empty());
     let copies = safety_copies(&app);
@@ -322,7 +323,7 @@ fn import_first_saves_the_current_data() {
     let name = copies[0].file_name().unwrap().to_str().unwrap().to_string();
     assert!(name.starts_with("antes-de-importar-") && name.ends_with(".json"), "{name}");
     let saved = Backup::parse(&std::fs::read_to_string(&copies[0]).unwrap()).unwrap();
-    assert_eq!(saved.tasks.len(), 5);
+    assert_eq!(saved.tasks().len(), 5);
 }
 
 #[test]

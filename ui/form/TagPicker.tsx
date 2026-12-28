@@ -11,15 +11,16 @@ import { nextTagColor } from "./tagColors";
 interface TagPickerProps {
   inputId: string;
   chosen: TagId[];
+  error?: string | undefined;
   onChange: (chosen: TagId[]) => void;
 }
 
 const containsIgnoringCase = (name: string, query: string) => name.toLocaleLowerCase("pt-BR").includes(query.toLocaleLowerCase("pt-BR"));
 
-export function TagPicker({ inputId, chosen, onChange }: TagPickerProps) {
+export function TagPicker({ inputId, chosen, error: refusal, onChange }: TagPickerProps) {
   const library = useLibrary();
   const [query, setQuery] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [creationError, setCreationError] = useState<string | null>(null);
   const tags = userTags(library.snapshot);
   const byId = new Map(tags.map((tag) => [tag.id, tag]));
   const typed = query.trim();
@@ -28,12 +29,13 @@ export function TagPicker({ inputId, chosen, onChange }: TagPickerProps) {
 
   const create = async (name: string) => {
     const outcome = await library.createTag({ name, color: nextTagColor(library.snapshot.tags) });
-    if (outcome.kind === "failed") return setError(outcome.message);
+    if (outcome.kind === "failed") return setCreationError(outcome.message);
     if (outcome.kind !== "done") return;
     const created = tagByName(outcome.snapshot, name);
     if (created && !chosen.includes(created.id)) onChange([...chosen, created.id]);
   };
 
+  const error = creationError ?? refusal;
   const errorId = `${inputId}-error`;
   return (
     <>
@@ -65,15 +67,15 @@ export function TagPicker({ inputId, chosen, onChange }: TagPickerProps) {
         query={query}
         onQuery={(next) => {
           setQuery(next);
-          setError(null);
+          setCreationError(null);
         }}
         onChoose={(id) => onChange([...chosen, id])}
         onRemove={(id) => onChange(chosen.filter((c) => c !== id))}
         extraOption={exists ? undefined : { label: `+ Criar tag “${typed}”`, onChoose: () => void create(typed) }}
-        invalid={error !== null}
+        invalid={Boolean(error)}
         describedBy={error ? errorId : undefined}
       />
-      <FieldMessage id={errorId} message={error ?? undefined} />
+      <FieldMessage id={errorId} message={error} />
     </>
   );
 }

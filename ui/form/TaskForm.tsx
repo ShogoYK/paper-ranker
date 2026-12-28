@@ -17,6 +17,7 @@ import { FieldMessage } from "./FieldMessage";
 import { MoreDetails } from "./MoreDetails";
 import { PrerequisitePicker } from "./PrerequisitePicker";
 import { SegmentedChoice, type SegmentChoice } from "./SegmentedChoice";
+import { useDismissHold } from "./TaskDialogFrame";
 import { TagPicker } from "./TagPicker";
 
 const URGENCY_CHOICES: SegmentChoice[] = URGENCY_LEVELS.map((level) => ({ value: String(level), label: String(level), meaning: URGENCY_MEANINGS[level] }));
@@ -64,6 +65,7 @@ interface TaskFormProps {
 
 export function TaskForm({ task, detailsInitiallyOpen, onSaved, onCancel }: TaskFormProps) {
   const library = useLibrary();
+  const saving = useDismissHold();
   const [values, setValues] = useState<FormValues>(() => (task ? formFromTask(task) : emptyForm()));
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [detailsOpen, setDetailsOpen] = useState(detailsInitiallyOpen);
@@ -87,10 +89,13 @@ export function TaskForm({ task, detailsInitiallyOpen, onSaved, onCancel }: Task
       return;
     }
     setFieldErrors({});
+    saving.setHeld(true);
     const outcome = await library.save(task?.id ?? null, result.draft);
+    saving.setHeld(false);
     if (outcome.kind === "done") onSaved();
     if (outcome.kind !== "failed") return;
-    if (outcome.field) showFieldError(FORM_FIELD_OF[outcome.field], outcome.message);
+    const refused = outcome.field && FORM_FIELD_OF[outcome.field];
+    if (refused) showFieldError(refused, outcome.message);
     else setRefusal(outcome.message);
   };
 
@@ -210,10 +215,7 @@ export function TaskForm({ task, detailsInitiallyOpen, onSaved, onCancel }: Task
         </div>
         <Field label="Tags" mark="optional">
           {(id) => (
-            <>
-              <TagPicker inputId={id} chosen={values.otherTags} onChange={set("otherTags")} />
-              <FieldMessage id={`${id}-refusal`} message={fieldErrors.otherTags} />
-            </>
+            <TagPicker inputId={id} chosen={values.otherTags} error={fieldErrors.otherTags} onChange={set("otherTags")} />
           )}
         </Field>
         <MoreDetails open={detailsOpen} onOpenChange={setDetailsOpen} summary={detailsSummary(values, new Date())}>
@@ -251,7 +253,7 @@ export function TaskForm({ task, detailsInitiallyOpen, onSaved, onCancel }: Task
         </MoreDetails>
         {refusal && <Notice>{refusal}</Notice>}
         <DialogFooter className="mt-1.5 gap-2">
-          <Button type="button" variant="outline" onClick={onCancel}>
+          <Button type="button" variant="outline" disabled={saving.held} onClick={onCancel}>
             Cancelar
           </Button>
           <Button type="submit" disabled={library.busy}>

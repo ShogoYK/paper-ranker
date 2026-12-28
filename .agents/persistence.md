@@ -62,7 +62,7 @@ O `tauri-plugin-single-instance` faz com que abrir o app de novo só traga a jan
 - Os comandos ficam em `src-tauri/src/commands.rs` e são registrados por `with_commands`.
 - Todos são `async`, para não travar a janela durante o `busy_timeout` de 5 s.
 - Os que alteram dados devolvem o retrato completo. As exceções são `open_article` e `cancel_import` (`()`), `pick_article` e `export_backup` (caminho ou `null`), `inspect_backup` (`BackupSummary` ou `null`) e `damaged_database` (caminho ou `null`).
-- Toda recusa de comando chega como `{ field?, message }` (`CommandError`, `src-tauri/src/error.rs`): `message` em pt-BR e, quando o core aponta um campo do rascunho (`ValidationError::field`), o nome dele em `field`. As demais não têm `field`. Recusas do próprio Tauri (argumento que não desserializa) chegam como texto.
+- Toda recusa de comando chega como `{ field?, message }` (`CommandError`, `src-tauri/src/error.rs`): `message` em pt-BR e, quando o core aponta um campo do rascunho (`ValidationError::field`), o nome dele em `field` (inclusive `open_article` sobre um artigo gravado que a regra recusa: `article`). As demais não têm `field`. Recusas do próprio Tauri (argumento que não desserializa) chegam como texto.
 - Os argumentos chegam do JS em camelCase: `{ id }` e `{ draft: { title, urgency, importance, … } }`.
 - Tags: `create_tag { draft: { name, color } }`, `update_tag { id, draft }` e `delete_tag { id }` devolvem o retrato, como os de tarefa.
 - Os testes IPC (`src-tauri/tests/commands.rs`) invocam cada comando pelo `tauri::test`, com uma pasta temporária. Eles nunca tocam na pasta de dados real.

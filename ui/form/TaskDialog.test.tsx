@@ -621,7 +621,40 @@ test("a refusal about an unknown tag appears under Tags", async () => {
   await startNewTask(user);
   await user.click(dialog().getByRole("button", { name: "Criar tarefa" }));
   expect(await dialog().findByText("Uma das etiquetas escolhidas não existe.")).toBeInTheDocument();
+  const tags = dialog().getByRole("combobox", { name: "Tags" });
+  expect(tags).toHaveAttribute("aria-invalid", "true");
+  expect(tags).toHaveAccessibleDescription("Uma das etiquetas escolhidas não existe.");
   expect(dialog().queryByRole("alert")).not.toBeInTheDocument();
+});
+
+test("a refusal naming a field the form does not have still shows its message", async () => {
+  const { user } = await openApp({
+    create_task: () => {
+      throw { field: "campoNovo", message: "Algo que o formulário não conhece." };
+    },
+  });
+  await startNewTask(user);
+  await user.click(dialog().getByRole("button", { name: "Criar tarefa" }));
+  expect(await dialog().findByRole("alert")).toHaveTextContent("Algo que o formulário não conhece.");
+});
+
+test("the form cannot be closed while the save is in flight", async () => {
+  let refuse = () => {};
+  const { user } = await openApp({
+    create_task: () => new Promise((_, reject) => (refuse = () => reject({ message: "Os dados estão em uso." }))),
+  });
+  await startNewTask(user);
+  await user.click(dialog().getByRole("button", { name: "Criar tarefa" }));
+  const cancel = dialog().getByRole("button", { name: "Cancelar" });
+  expect(cancel).toBeDisabled();
+  await user.click(cancel);
+  await user.keyboard("{Escape}");
+  expect(screen.getByRole("dialog", { name: "Nova tarefa" })).toBeInTheDocument();
+  await act(async () => refuse());
+  expect(await dialog().findByRole("alert")).toHaveTextContent("Os dados estão em uso.");
+  expect(cancel).toBeEnabled();
+  await user.keyboard("{Escape}");
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });
 
 test("choosing a file puts its path in the field, sent only when saving", async () => {

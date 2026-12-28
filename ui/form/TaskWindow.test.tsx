@@ -78,6 +78,8 @@ test("Salvar goes back to view mode with the saved values", async () => {
   expect(window_().queryAllByRole("textbox")).toHaveLength(0);
   expect(window_().getByRole("button", { name: "Editar" })).toHaveFocus();
   expect(calls.filter((call) => call.cmd === "update_task")).toHaveLength(1);
+  await user.keyboard("{Escape}");
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });
 
 test("Cancelar and Esc go back to view mode without saving; Esc in view mode closes", async () => {

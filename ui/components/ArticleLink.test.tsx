@@ -12,7 +12,7 @@ const pinned = () => within(screen.getByRole("region", { name: "Em andamento" })
 const tableRow = (title: string) => within(screen.getByRole("table")).getByRole("rowheader", { name: title }).closest("tr") as HTMLElement;
 
 const NOT_FOUND =
-  "Arquivo não encontrado: C:\\Users\\Shogo\\Downloads\\artigo-1.pdf. Ele pode ter sido movido ou apagado. Edite a tarefa para apontar o novo lugar.";
+  "Arquivo não encontrado: C:\\Users\\estudante\\Downloads\\artigo-1.pdf. Ele pode ter sido movido ou apagado. Edite a tarefa para apontar o novo lugar.";
 
 test("the next task with an article shows Abrir artigo between Começar and ⋯, with the address as its hint", async () => {
   renderApp({ snapshot: monday });

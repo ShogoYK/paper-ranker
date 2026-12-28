@@ -70,7 +70,7 @@ O campo "Importante: sim/não" das primeiras conversas **foi removido**: a impor
 
 ## 4. Regra de ranqueamento
 
-**Em andamento.** Tarefas em andamento (inclusive extras) ficam **fixadas no topo** da Recomendação, acima de qualquer sugestão, até ela concluir ou pausar. Pode haver mais de uma ao mesmo tempo (minha decisão: ela pode ler dois livros em paralelo); entre elas vale a mesma ordem da regra abaixo. Uma tarefa em andamento continua repassando herança aos seus pré-requisitos.
+**Em andamento.** Tarefas em andamento (inclusive extras) ficam **fixadas no topo** da Recomendação, acima de qualquer sugestão, até ela concluir ou pausar. Pode haver mais de uma ao mesmo tempo (minha decisão: ela pode ler dois livros em paralelo); entre elas vale a mesma ordem da regra abaixo. Uma tarefa em andamento continua repassando herança aos seus pré-requisitos, e também recebe herança (para a tela dizer de onde veio enquanto ela trabalha; isso só afeta a ordem entre as em andamento).
 
 A fila principal contém as tarefas **pendentes sem a tag de extra**.
 
@@ -86,7 +86,7 @@ A fila principal contém as tarefas **pendentes sem a tag de extra**.
 - Dependências circulares são recusadas ao salvar, com mensagem clara.
 - Uma tarefa com tag de extra que é pré-requisito de uma tarefa da fila principal **entra na fila principal** (minha decisão: senão a tarefa principal nunca fica realmente pronta para ser feita).
 
-**Extras.** Tarefas com a tag ficam numa seção separada, abaixo da fila, ordenadas provisoriamente por importância e depois por data de criação. O algoritmo real dos extras está no `roadmap.md`.
+**Extras.** Tarefas com a tag ficam numa seção separada, abaixo da fila, ordenadas provisoriamente por importância efetiva e depois por data de criação. O algoritmo real dos extras está no `roadmap.md`.
 
 **Exemplo de aceitação (o cenário de segunda-feira):**
 - Artigo 1: U5, I4, prazo sexta, 30 páginas, dificuldade 3
@@ -243,11 +243,7 @@ O trabalho vai se estender por várias sessões. **Cada sessão começa lendo es
 ### Planejamento
 - [x] Documento de design escrito
 - [x] Documento de design aprovado (2026-12-19)
-- [x] Plano de E0 + E1 escrito (`docs/superpowers/plans/2026-12-19-e0-e1-fundacao-e-core.md`)
-- [x] Plano de E2 (`docs/superpowers/plans/2026-12-19-e2-persistencia.md`)
-- [x] Plano de E3 (`docs/superpowers/plans/2026-12-19-e3-interface.md`)
-- [x] Plano de E4 (`docs/superpowers/plans/2026-12-19-e4-backup.md`)
-- [x] Plano de E5 (`docs/superpowers/plans/2026-12-22-e5-distribuicao.md`)
+- [x] Planos de E0 a E5 escritos (concluídos e removidos; ver `git log`)
 
 ### E0 — Esqueleto
 - [x] Workspace Cargo com `crates/pr-core` e `src-tauri`
@@ -301,7 +297,42 @@ O trabalho vai se estender por várias sessões. **Cada sessão começa lendo es
 - [ ] A amiga usa o app sem ajuda técnica
 
 ### Redesenho da interface (V1–V5)
-Progresso e "Onde paramos" do redesenho: `docs/superpowers/specs/2026-12-22-ui-redesign-design.md`, seção 9. Mocks de referência: `docs/superpowers/mocks/`. Planos: `docs/superpowers/plans/2026-12-22-v1-fundacao-visual.md`, `…-v2-recomendacao.md`, `…-v3-formulario.md`, `…-v4-tarefas-dialogos.md`, `…/2026-12-23-v5-alinhar-aos-mocks.md`.
+Design: `docs/superpowers/specs/2026-12-22-ui-redesign-design.md`. Mocks de referência: `docs/superpowers/mocks/`.
+
+#### V1 — Fundação visual
+- [x] Tokens Papel e Escuro (nível Suave), grafite e lavanda
+- [x] Fraunces e Inter empacotadas, sem rede
+- [x] Botão de tema, que segue o Windows até o primeiro clique e salva a escolha
+- [x] Barra nova com o menu ⋯ (Exportar dados…, Importar dados…)
+- [x] Componentes base reestilizados
+- [x] Contraste AA medido nos dois temas
+
+#### V2 — Recomendação
+- [x] Bloco "Próxima tarefa" com Em andamento à direita
+- [x] Baralho de tarefas em andamento (borda acima, clique alterna, contador)
+- [x] Painéis Depois e Conhecimento extra, com linhas completas e ações ao passar o mouse
+- [x] Editar e Excluir no menu ⋯ de cada tarefa
+- [x] Concluídas e estados especiais
+- [x] Exemplo de segunda-feira conferido no app real nos dois temas
+
+#### V3 — Formulário
+- [x] Ordem dos campos da seção 4.5
+- [x] Botões segmentados para urgência, importância e dificuldade
+- [x] "Mais detalhes" fechado por padrão, com resumo
+- [x] Erro em campo escondido abre a seção
+
+#### V4 — Tarefas, diálogos e fechamento
+- [x] Visão Tarefas no estilo novo
+- [x] Diálogos e avisos no estilo novo
+- [x] Seção 5 do spec principal e `.agents/ui.md` atualizados
+- [x] Critérios da E3 conferidos no app real nos dois temas
+
+#### V5 — Alinhar aos mocks
+- [x] Mock da barra e da Recomendação aprovado (`docs/superpowers/mocks/recomendacao.html`)
+- [x] Mock do formulário aprovado (`docs/superpowers/mocks/formulario.html`)
+- [x] Mock da visão Tarefas e dos diálogos aprovado (`docs/superpowers/mocks/tarefas.html`)
+- [x] App ajustado aos mocks e conferido lado a lado nos dois temas
+- [x] Instalador gerado de novo
 
 ### Correções da auditoria (2026-12-28)
 Plano, com o "pronto quando" de cada tarefa: `docs/superpowers/plans/2026-12-28-correcoes-da-auditoria.md`.
@@ -311,7 +342,7 @@ Plano, com o "pronto quando" de cada tarefa: `docs/superpowers/plans/2026-12-28-
 - [x] 4. Fonte única da verdade
 - [x] 5. Qualidade do código da UI
 - [x] 6. Testes
-- [ ] 7. Documentação
+- [x] 7. Documentação
 
 ### v1
 - [ ] Uma semana real de uso pela amiga, e o que ela relatar foi registrado
@@ -327,6 +358,16 @@ Lista única do que falta e não é item de entrega. Ao resolver um item, tire-o
 - **Artigo no app instalado:** abrir um PDF e um link foi conferido só no modo dev.
 - **Menores adiados da E4:** não há teto de tamanho para o arquivo importado; exportar trunca um `<destino>.tmp` que já exista; o aviso de sucesso fica no cabeçalho até a próxima ação de backup; "Começar do zero" não tem trava contra duplo clique.
 - **Menores adiados das tags:** o filtro Tag poda um ID excluído num efeito, então um quadro pode filtrar pela tag morta; o collator da UI pode divergir do `to_lowercase` do Rust com texto em NFD; sem teste de importar v1/v2 por cima de tags do usuário na `Library`.
+- **Formulário:** o foco não vai ao campo com erro, e a mensagem de campo não é uma região viva.
+- **Lampejo claro ao abrir no Escuro:** o CSS do `<head>` pinta o Papel antes de o módulo rodar o `bootTheme`. A CSP sem `'unsafe-inline'` impede um script inline; se incomodar, a saída é um script externo pequeno no `<head>`.
+- **Menores adiados do redesenho e das telas:** o `bootTheme` não protege o `localStorage` com try/catch (risco visto pelo revisor, não reproduzido); a janela de uma tarefa que some e volta por importação pode reabrir sozinha (o mesmo padrão vale para editar e excluir); dois espaços seguidos nas notas aparecem no editor, mas o bloco "Próxima tarefa" junta em um (`whitespace-pre-line`).
+- **Conferir no app real, comportamento ainda não visto** (só testes automáticos até aqui):
+  - os diálogos nativos de exportar e importar (título, nome sugerido, filtro);
+  - a recusa do salvar embaixo do campo apontado e o formulário preso enquanto salva;
+  - o texto "herdada de …", as confirmações e os cliques seguidos (fila de comandos);
+  - a digitação do Tempo estimado em `hh:mm`;
+  - as sugestões ao focar Pré-requisitos e Tags;
+  - nas notas, acento por tecla morta ou IME e colar do Word no WebView2.
 - **Conferir no app real, o que os testes não medem** (jsdom não aplica CSS nem mede layout; comparar com os mocks de `docs/superpowers/mocks/`, nos dois temas):
   - cabeçalho: "PAPER RANKER" em maiúsculas, fora da Fraunces, com "RANKER" na cor de destaque; a aba ativa sem sublinhado nem texto em destaque (`recomendacao.png`);
   - confirmações de importar e de excluir com o título na Fraunces (sem mock: seguir o título das outras janelas);
@@ -335,139 +376,14 @@ Lista única do que falta e não é item de entrega. Ao resolver um item, tire-o
   - linhas: tudo numa linha só, título e nota com reticências (também a nota de várias linhas), atributos à direita sem encolher, as tags sem encolher e a nota encolhendo antes do título;
   - ícone do artigo na cor de destaque, preenchido no hover (`artigo.html`);
   - notas do bloco e do cartão mantêm as quebras e linhas em branco;
-  - Tarefas: o cabeçalho "Ações" não aparece; a seta de ordenação na cor de destaque; título (fora da Fraunces) e pré-requisitos cortam com reticências sem alargar a tabela; os botões de cada linha ficam invisíveis até a linha ser revelada (`tarefas.png`); com o teclado, o anel de foco do título aparece inteiro apesar do corte.
+  - Tarefas: o cabeçalho "Ações" não aparece; a seta de ordenação na cor de destaque; título (fora da Fraunces) e pré-requisitos cortam com reticências sem alargar a tabela (conferido no app real na V5, com um DOI); os botões de cada linha ficam invisíveis até a linha ser revelada (`tarefas.png`); com o teclado, o anel de foco do título aparece inteiro apesar do corte.
 
 ### Onde paramos
-- 2026-12-19: design escrito e revisado com o usuário (duas visões, status em andamento, sem campo Tipo). Próximo passo: aprovação do design e depois o plano de implementação.
-- 2026-12-19: `CLAUDE.md` e `roadmap.md` criados; seção 11 virou ponteiro para o roadmap; preparações de tags genéricas e ordenação por lista de critérios adicionadas à seção 7.
-- 2026-12-19: **E0 concluído.** Evidência: `npm run check` com exit 0 e zero avisos; `npm run tauri dev` abriu a janela "Paper Ranker" com o título (screenshot conferido). Revisor frio rodou; achados corrigidos: lint `unused_dependencies = "deny"` no workspace (o `-D warnings` não pegava dependência sem uso; provado RED→GREEN), `vite build` adicionado ao gate, plano alinhado, lista de comandos duplicada removida dos docs.
-  - Decisões tomadas na execução: dependências do `pr-core` entram só na Task 3; `src-tauri` só passa a depender do `pr-core` na E2; `.gitattributes` força LF; ícones são provisórios.
-  - Estado do git: branch `main`, E0 commitado em `5ab4233` a pedido do usuário.
-  - **Próximo passo:** E1, começando pela Task 3 do plano `docs/superpowers/plans/2026-12-19-e0-e1-fundacao-e-core.md` (os passos das Tasks 1–2 já estão marcados lá). Execução nativa, com TDD, e revisor frio no fim da E1.
-- 2026-12-19: **E1 concluído** (Tasks 3–8 do plano). Evidência: `cargo test -p pr-core`, 9 binários de teste verdes, incluindo o exemplo de segunda-feira; `npm run check` com exit 0 e zero avisos; mutações (sem restrição de pré-requisito, sem U5 no topo, sem `CreatedAt`, herança com `>=`) derrubam os testes esperados. O revisor frio achou 2 bugs na ordenação: uma tarefa sem relação passava à frente da cadeia pré-requisito→dependente, e um pré-requisito indireto via tarefa em andamento saía depois do dependente. Os dois foram corrigidos com teste RED→GREEN.
-  - Decisões: tarefas em andamento também recebem herança, para mostrar "herdado de" enquanto ela trabalha; isso só afeta a ordem entre elas. A seção de extras ordena pela importância efetiva. Erros do core têm mensagem em pt-BR. Urgência, importância e dificuldade vão no JSON como números.
-  - Pendências: a exclusão de referências órfãs foi resolvida na E2; as demais estão em "Pendências abertas".
-  - Git: o usuário autorizou commitar ao fim de cada entrega (E0–E5), sem pedir de novo. E1 commitado.
-  - **Próximo passo:** escrever o plano da E2 (persistência).
-- 2026-12-19: **E2 concluído.**
-  - O plano passou antes por dois revisores, um de spec e público e um técnico, e os achados viraram a seção "Ajustes da revisão" do plano.
-  - Evidência:
-    - `npm run check` com exit 0 e zero avisos;
-    - testes de banco em pasta temporária (migração em banco novo, reaberto, de versão mais nova e danificado, e uma fixture `v1.db` real), ida e volta de todos os campos, rollback de commit, e os 8 comandos invocados pelo IPC do Tauri;
-    - mutações (commit sem transação, `pause` ligado a `reopen`, exclusão sem limpar referências) derrubam os testes esperados;
-    - `npm run tauri dev` criou `%LOCALAPPDATA%\com.paperranker.desktop\paper-ranker.db` com o schema 1 e a tag de sistema, e abrir o app de novo só trouxe a janela existente para a frente.
-  - O revisor frio achou três problemas, corrigidos antes do commit:
-    - duas instâncias podiam sobrescrever edições uma da outra; agora há instância única;
-    - o banco ficava na pasta Roaming; agora fica na Local;
-    - a mensagem de banco danificado prometia um backup que ainda não existe.
-  - Decisões tomadas sem o usuário: revisadas na entrada "Decisões revisadas com o usuário". Pendências: em "Pendências abertas".
-  - **Próximo passo:** plano da E3 (interface).
-- 2026-12-19: **E3 concluído.**
-  - Evidência:
-    - `npm run check` com exit 0 e zero avisos (69 testes de UI, mais os do Rust);
-    - contrato UI ↔ core: `crates/pr-core/tests/ui_contract.rs` gera `ui/fixtures/*.json` e falha se o JSON mudar;
-    - mutações (sem trava de ação, `sortUndefined` removido, filtro pela urgência própria, `new Date(string)` no prazo) derrubam os testes esperados;
-    - **app real** (`npm run tauri dev` dirigido por CDP do WebView2, screenshots conferidos). O exemplo de segunda-feira foi cadastrado pela tela e deu Artigo paralelo 1 → Artigo 1 → Relatório mensal → Assunto X → Assunto Y, com "U5 e I4 herdados de Artigo 1". Também conferido no app real:
-      - a coluna Fila bate;
-      - começar Assunto Y pela tabela o fixou no topo, e pausar o devolveu;
-      - concluir a Próxima subiu Artigo 1;
-      - o ciclo foi recusado com mensagem;
-      - a exclusão pediu confirmação;
-      - dados, ordenação e filtros sobreviveram a fechar e reabrir.
-  - A conferência no app real achou um bug: o campo de data aceita ano de 6 dígitos e o Tauri respondia em inglês. Agora o formulário recusa antes de enviar.
-  - O revisor frio achou dois problemas, corrigidos com teste RED→GREEN:
-    - a tabela não mostrava pré-requisitos;
-    - um prazo digitado pela metade era apagado sem aviso.
-  - Decisões tomadas sem o usuário: revisadas na entrada "Decisões revisadas com o usuário". Pendências: em "Pendências abertas". Os menores adiados foram resolvidos no checkup seguinte.
-  - O banco de dados real da E2 foi devolvido; o da verificação ficou ao lado, como `paper-ranker.db.e3-verificacao`.
-  - **Próximo passo:** plano da E4 (backup).
-- 2026-12-19: **Checkup geral e correções.** Evidência: `npm run check` com exit 0 e zero avisos (108 testes Rust, 75 de UI); cada correção entrou com teste vermelho antes, e uma mutação no clique da linha derrubou o teste esperado.
-  - Resolvidos os menores adiados da E2 e da E3:
-    - o core recusa tag desconhecida;
-    - erros de banco travado, somente leitura e disco cheio chegam em pt-BR;
-    - associação para tarefa inexistente vira erro em vez de pânico;
-    - commit gravado com releitura falha avisa que a alteração foi gravada;
-    - os botões de status vêm do core (`actions` no retrato);
-    - ação ignorada não conta como salva;
-    - Excluir → Cancelar volta ao editor sem perder a edição;
-    - pré-requisito concluído aparece marcado;
-    - número acima de u32 é recusado em pt-BR;
-    - clicar em qualquer ponto da linha abre o editor;
-    - títulos longos quebram a linha.
-  - Organização: helpers de teste em `pr_core::testing` (feature `testing`), usados pelos três crates; o cenário de segunda-feira é montado num só lugar; níveis de urgência, importância e dificuldade vivem numa lista só na UI; pendências e decisões a revisar foram reunidas em "Pendências abertas".
-  - O contrato do retrato ganhou `actions`; as fixtures foram regeradas e o diff é só esse campo.
-  - **Próximo passo:** revisar com o usuário as decisões em "Pendências abertas" e escrever o plano da E4 (backup).
-- 2026-12-19: **Decisões revisadas com o usuário.** Aprovadas: banco danificado fica intacto e só mostra a mensagem; cópia antes de migrar junto com a migração 2; dados em `%LOCALAPPDATA%`; "+ Nova tarefa" no cabeçalho; urgência e importância começam sem nada marcado; concluídas escondidas por padrão na tabela; TanStack Table na 8. Mudada: as notas passam a aparecer no cartão de cada tarefa (seção 5). Evidência: `npm run check` com exit 0 e zero avisos (76 testes de UI), com teste vermelho antes da mudança.
-  - **Próximo passo:** plano da E4 (backup).
-- 2026-12-19: **Plano da E4 escrito** (`docs/superpowers/plans/2026-12-19-e4-backup.md`), ainda não revisado pelo usuário. Ele cobre os dois itens da E4 em "Pendências abertas". Decisões propostas no plano:
-  - formato `{ app, version, exportedAt, tasks }`, validado no core com a mesma regra do formulário;
-  - confirmação mostra quantas tarefas o arquivo tem e quantas serão substituídas;
-  - antes de importar, cópia automática dos dados atuais em `backups/`;
-  - menu Backup no cabeçalho, dentro do app;
-  - banco danificado: "Começar do zero" renomeia o arquivo e o journal, sem apagar.
-  - Aprovado pelo usuário, com execução nativa.
-- 2026-12-19: **E4 concluída.**
-  - Evidência:
-    - `npm run check` com exit 0 e zero avisos;
-    - ida e volta pelo IPC com SQLite real (`src-tauri/tests/backup.rs`) e no core;
-    - arquivo inválido recusado sem alterar nada (tarefa ruim no meio, BOM, não UTF-8, versão mais nova, IDs repetidos, ciclos);
-    - fixture `backup-v1.json`;
-    - mutações (excluir todos os IDs no import, ignorar a cópia prévia, gravar direto no destino, renomear sem os companheiros, sem desfazer) derrubam os testes esperados.
-  - **App real** (`npm run tauri dev` com CDP, screenshots conferidos):
-    - menu Backup;
-    - exportar;
-    - apagar tudo;
-    - importar pelo diálogo nativo, com o arquivo escolhido pelo usuário, e confirmar devolveu a mesma tela, com herança e notas;
-    - cópia prévia em `backups/`;
-    - banco danificado mostrou o caminho, e "Começar do zero" guardou o arquivo como `danificado-*` e abriu vazio.
-  - O banco real foi devolvido.
-  - A conferência no app achou um bug de texto: "substituir as nenhuma tarefa atuais". O texto foi refeito, com teste vermelho antes.
-  - Revisor frio: sem críticos. Os importantes foram corrigidos com teste vermelho antes:
-    - cancelar durante a importação fingia cancelar;
-    - "Começar do zero" podia separar o banco do journal;
-    - três proteções não tinham teste;
-    - o atalho que regerava a fixture saiu.
-  - Os menores adiados estão em "Pendências abertas".
-  - Decisões:
-    - formato `{ app, version, exportedAt, tasks }`;
-    - cópia automática antes de importar;
-    - menu Backup dentro do app;
-    - o diálogo nativo não pode ser dirigido por CDP (ver `.agents/ui.md`).
-  - **Próximo passo:** plano da E5 (distribuição).
-- 2026-12-22: **E5 parcial: instalador gerado e testado nesta máquina.** O teste num computador novo ficou só na teoria, a pedido do usuário, que não tem acesso ao computador da amiga.
-  - Evidência:
-    - `npm run check` com exit 0 e zero avisos (146 testes Rust, 93 de UI);
-    - `npm run bundle` gerou `Paper Ranker_1.0.0_x64-setup.exe` (288 MiB);
-    - o `.exe` do app não importa `vcruntime140.dll` nem `msvcp140.dll`, só a UCRT do Windows;
-    - instalação silenciosa sem administrador em `%LOCALAPPDATA%\Paper Ranker`, com atalhos e registro em "Aplicativos instalados";
-    - o app instalado (por CDP, screenshot conferido) criou uma tarefa, e ela sobreviveu a fechar e reabrir; a tela só carrega de `tauri.localhost` e `ipc.localhost` (com a rede ligada, sem teste offline);
-    - atualizar por cima manteve os dados; desinstalar sem a caixa manteve os dados e reinstalar os trouxe de volta; desinstalar com `/DELETEAPPDATA` apagou a pasta de dados, o app e os atalhos;
-    - os dados reais (banco vazio) foram guardados antes e devolvidos.
-  - Decisões: só NSIS, por usuário, em pt-BR; WebView2 `offlineInstaller` (instalador grande, sem depender de rede); caixa "Remover dados do programa" desmarcada por padrão; sem assinatura de código (o guia explica o aviso do SmartScreen); versão 1.0.0 (onde ela vive: `.agents/build-and-test.md`); ícone ainda provisório.
-  - **Próximo passo:** rodar o roteiro de `docs/instalacao.md` no computador da amiga, quando houver acesso, e depois a semana real de uso da v1.
-  - Guia de quem usa e roteiro de conferência: `docs/instalacao.md`.
-- 2026-12-22: **Redesenho da interface decidido com o usuário** (design em `docs/superpowers/specs/2026-12-22-ui-redesign-design.md`, commit `9ad4d64`). Temas Papel e Escuro, grafite com lavanda, Fraunces e Inter, layout novo da Recomendação, formulário reordenado e Backup no menu ⋯. São quatro entregas, V1 a V4.
-  - Plano da V1 escrito: `docs/superpowers/plans/2026-12-22-v1-fundacao-visual.md`. O usuário ainda não escolheu o modo de execução; a recomendação é nativo.
-  - **Próximo passo:** executar o plano da V1, começando pela Task 1. Primeiro confirme com o usuário o modo de execução.
-- 2026-12-22: **V1 do redesenho concluída** (temas Papel e Escuro, fontes empacotadas, botão de tema, menu ⋯). Evidência e decisões: seção 9 do design novo. `docs/instalacao.md` passou a citar o menu ⋯ e o botão de tema. **Próximo passo:** plano da V2 (Recomendação).
-- 2026-12-22: **V2 do redesenho concluída** (Recomendação no layout AB1, baralho de tarefas em andamento, menu ⋯ por tarefa). Evidência e decisões: seção 9 do design novo. **Próximo passo:** executar o plano da V3 (formulário).
-- 2026-12-22: **V3 do redesenho concluída** (formulário na ordem nova, botões segmentados, "Mais detalhes" recolhível com resumo). Evidência e decisões: seção 9 do design novo. **Próximo passo:** executar o plano da V4.
-- 2026-12-22: **V4 do redesenho concluída; redesenho fechado** (visão Tarefas e avisos no estilo novo, seção 5 atualizada, critérios da E3 conferidos no app real nos dois temas). Evidência, decisões e o que ficou aberto: seção 9 do design novo. Rollback geral do redesenho: tag `pre-redesign-ui`. **Próximo passo:** gerar de novo o instalador (o de E5 é anterior ao redesenho) e seguir com as pendências de E5.
-- 2026-12-23: **V5 do redesenho aberta** (alinhar o app aos mocks). O app de V1–V4 seguia o texto do design, que divergia dos mockups aprovados. Os mocks foram refeitos com cores e fontes reais em `docs/superpowers/mocks/`; o da barra e da Recomendação está aprovado. Instalador gerado em 2026-12-23 antes da V5; precisa ser gerado de novo depois dela. Depois, os mocks da Recomendação, do formulário e da visão Tarefas foram aprovados e a seção 5 passou a segui-los (sem colunas Fila e Status, "Extra" vira "Tag"). **Próximo passo:** confirmar com o usuário o esboço `docs/superpowers/plans/2026-12-23-v5-alinhar-aos-mocks.md` e executar a V5. Detalhes: seção 9 do design novo.
-- 2026-12-23: **V5 do redesenho concluída** (app alinhado aos mocks de `docs/superpowers/mocks/`, conferido lado a lado nos dois temas; critérios da E3 no app real; instalador gerado de novo). Evidência e decisões: seção 9 do design novo. **Próximo passo:** o usuário instala e confere; depois, `roadmap.md`.
-- 2026-12-23: **Artigo da tarefa concluído** (campo opcional com caminho de arquivo ou link; design em `docs/superpowers/specs/2026-12-23-artigo-da-tarefa-design.md`, plano em `docs/superpowers/plans/2026-12-23-artigo-da-tarefa.md`). Evidência: `npm run check` com exit 0 e zero avisos (228 testes de UI, mais os do Rust); app real nos dois temas, comparado com os mocks: PDF e link abriram de verdade, arquivo sumido mostrou o aviso, `.exe` e caminho de rede foram recusados, e a cópia do banco real migrou deixando o `.v1.bak`; revisão final fria sem pendências. O usuário decidiu recusar caminhos de rede. Instalador gerado de novo depois da feature (`npm run bundle`, `Paper Ranker_1.0.0_x64-setup.exe`, 288,5 MiB). **Próximo passo:** o usuário instala e confere (abrir um PDF e um link pelo app instalado); depois, `roadmap.md`.
-- 2026-12-24: **Tempo estimado deixou de ser automático** (pedido do usuário): saíram a conta páginas × dificuldade do core (`estimate.rs`), o campo `estimatedMinutes` do retrato, o comando `estimate_minutes` e o exemplo "(pelas páginas)" do formulário; ordenação, tabela e linhas usam só `task.minutes`. Evidência: `npm run check` com exit 0; teste novo no core (páginas nunca viram tempo) e no formulário (criar com páginas e dificuldade envia `minutes: null`). O `formulario.png` dos mocks ainda mostra o exemplo antigo. **Próximo passo:** o usuário confere; instalador precisa ser gerado de novo.
-- 2026-12-24: **Tempo estimado digitado em `hh:mm`** (pedido do usuário): o campo usa uma máscara (só dígitos; os dois-pontos entram sozinhos depois de 2 dígitos; "3:" vira "03:"), abre uma tarefa salva como `hh:mm` e envia minutos ao core, que não mudou. Formato incompleto ou minutos acima de 59 mostram "Use horas e minutos, como 03:00 para 3 horas." no campo. Evidência: `npm run check` com exit 0 (246 testes de UI). Não conferido no app real. **Próximo passo:** o usuário confere a digitação no app; instalador precisa ser gerado de novo.
-- 2026-12-24: **Notas com negrito e itálico: design e mock aprovados** (`docs/superpowers/specs/2026-12-24-notas-com-negrito-e-italico-design.md`; barra "B" + ícone de itálico no `formulario.html`, `formulario.png` gerado de novo). Editor Tiptap, notas guardadas como texto com marcadores `**`/`*`, core e backup sem mudança. **Próximo passo:** plano de implementação, depois executar.
-- 2026-12-24: **Notas com negrito e itálico concluídas** (branch `feat/notas-formatadas`; plano `docs/superpowers/plans/2026-12-24-notas-com-negrito-e-italico.md`). Evidência: `npm run check` com exit 0 e zero avisos (308 testes de UI, mais os do Rust); revisão por tarefa e revisão final fria, achados corrigidos (rótulo Notas foca o editor, teste de edição que não editava, PNG da Recomendação cortado, `<br>` colado vira linha nova). App real (`npm run tauri dev`, CDP, banco do usuário guardado e devolvido), nos dois temas: seleção parcial com Shift+setas + Ctrl+B e Ctrl+I funcionou, botões marcados (`aria-pressed`), clicar no rótulo foca o editor, Inter itálica real carregada, salvar gravou `Le**r seções 2 e** 3 …\nComparar com  *Vigiar e punir *…`, reabrir mostrou a formatação, bloco "Próxima tarefa" formatado. Não conferido: acento por tecla morta/IME de verdade (o texto foi inserido pelo CDP) e colar do Word no WebView2. Observado: dois espaços seguidos aparecem no editor, mas o bloco "Próxima tarefa" junta em um (`whitespace-pre-line`, como antes). **Próximo passo:** o usuário confere e decide o merge na `main`; instalador precisa ser gerado de novo.
-- 2026-12-24: **Gerenciamento de tags: design e mocks aprovados** (`docs/superpowers/specs/2026-12-24-gerenciamento-de-tags-design.md`; tags nos mocks `recomendacao`, `tarefas` e `formulario`, e o mock novo `tags.html` com a janela Tags). Os mocks são o DoD e a fonte da verdade visual (decisão do usuário). **Próximo passo:** plano detalhado e execução na branch `feat/tags`.
-- 2026-12-24: **Gerenciamento de tags concluído** na branch `feat/tags` (plano `docs/superpowers/plans/2026-12-24-gerenciamento-de-tags.md`). Core com tags de nome e cor, migração 3, backup v3, comandos de tag, pílulas nas duas telas, filtros Extras e Tag (OU/E), campo Tags com criação no formulário e janela Tags no menu ⋯. Evidência: `npm run check` com saída 0 (348 testes de UI); app real a 1280 px nos dois temas conferido contra `recomendacao.png`, `tarefas.png`, `formulario.png` e `tags.png`, com exportar v3, importar v2 e importar v3 pelos comandos; banco do usuário devolvido intacto (mesmo sha256). Revisor frio: 2 achados importantes corrigidos (cor do seletor perdida ao fechar rápido; comando de tag descartado durante outro). Menores adiados no fim da seção "Pendências abertas". Instalador gerado de novo (`npm run bundle`). Branch integrada à `main` com merge em 2026-12-24 (`npm run check` com saída 0 na `main`). **Próximo passo:** os menores adiados das tags, ou o próximo item do `roadmap.md`.
-- 2026-12-25: **Sugestões antes de digitar nos campos Pré-requisitos e Tags** (pedido do usuário): focar ou clicar no campo abre a lista com todas as opções; Pré-requisitos só oferece tarefas ativas (sem concluídas). Regra em `2026-12-22-ui-redesign-design.md`, seção 4.5. Evidência: testes novos vermelhos antes e verdes depois; `npm run check` com saída 0. Não conferido no app real. **Próximo passo:** o usuário confere no app; instalador precisa ser gerado de novo.
-- 2026-12-25: **Visualizador da tarefa: design e mock aprovados** (`docs/superpowers/specs/2026-12-25-visualizador-da-tarefa-design.md`; mock novo `tarefa.html`). Clicar numa tarefa abre a janela no modo ver (mesma moldura do formulário, "Mais detalhes" aberto); Editar troca para o formulário na mesma janela, e Salvar/Cancelar voltam ao modo ver. **Próximo passo:** plano de implementação, depois executar.
-- 2026-12-25: **Visualizador da tarefa concluído** na branch `feat/visualizador-tarefa` (plano `docs/superpowers/plans/2026-12-25-visualizador-da-tarefa.md`). Clicar na linha, no título, no bloco Próxima tarefa, no cartão em andamento ou numa linha da tabela abre a janela no modo ver; Editar troca para o formulário na mesma janela, com "Mais detalhes" aberto; Salvar e Cancelar voltam ao ver. Botões, links e seleção de texto não abrem a janela, e num notebook com toque o primeiro toque numa linha só revela os botões. Evidência: `npm run check` com saída 0 (381 testes de UI); revisão final fria sem achado crítico, achados corrigidos com teste vermelho antes. App real (`npm run tauri dev`, CDP, 1280 px, banco do usuário guardado e devolvido, `backup-v1.json` importado), nos dois temas: Artigo 1, Artigo paralelo 1 (herança) e Curiosidade Foucault (extra como primeira tag, campos vazios com "—") batem com `tarefa.png`; Editar mantém o mesmo nó da janela; uma nota de 80 linhas salva volta ao ver com Páginas 31 e foco no Editar, e a janela inteira rola até o rodapé; Cancelar volta ao ver; clique na linha da tabela abre a janela. Fica para depois: a janela de uma tarefa que some e volta por importação pode reabrir sozinha (mesmo padrão de editar/excluir). **Próximo passo:** versão 1.0.1.
-- 2026-12-28: **Auditoria do projeto** (arquitetura, comentários, atalhos, testes, duplicação, docs). Nenhum comentário nem supressão de lint no código; os achados viraram o plano `docs/superpowers/plans/2026-12-28-correcoes-da-auditoria.md`, com sete tarefas. Alguns já estavam nas pendências acima (campos públicos do `Backup`, "Conhecimento extra" escrito no `TagPicker`, collator da UI); cada tarefa diz qual pendência fecha. Só documentação mudou. **Próximo passo:** Tarefa 1 do plano, numa branch nova.
-- 2026-12-28: **Correções da auditoria, Tarefa 1** (branch `fix/correcoes-da-auditoria`): exportar e importar abrem o diálogo nativo no Rust, nenhum comando recebe caminho, e a importação recusa um arquivo que mudou depois da confirmação. Evidência: testes IPC e de UI vermelhos antes e verdes depois; `npm run check` com saída 0. Não conferido no app real: os diálogos nativos (título, nome sugerido, filtro). **Próximo passo:** Tarefa 2 do plano.
-- 2026-12-28: **Correções da auditoria, Tarefa 2**: toda recusa de comando chega como `{ field?, message }`, o formulário salva com uma chamada só e mostra a recusa embaixo do campo apontado (agora também Título e Tags), e `check_article` saiu. Enquanto o salvar está em curso, o formulário não fecha. Evidência: testes IPC e de UI vermelhos antes e verdes depois; `npm run check` com saída 0. Não conferido no app real. **Próximo passo:** Tarefa 3 do plano.
-- 2026-12-28: **Correções da auditoria, Tarefa 4**: cada regra num lugar só. O retrato traz em `affectedByDeletion` o que excluir cada tarefa afeta (a mesma regra de `Library::delete`), o armazenamento usa os nomes do serde para o status e não ordena mais as tags, o texto de herança passou a "herdada de …" em toda a tela, e as confirmações usam um só `ConfirmDialog`. Evidência: teste novo do core vermelho antes e verde depois; `npm run check` com saída 0. Não conferido no app real. `recomendacao.png` foi gerado de novo a partir do HTML (Edge headless, 1250×1420). **Próximo passo:** Tarefa 5 do plano.
-- 2026-12-28: **Correções da auditoria, Tarefa 5**: o `LibraryProvider` tem uma fila de comandos (nada é descartado; só a repetição do último pendente é fundida), toda recusa é normalizada em `api/commands.ts`, os índices de títulos são montados uma vez por retrato, e os `!` de busca saíram. Evidência: testes novos vermelhos antes e verdes depois, e vermelhos de novo sem a fusão ou sem a fila; `npm run check` com saída 0. Não conferido no app real. **Próximo passo:** Tarefa 6 do plano.
-- 2026-12-28: **Correções da auditoria, Tarefa 6** (testes): as asserções de classe Tailwind saíram (ficou só a classe `dark` do tema), e o que só o layout prova entrou em "Conferir no app real"; cada variante de erro tem o texto pt-BR conferido num só lugar, e os demais testes conferem a variante; a ida e volta pelo IPC com SQLite em `src-tauri` passou a cobrir tags. Evidência: mutações (exportar sem uma tag, importar sem as tags, importar mantendo tags que o arquivo não tem) derrubam esse teste; `npm run check` com saída 0. A aparência listada acima não foi conferida no app real. **Próximo passo:** Tarefa 7 do plano.
+
+Aqui ficam só a última entrada e as decisões que ainda valem e não têm outro documento. O histórico está no `git log`.
+
+**Decisões que ainda valem**
+- 2026-12-19: o usuário autorizou commitar ao fim de cada entrega, sem pedir de novo.
+
+**Última entrada**
+- 2026-12-28: **Correções da auditoria, tarefas 1 a 7** (branch `fix/correcoes-da-auditoria`). Exportar e importar abrem o diálogo nativo no Rust e nenhum comando recebe caminho; toda recusa chega como `{ field?, message }`; `Backup` e `Snapshot` têm as invariantes garantidas pelo tipo; cada regra ficou num lugar só (o retrato traz `affectedByDeletion`, o texto de herança é "herdada de …" e o armazenamento lê as tags com `ORDER BY id`, só por determinismo, porque a ordem de exibição é da UI); a UI ganhou uma fila de comandos; os testes deixaram de conferir classes e a ida e volta do backup pelo IPC cobre tags; a documentação perdeu os planos concluídos, o histórico antigo e as repetições. Evidência: `npm run check` com saída 0; testes vermelhos antes e verdes depois nas tarefas 1, 2, 4 e 5, e mutações derrubando o teste de ida e volta na 6. Nada foi conferido no app real (ver "Pendências abertas"). **Próximo passo:** revisor frio do plano inteiro, merge na `main` e, depois, versão e instalador novos (o 1.0.1 é anterior a estas correções).

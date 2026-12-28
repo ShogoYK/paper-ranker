@@ -15,7 +15,7 @@ Rust puro, sem Tauri nem banco. As regras de negócio estão no spec (seções 3
 | `inherit.rs` | `effective_attributes`: valores efetivos e a tarefa de origem de cada um |
 | `rank.rs` | `Criterion`, `DEFAULT_CRITERIA`, `EXTRAS_CRITERIA` (internos do crate) e a ordenação com pré-requisito antes do dependente |
 | `snapshot.rs` | `snapshot(tasks, tags)`: monta o retrato (em andamento, fila, extras, concluídas e as tags) |
-| `store.rs` | trait `Store` (`load` devolve `Stored { tasks, tags }`, `commit` atômico) e `Changes` (`tag_upserts`, `upserts`, `deletes`, `tag_deletes`, aplicados nessa ordem) |
+| `store.rs` | trait `Store` (`load` devolve `Stored { tasks, tags }`, `commit` atômico) e `Changes` (a ordem em que o banco os aplica: `.agents/persistence.md`) |
 | `library.rs` | `Library`: o que cada comando faz (criar, editar, começar, pausar, concluir, reabrir, excluir, criar/editar/excluir tag, exportar, importar), `task(id)` (uma tarefa gravada) e `LibraryError` |
 | `testing.rs` | Só com a feature `testing`: helpers de teste (inclusive os que montam um `Backup` pela `Library`), o cenário de segunda-feira e o `MemoryStore` |
 

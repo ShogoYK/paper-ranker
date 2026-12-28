@@ -531,7 +531,7 @@ test("the editor has no delete button; deleting lives in the ⋯ menu", async ()
 
 const UNSUPPORTED_TYPE =
   "Tipo de arquivo não aceito. Use PDF, EPUB, DOC, DOCX, ODT, PPTX, TXT, MD ou HTML, ou um link que comece com http:// ou https://.";
-const ARTIGO_1_FILE = "C:\\Users\\Shogo\\Downloads\\artigo-1.pdf";
+const ARTIGO_1_FILE = "C:\\Users\\estudante\\Downloads\\artigo-1.pdf";
 const article = () => dialog().getByLabelText("Artigo");
 const sentDraft = (calls: { cmd: string; args: unknown }[], cmd: "create_task" | "update_task") =>
   (argsOf(calls, cmd) as { draft: { article: string | null } }).draft;
@@ -570,14 +570,14 @@ test("a refused article shows the core message under the field, from the save it
   });
   await chooseFromTaskMenu(user, "Artigo 1", "Editar");
   await user.clear(article());
-  await user.type(article(), "C:\\Users\\Shogo\\Downloads\\instalar.exe");
+  await user.type(article(), "C:\\Users\\estudante\\Downloads\\instalar.exe");
   await user.click(dialog().getByRole("button", { name: "Salvar" }));
   expect(await screen.findByText(UNSUPPORTED_TYPE)).toBeInTheDocument();
   expect(article()).toHaveAttribute("aria-invalid", "true");
   expect(article()).toHaveAccessibleDescription(UNSUPPORTED_TYPE);
   expect(dialog().queryByRole("alert")).not.toBeInTheDocument();
   expect(calls.map((c) => c.cmd).filter((cmd) => cmd !== "get_snapshot")).toEqual(["update_task"]);
-  expect(article()).toHaveValue("C:\\Users\\Shogo\\Downloads\\instalar.exe");
+  expect(article()).toHaveValue("C:\\Users\\estudante\\Downloads\\instalar.exe");
 });
 
 test("a refusal about the title appears under the title and leaves on the next save", async () => {

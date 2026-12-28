@@ -32,7 +32,7 @@ test("a task opens in view mode with every value and no inputs", async () => {
   expect(value("Pré-requisitos")).toHaveTextContent(/^Artigo paralelo 1$/);
   expect(value("Notas")).toHaveTextContent(/^Ler com o caderno ao lado$/);
   expect(within(value("Notas")).getByText("caderno").tagName).toBe("STRONG");
-  expect(within(value("Artigo")).getByRole("button", { name: "C:\\Users\\Shogo\\Downloads\\artigo-1.pdf" })).toBeInTheDocument();
+  expect(within(value("Artigo")).getByRole("button", { name: "C:\\Users\\estudante\\Downloads\\artigo-1.pdf" })).toBeInTheDocument();
   expect(within(value("Tags")).getAllByRole("img").map((tag) => tag.textContent)).toEqual(["Fichamento", "Metodologia", "Sociologia"]);
   expect(value("Dificuldade")).toHaveTextContent(/^3$/);
   expect(value("Páginas")).toHaveTextContent(/^30$/);
@@ -127,7 +127,7 @@ test("Fechar closes the window", async () => {
 
 test("the article address opens the article", async () => {
   const { user, calls } = await openView("Artigo 1", { open_article: () => null });
-  await user.click(within(value("Artigo")).getByRole("button", { name: "C:\\Users\\Shogo\\Downloads\\artigo-1.pdf" }));
+  await user.click(within(value("Artigo")).getByRole("button", { name: "C:\\Users\\estudante\\Downloads\\artigo-1.pdf" }));
   expect(calls).toContainEqual({ cmd: "open_article", args: { id: idOf(monday, "Artigo 1") } });
   expect(screen.getByRole("dialog", { name: "Artigo 1" })).toBeInTheDocument();
 });

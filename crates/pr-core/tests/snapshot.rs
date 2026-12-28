@@ -134,3 +134,19 @@ fn the_snapshot_carries_the_tags_it_was_given() {
     let tags = [vec![user_tag("Teoria")], extra_tag_only(), vec![user_tag("Metodologia")]].concat();
     assert_eq!(snapshot(&[], &tags).tags, tags);
 }
+
+#[test]
+fn each_task_carries_the_tasks_its_deletion_affects_in_the_order_they_are_shown() {
+    let base = make(draft("Base", 1, 1), 0);
+    let depending = |title, offset| make(TaskDraft { prerequisites: [base.id].into(), ..draft(title, 1, 1) }, offset);
+    let mut finished = depending("Feita", 1);
+    finished.complete(at(5)).unwrap();
+    let queued = depending("Na fila", 2);
+    let mut running = depending("Rodando", 3);
+    running.start().unwrap();
+    let expected = vec![running.id, queued.id, finished.id];
+    let s = snapshot(&[base.clone(), finished, queued, running, make(draft("Solta", 1, 1), 4)], &[]);
+    let dependents_of = |title: &str| s.in_progress.iter().chain(&s.queue).chain(&s.done).find(|r| r.task.title == title).unwrap().dependents.clone();
+    assert_eq!(dependents_of("Base"), expected);
+    assert!(dependents_of("Solta").is_empty());
+}

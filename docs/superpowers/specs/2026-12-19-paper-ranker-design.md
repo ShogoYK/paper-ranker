@@ -81,7 +81,7 @@ A fila principal contém as tarefas **pendentes sem a tag de extra**.
 **Pré-requisitos (herança)**, proposta minha que foi aceita como direção:
 - Uma tarefa pendente herda a **maior urgência e a maior importância** das tarefas pendentes que ela destrava, inclusive de forma indireta (A destrava B, B destrava C).
 - Um pré-requisito sempre aparece **antes** da tarefa que ele destrava, mesmo empatado.
-- A tela mostra a origem da herança: a etiqueta herdada leva `*` ("U5*") e o texto diz de onde veio ("herdado de Artigo 1"; com origens diferentes, "U5 herdado de Artigo 1 · I5 herdado de Relatório mensal").
+- A tela mostra a origem da herança: a etiqueta herdada leva `*` ("U5*") e o texto diz de onde veio ("herdada de Artigo 1"; com origens diferentes, "U5 herdada de Artigo 1 · I5 herdada de Relatório mensal").
 - Concluir ou excluir a tarefa destravada remove a herança.
 - Dependências circulares são recusadas ao salvar, com mensagem clara.
 - Uma tarefa com tag de extra que é pré-requisito de uma tarefa da fila principal **entra na fila principal** (minha decisão: senão a tarefa principal nunca fica realmente pronta para ser feita).
@@ -109,7 +109,7 @@ Referência: `docs/superpowers/mocks/recomendacao.html`, que é a fonte da verda
 ```
  PRÓXIMA TAREFA                                       │ EM ANDAMENTO              1 de 2
  Artigo paralelo 1                                    │  ┌ Assunto X ────────────┐
- U5* I4*  ~40min · 8 pág. · * herdado de Artigo 1     │ ┌────────────────────────┐
+ U5* I4*  ~40min · 8 pág. · * herdada de Artigo 1     │ ┌────────────────────────┐
  Ler seções 2 e 3 antes da reunião.                   │ │ Livro Y                │
  [Concluir] [Começar] [↗ Abrir artigo] [⋯]            │ │ U1 I5 ~6h              │
                                                       │ │ [Pausar] [Concluir] [⋯]│
@@ -308,7 +308,7 @@ Plano, com o "pronto quando" de cada tarefa: `docs/superpowers/plans/2026-12-28-
 - [x] 1. Caminhos do backup ficam no Rust
 - [x] 2. Erros com tipo no IPC
 - [x] 3. Invariantes do core garantidas pelo tipo
-- [ ] 4. Fonte única da verdade
+- [x] 4. Fonte única da verdade
 - [ ] 5. Qualidade do código da UI
 - [ ] 6. Testes
 - [ ] 7. Documentação
@@ -326,7 +326,7 @@ Lista única do que falta e não é item de entrega. Ao resolver um item, tire-o
 - **Artigo, telas diferentes do mock, à espera da escolha do usuário** (ajustar o mock ou os componentes): o aviso de arquivo não encontrado usa o `Notice` do app (16px, botão "Fechar") e o erro do campo usa o `FieldMessage` (14px), e `artigo.html` desenha 13px sem botão. Na linha de Curiosidade Foucault do exemplo, o app corta o título e esconde a nota, que o mock mostra inteiros (a linha leva também páginas e dificuldade, que o mock não tem).
 - **Artigo no app instalado:** abrir um PDF e um link foi conferido só no modo dev.
 - **Menores adiados da E4:** não há teto de tamanho para o arquivo importado; exportar trunca um `<destino>.tmp` que já exista; o aviso de sucesso fica no cabeçalho até a próxima ação de backup; "Começar do zero" não tem trava contra duplo clique.
-- **Menores adiados das tags:** o filtro Tag poda um ID excluído num efeito, então um quadro pode filtrar pela tag morta; não há teste de ponta a ponta exportar→importar pelo SQLite no `src-tauri` (as partes têm testes, e o app real foi conferido); o `TagPicker` escreve "Conhecimento extra" em vez de ler `extraTag`; o collator da UI pode divergir do `to_lowercase` do Rust com texto em NFD; `ConfirmDeleteTag` é um segundo diálogo, e o design das tags pede o mesmo `ConfirmDelete`; sem teste de importar v1/v2 por cima de tags do usuário na `Library`.
+- **Menores adiados das tags:** o filtro Tag poda um ID excluído num efeito, então um quadro pode filtrar pela tag morta; não há teste de ponta a ponta exportar→importar pelo SQLite no `src-tauri` (as partes têm testes, e o app real foi conferido); o collator da UI pode divergir do `to_lowercase` do Rust com texto em NFD; sem teste de importar v1/v2 por cima de tags do usuário na `Library`.
 - **Conferir no app real:** títulos longos sem espaço no bloco "Próxima tarefa" e no baralho quebram a linha; o jsdom não mede layout. Nas linhas da Recomendação e na tabela de Tarefas, título e pré-requisitos cortam com reticências numa linha (conferido no app real na V5, com um DOI).
 
 ### Onde paramos
@@ -460,3 +460,4 @@ Lista única do que falta e não é item de entrega. Ao resolver um item, tire-o
 - 2026-12-28: **Auditoria do projeto** (arquitetura, comentários, atalhos, testes, duplicação, docs). Nenhum comentário nem supressão de lint no código; os achados viraram o plano `docs/superpowers/plans/2026-12-28-correcoes-da-auditoria.md`, com sete tarefas. Alguns já estavam nas pendências acima (campos públicos do `Backup`, "Conhecimento extra" escrito no `TagPicker`, collator da UI); cada tarefa diz qual pendência fecha. Só documentação mudou. **Próximo passo:** Tarefa 1 do plano, numa branch nova.
 - 2026-12-28: **Correções da auditoria, Tarefa 1** (branch `fix/correcoes-da-auditoria`): exportar e importar abrem o diálogo nativo no Rust, nenhum comando recebe caminho, e a importação recusa um arquivo que mudou depois da confirmação. Evidência: testes IPC e de UI vermelhos antes e verdes depois; `npm run check` com saída 0. Não conferido no app real: os diálogos nativos (título, nome sugerido, filtro). **Próximo passo:** Tarefa 2 do plano.
 - 2026-12-28: **Correções da auditoria, Tarefa 2**: toda recusa de comando chega como `{ field?, message }`, o formulário salva com uma chamada só e mostra a recusa embaixo do campo apontado (agora também Título e Tags), e `check_article` saiu. Enquanto o salvar está em curso, o formulário não fecha. Evidência: testes IPC e de UI vermelhos antes e verdes depois; `npm run check` com saída 0. Não conferido no app real. **Próximo passo:** Tarefa 3 do plano.
+- 2026-12-28: **Correções da auditoria, Tarefa 4**: cada regra num lugar só. O retrato traz em `dependents` o que excluir cada tarefa afeta (a mesma regra de `Library::delete`), o armazenamento usa os nomes do serde para o status e não ordena mais as tags, o texto de herança passou a "herdada de …" em toda a tela, e as confirmações usam um só `ConfirmDialog`. Evidência: teste novo do core vermelho antes e verde depois; `npm run check` com saída 0. Não conferido no app real; o PNG `recomendacao.png` ainda mostra "herdado" (o HTML do mock já diz "herdada"). **Próximo passo:** Tarefa 5 do plano.

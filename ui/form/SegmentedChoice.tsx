@@ -1,6 +1,7 @@
 import { useId } from "react";
 import { cn } from "@/lib/utils";
 import { FieldMark } from "./FieldMark";
+import { FieldMessage } from "./FieldMessage";
 
 export type SegmentChoice = { value: string; label: string; meaning?: string };
 
@@ -64,11 +65,7 @@ export function SegmentedChoice({ legend, name, choices, value, required = false
           </label>
         ))}
       </div>
-      {error && (
-        <p id={errorId} className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
+      <FieldMessage id={errorId} message={error} />
     </fieldset>
   );
 }

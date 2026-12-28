@@ -64,6 +64,10 @@ impl fmt::Display for GraphError {
 
 impl std::error::Error for GraphError {}
 
+pub(crate) fn affected_by_deleting<'a>(id: TaskId, tasks: impl IntoIterator<Item = &'a Task>) -> Vec<TaskId> {
+    tasks.into_iter().filter(|t| t.prerequisites.contains(&id)).map(|t| t.id).collect()
+}
+
 pub(crate) fn dependents_of(tasks: &[Task]) -> HashMap<TaskId, Vec<TaskId>> {
     let active: HashSet<TaskId> = tasks.iter().filter(|t| t.is_active()).map(|t| t.id).collect();
     let mut dependents: HashMap<TaskId, Vec<TaskId>> = HashMap::new();

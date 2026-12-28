@@ -4,6 +4,7 @@
       "actions": [
         "reopen"
       ],
+      "dependents": [],
       "effective": {
         "importance": 2,
         "importanceSource": null,
@@ -38,6 +39,7 @@
         "start",
         "complete"
       ],
+      "dependents": [],
       "effective": {
         "importance": 3,
         "importanceSource": null,
@@ -73,6 +75,7 @@
         "pause",
         "complete"
       ],
+      "dependents": [],
       "effective": {
         "importance": 5,
         "importanceSource": null,
@@ -105,6 +108,7 @@
         "pause",
         "complete"
       ],
+      "dependents": [],
       "effective": {
         "importance": 5,
         "importanceSource": null,
@@ -136,6 +140,9 @@
       "actions": [
         "start",
         "complete"
+      ],
+      "dependents": [
+        "00000000-0000-0000-0000-000000000102"
       ],
       "effective": {
         "importance": 4,
@@ -170,6 +177,7 @@
         "start",
         "complete"
       ],
+      "dependents": [],
       "effective": {
         "importance": 4,
         "importanceSource": null,
@@ -206,6 +214,7 @@
         "start",
         "complete"
       ],
+      "dependents": [],
       "effective": {
         "importance": 4,
         "importanceSource": null,

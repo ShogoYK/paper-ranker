@@ -22,7 +22,7 @@ A usuária só instala o `.exe`. Ela não tem servidor de banco, SQLite instalad
 - IDs: UUID em texto minúsculo com hífens.
 - Datas e horas: RFC 3339 com nanossegundos e `Z`. Como a largura é fixa, a ordem do texto é a ordem do tempo.
 - Prazo: `AAAA-MM-DD`.
-- Status: `pending`, `inProgress` ou `done`.
+- Status: o nome que o serde dá ao `Status` do `pr-core` (o mesmo do JSON do retrato).
 - As faixas de urgência, importância e dificuldade **não** são repetidas em CHECKs do SQL: elas vivem em `pr-core/src/task.rs` e são revalidadas na leitura (`rows.rs`).
 
 ## Migrações

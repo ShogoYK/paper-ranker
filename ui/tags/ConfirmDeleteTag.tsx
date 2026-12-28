@@ -1,18 +1,9 @@
 import type { Tag } from "@/api/types";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { countTasks } from "@/format";
 
-export function usageText(count: number): string {
-  if (count === 0) return "Nenhuma tarefa usa esta tag.";
-  return `Ela sai de ${count === 1 ? "1 tarefa" : `${count} tarefas`}. As tarefas continuam.`;
+function usageText(count: number): string {
+  return count === 0 ? "Nenhuma tarefa usa esta tag." : `Ela sai de ${countTasks(count)}. As tarefas continuam.`;
 }
 
 interface ConfirmDeleteTagProps {
@@ -24,25 +15,8 @@ interface ConfirmDeleteTagProps {
 
 export function ConfirmDeleteTag({ tag, usage, onCancel, onConfirm }: ConfirmDeleteTagProps) {
   return (
-    <AlertDialog open onOpenChange={(open) => !open && onCancel()}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Excluir a tag “{tag.name}”?</AlertDialogTitle>
-          <AlertDialogDescription>{usageText(usage)}</AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>Cancelar</AlertDialogCancel>
-          <AlertDialogAction
-            variant="destructive"
-            onClick={(event) => {
-              event.preventDefault();
-              onConfirm();
-            }}
-          >
-            Excluir
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <ConfirmDialog title={<>Excluir a tag “{tag.name}”?</>} confirmLabel="Excluir" onCancel={onCancel} onConfirm={onConfirm}>
+      <p>{usageText(usage)}</p>
+    </ConfirmDialog>
   );
 }

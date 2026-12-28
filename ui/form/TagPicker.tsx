@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { TagId } from "@/api/types";
-import { tagByName, tagCollator, userTags } from "@/api/snapshot";
+import { extraTag, sameTagName, tagByName, userTags } from "@/api/snapshot";
 import { TagBadge } from "@/components/TagBadges";
 import { useLibrary } from "@/library/LibraryProvider";
 import { readableTextOn } from "@/theme/contrast";
@@ -25,7 +25,7 @@ export function TagPicker({ inputId, chosen, error: refusal, onChange }: TagPick
   const byId = new Map(tags.map((tag) => [tag.id, tag]));
   const typed = query.trim();
   const options = tags.filter((tag) => !chosen.includes(tag.id) && containsIgnoringCase(tag.name, typed)).map((tag) => tag.id);
-  const exists = typed === "" || tagByName(library.snapshot, typed) !== undefined || tagCollator.compare(typed, "Conhecimento extra") === 0;
+  const exists = typed === "" || tagByName(library.snapshot, typed) !== undefined || sameTagName(typed, extraTag(library.snapshot).name);
 
   const create = async (name: string) => {
     const outcome = await library.createTag({ name, color: nextTagColor(library.snapshot.tags) });

@@ -12,7 +12,7 @@ test("the next task opens the block with its inheritance and the queue follows",
   renderApp({ snapshot: monday });
   await screen.findByRole("region", { name: "Próxima tarefa" });
   expect(next().getByRole("heading", { name: "Artigo paralelo 1" })).toBeInTheDocument();
-  expect(next().getByText(/herdado de Artigo 1$/).closest("[data-meta]")).toHaveTextContent(/^8 pág\. · \* herdado de Artigo 1$/);
+  expect(next().getByText(/herdada de Artigo 1$/).closest("[data-meta]")).toHaveTextContent(/^8 pág\. · \* herdada de Artigo 1$/);
   expect(next().getAllByRole("button").map((button) => button.getAttribute("aria-label") ?? button.textContent)).toEqual([
     "Artigo paralelo 1",
     "Concluir “Artigo paralelo 1”",
@@ -384,7 +384,7 @@ test("clicking a Depois row opens the task in view mode", async () => {
 test("clicking the Próxima tarefa block opens its task", async () => {
   const { user } = renderApp({ snapshot: monday });
   await screen.findByRole("region", { name: "Próxima tarefa" });
-  await user.click(next().getByText(/herdado de Artigo 1$/));
+  await user.click(next().getByText(/herdada de Artigo 1$/));
   expect(await screen.findByRole("dialog", { name: "Artigo paralelo 1" })).toBeInTheDocument();
 });
 

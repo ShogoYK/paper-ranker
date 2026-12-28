@@ -1,5 +1,5 @@
 import { isExtra } from "@/api/snapshot";
-import type { RankedTask, TaskId } from "@/api/types";
+import type { RankedTask } from "@/api/types";
 import { formatDateTime } from "@/format";
 
 function statusFacts({ task, queuePosition }: RankedTask): string[] {
@@ -11,8 +11,4 @@ function statusFacts({ task, queuePosition }: RankedTask): string[] {
 
 export function taskFooter(ranked: RankedTask): string {
   return [...statusFacts(ranked), `criada em ${formatDateTime(ranked.task.createdAt)}`].join(" · ");
-}
-
-export function inheritedFrom(source: TaskId | null, own: number, titleOf: (id: TaskId) => string): string | null {
-  return source === null ? null : `herdada de ${titleOf(source)} · própria: ${own}`;
 }

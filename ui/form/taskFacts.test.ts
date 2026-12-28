@@ -1,7 +1,7 @@
-import { allTasks, titleOf } from "@/api/snapshot";
+import { allTasks } from "@/api/snapshot";
 import type { RankedTask, Snapshot } from "@/api/types";
 import { monday, mondayTwoStarted } from "@/test/fixtures";
-import { inheritedFrom, taskFooter } from "./taskFacts";
+import { taskFooter } from "./taskFacts";
 
 function find(snapshot: Snapshot, title: string): RankedTask {
   const found = allTasks(snapshot).find((ranked) => ranked.task.title === title);
@@ -23,13 +23,4 @@ test("the footer of a done task leads with when it was done", () => {
 
 test("the footer of a started task has no queue position", () => {
   expect(taskFooter(find(mondayTwoStarted, "Assunto X"))).toBe("Em andamento · criada em 21/12/2026 05:03");
-});
-
-test("inheritedFrom names the source and the own value", () => {
-  const titles = titleOf(monday);
-  const paralelo = find(monday, "Artigo paralelo 1");
-  expect(inheritedFrom(paralelo.effective.urgencySource, paralelo.task.urgency, titles)).toBe("herdada de Artigo 1 · própria: 1");
-  expect(inheritedFrom(paralelo.effective.importanceSource, paralelo.task.importance, titles)).toBe("herdada de Artigo 1 · própria: 3");
-  const artigo1 = find(monday, "Artigo 1");
-  expect(inheritedFrom(artigo1.effective.urgencySource, artigo1.task.urgency, titles)).toBeNull();
 });

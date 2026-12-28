@@ -2520,6 +2520,7 @@ dependencies = [
  "pr-core",
  "pr-store",
  "rusqlite",
+ "serde_json",
  "tempfile",
  "uuid",
 ]

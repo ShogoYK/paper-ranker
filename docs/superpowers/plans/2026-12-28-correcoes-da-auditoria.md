@@ -40,11 +40,11 @@ Hoje todo erro chega como `String`, então o formulário chama `check_article` a
 
 ## Tarefa 4: fonte única da verdade
 
-- [ ] `rows.rs` usa os nomes do serde para `Status`; o SQL das tags perde o `ORDER BY name`, que a UI refaz
-- [ ] O core manda o que a exclusão de uma tarefa afeta, e a UI perde `dependentsOf`
-- [ ] Um só helper de texto de herança no lugar de `inheritanceNote`, `inheritedFrom` e `Badges.describe`, com "herdada" em todos
-- [ ] `TagPicker` lê `extraTag(snapshot).name`; uma só comparação de nome de tag na UI
-- [ ] Juntar: `twoDigits`; `countTasks`, `usageText` e os `marked*`; `ConfirmDelete`, `ConfirmDeleteTag` e `ConfirmImport` num `ConfirmDialog`; o botão de título de `columns.tsx` vira `TaskTitleButton`; o erro do `SegmentedChoice` usa `FieldMessage`
+- [x] `rows.rs` usa os nomes do serde para `Status`; o SQL das tags perde o `ORDER BY name`, que a UI refaz
+- [x] O core manda o que a exclusão de uma tarefa afeta, e a UI perde `dependentsOf`
+- [x] Um só helper de texto de herança no lugar de `inheritanceNote`, `inheritedFrom` e `Badges.describe`, com "herdada" em todos
+- [x] `TagPicker` lê `extraTag(snapshot).name`; uma só comparação de nome de tag na UI
+- [x] Juntar: `twoDigits`; `countTasks`, `usageText` e os `marked*`; `ConfirmDelete`, `ConfirmDeleteTag` e `ConfirmImport` num `ConfirmDialog`; o botão de título de `columns.tsx` vira `TaskTitleButton`; o erro do `SegmentedChoice` usa `FieldMessage`
 
 **Pronto quando:** cada regra está num lugar só (conferido por busca); os testes de comportamento continuam verdes sem mudar asserções, salvo o texto "herdado", que muda de propósito; os itens de "Menores adiados das tags" resolvidos saem da seção 13.
 

@@ -54,6 +54,7 @@ export interface RankedTask {
   effective: Effective;
   queuePosition: number | null;
   actions: Action[];
+  dependents: TaskId[];
 }
 
 export interface Snapshot {

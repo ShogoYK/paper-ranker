@@ -3,7 +3,7 @@ use std::collections::{HashMap, HashSet};
 
 use serde::Serialize;
 
-use crate::graph::{dependents_of, reachable_dependents};
+use crate::graph::{affected_by_deleting, dependents_of, reachable_dependents};
 use crate::inherit::{effective_attributes, Effective};
 use crate::rank::{order_with_prerequisites_first, sort_by_criteria, Criterion, DEFAULT_CRITERIA, EXTRAS_CRITERIA};
 use crate::status::Action;
@@ -17,6 +17,7 @@ pub struct RankedTask {
     pub effective: Effective,
     pub queue_position: Option<u32>,
     pub actions: Vec<Action>,
+    pub dependents: Vec<TaskId>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -27,6 +28,24 @@ pub struct Snapshot {
     pub extras: Vec<RankedTask>,
     pub done: Vec<RankedTask>,
     pub tags: Vec<Tag>,
+}
+
+impl Snapshot {
+    fn ranked(&self) -> impl Iterator<Item = &RankedTask> {
+        self.in_progress.iter().chain(&self.queue).chain(&self.extras).chain(&self.done)
+    }
+
+    fn ranked_mut(&mut self) -> impl Iterator<Item = &mut RankedTask> {
+        self.in_progress.iter_mut().chain(&mut self.queue).chain(&mut self.extras).chain(&mut self.done)
+    }
+
+    fn fill_dependents(&mut self) {
+        let dependents: Vec<Vec<TaskId>> =
+            self.ranked().map(|r| affected_by_deleting(r.task.id, self.ranked().map(|other| &other.task))).collect();
+        for (ranked, dependents) in self.ranked_mut().zip(dependents) {
+            ranked.dependents = dependents;
+        }
+    }
 }
 
 pub fn snapshot(tasks: &[Task], tags: &[Tag]) -> Snapshot {
@@ -49,6 +68,7 @@ pub(crate) fn snapshot_with(tasks: &[Task], tags: &[Tag], criteria: &[Criterion]
             effective: effective[&task.id],
             queue_position: None,
             actions: task.available_actions(),
+            dependents: Vec::new(),
         };
         let section = match task.status {
             Status::InProgress => &mut sections.in_progress,
@@ -65,6 +85,7 @@ pub(crate) fn snapshot_with(tasks: &[Task], tags: &[Tag], criteria: &[Criterion]
     }
     sections.extras = order_with_prerequisites_first(sections.extras, EXTRAS_CRITERIA, tasks);
     sections.done.sort_by_key(|r| (Reverse(r.task.completed_at), r.task.id));
+    sections.fill_dependents();
     sections
 }
 

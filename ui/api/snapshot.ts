@@ -22,15 +22,15 @@ export function prerequisiteLabelOf(snapshot: Snapshot): (id: TaskId) => string 
   return (id) => labels.get(id) ?? "tarefa removida";
 }
 
-export function dependentsOf(snapshot: Snapshot, id: TaskId): RankedTask[] {
-  return allTasks(snapshot).filter((ranked) => ranked.task.prerequisites.includes(id));
-}
-
 export function isExtra(task: Task): boolean {
   return task.tags.includes(EXTRA_TAG_ID);
 }
 
-export const tagCollator = new Intl.Collator("pt-BR", { sensitivity: "accent" });
+const tagCollator = new Intl.Collator("pt-BR", { sensitivity: "accent" });
+
+export function sameTagName(a: string, b: string): boolean {
+  return tagCollator.compare(a, b) === 0;
+}
 
 function byName(a: Tag, b: Tag): number {
   return tagCollator.compare(a.name, b.name);
@@ -54,5 +54,5 @@ export function tagsOfTask(snapshot: Snapshot, task: Task): Tag[] {
 
 export function tagByName(snapshot: Snapshot, name: string): Tag | undefined {
   const wanted = name.trim();
-  return userTags(snapshot).find((tag) => tagCollator.compare(tag.name, wanted) === 0);
+  return userTags(snapshot).find((tag) => sameTagName(tag.name, wanted));
 }

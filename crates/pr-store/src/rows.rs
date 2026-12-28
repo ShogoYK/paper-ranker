@@ -26,7 +26,7 @@ pub(crate) fn write_task(conn: &Connection, task: &Task) -> Result<(), StoreErro
             task.minutes,
             task.deadline.map(|d| d.to_string()),
             task.notes,
-            status_text(task.status),
+            status_text(task.status)?,
             timestamp_text(task.created_at),
             task.completed_at.map(timestamp_text),
             task.article,
@@ -64,7 +64,7 @@ pub(crate) fn delete_tag(conn: &Connection, id: TagId) -> Result<(), StoreError>
 }
 
 pub(crate) fn read_tags(conn: &Connection) -> Result<Vec<Tag>, StoreError> {
-    let mut statement = conn.prepare("SELECT id, name, color FROM tags ORDER BY is_system DESC, name, id")?;
+    let mut statement = conn.prepare("SELECT id, name, color FROM tags")?;
     let raw: Vec<(String, String, String)> = statement.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?.collect::<Result<_, _>>()?;
     raw.into_iter().map(|(id, name, color)| Ok(Tag { id: TagId(uuid(&id)?), name, color })).collect()
 }
@@ -176,19 +176,10 @@ fn timestamp(text: &str) -> Result<DateTime<Utc>, StoreError> {
     DateTime::parse_from_rfc3339(text).map(|t| t.with_timezone(&Utc)).map_err(invalid)
 }
 
-fn status_text(status: Status) -> &'static str {
-    match status {
-        Status::Pending => "pending",
-        Status::InProgress => "inProgress",
-        Status::Done => "done",
-    }
+fn status_text(status: Status) -> Result<String, StoreError> {
+    serde_json::to_value(status).and_then(serde_json::from_value).map_err(invalid)
 }
 
 fn status(text: &str) -> Result<Status, StoreError> {
-    match text {
-        "pending" => Ok(Status::Pending),
-        "inProgress" => Ok(Status::InProgress),
-        "done" => Ok(Status::Done),
-        other => Err(StoreError::InvalidData(format!("status desconhecido \"{other}\""))),
-    }
+    serde_json::from_value(text.into()).map_err(|_| StoreError::InvalidData(format!("status desconhecido \"{text}\"")))
 }

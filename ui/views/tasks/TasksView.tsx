@@ -37,8 +37,8 @@ export function TasksView() {
     [snapshot, view.filters, search],
   );
   const columns = useMemo(
-    () => taskColumns({ titleOf: titleOf(snapshot), prerequisiteLabel: prerequisiteLabelOf(snapshot), onView: dialogs.view, tagsOf: (task) => tagsOfTask(snapshot, task) }),
-    [snapshot, dialogs],
+    () => taskColumns({ titleOf: titleOf(snapshot), prerequisiteLabel: prerequisiteLabelOf(snapshot), tagsOf: (task) => tagsOfTask(snapshot, task) }),
+    [snapshot],
   );
 
   const table = useReactTable({

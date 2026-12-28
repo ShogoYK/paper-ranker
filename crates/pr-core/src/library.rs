@@ -4,7 +4,7 @@ use std::fmt;
 use chrono::{DateTime, Utc};
 
 use crate::backup::Backup;
-use crate::graph::{validate_prerequisites, GraphError};
+use crate::graph::{affected_by_deleting, validate_prerequisites, GraphError};
 use crate::snapshot::{snapshot, Snapshot};
 use crate::status::TransitionError;
 use crate::store::{Changes, Store, Stored};
@@ -111,9 +111,10 @@ impl<S: Store> Library<S> {
     pub fn delete(&mut self, id: TaskId) -> Outcome<S> {
         let tasks = self.load()?.tasks;
         find(&tasks, id)?;
+        let affected = affected_by_deleting(id, &tasks);
         let freed_dependents = tasks
             .into_iter()
-            .filter(|t| t.prerequisites.contains(&id))
+            .filter(|t| affected.contains(&t.id))
             .map(|mut t| {
                 t.prerequisites.remove(&id);
                 t

@@ -68,7 +68,7 @@ Tudo nesta seção mora em `crates/pr-core`.
   - Conhecimento extra no topo, só com a cor editável;
   - abaixo, as tags do usuário, cada uma com a cor (`<input type="color">` nativo, que funciona offline no WebView2, com um campo de hex ao lado para colar um código), o nome editável e um botão vermelho com ícone de lixeira (pedido do usuário; nome acessível "Excluir tag <nome>", dica "Excluir");
   - um botão "Nova tag";
-  - excluir uma tag em uso pede confirmação dentro do app (o mesmo `ConfirmDelete` das tarefas), dizendo em quantas tarefas ela está ("Ela sai de 4 tarefas."). Uma tag sem uso também pede confirmação *(minha decisão: um padrão só)*;
+  - excluir uma tag em uso pede confirmação dentro do app (o mesmo `ConfirmDialog` da exclusão de tarefas), dizendo em quantas tarefas ela está ("Ela sai de 4 tarefas."). Uma tag sem uso também pede confirmação *(minha decisão: um padrão só)*;
   - erros do core aparecem junto do campo, como no formulário.
 - **Formulário:**
   - o checkbox Conhecimento extra fica como está;

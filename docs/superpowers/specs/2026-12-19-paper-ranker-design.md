@@ -238,7 +238,7 @@ Layout exato, cores e tipografia (seguindo a seção 5); nomes internos; formato
 
 ## 13. Progresso das entregas
 
-O trabalho vai se estender por várias sessões. **Cada sessão começa lendo esta seção e termina atualizando-a.** Só marque um item com evidência, por exemplo testes rodados ou a tela conferida. Ao fechar uma sessão no meio de uma entrega, registre em "Onde paramos" o que falta e qualquer decisão tomada.
+O trabalho vai se estender por várias sessões. **Cada sessão começa lendo esta seção e termina atualizando-a.** Só marque um item com evidência, por exemplo testes rodados ou a tela conferida. Ao fechar uma sessão no meio de uma entrega, registre em "Onde paramos" (a regra de escrita está lá) o que falta e qualquer decisão tomada.
 
 ### Planejamento
 - [x] Documento de design escrito
@@ -349,7 +349,7 @@ Plano, com o "pronto quando" de cada tarefa: `docs/superpowers/plans/2026-12-28-
 
 ### Pendências abertas
 
-Lista única do que falta e não é item de entrega. Ao resolver um item, tire-o daqui e registre em "Onde paramos".
+Lista única do que falta e não é item de entrega. Ao resolver um item, tire-o daqui e registre em "Onde paramos" (a regra de escrita está lá).
 
 - **E5, computador novo:** instalar e usar num Windows 11 sem ferramentas de desenvolvimento, de preferência o computador da amiga, seguindo o roteiro de `docs/instalacao.md`. Só na teoria por enquanto: o usuário não tem acesso a esse computador. A falta do VC++ Redistributable foi descartada pelas importações do `.exe`. Instalar e abrir sem rede não foi testado: aqui o WebView2 já existia e a rede estava ligada. Isso foi inferido pela configuração `offlineInstaller` e pelas origens que a tela carrega, e só esse teste prova.
 - **Cópia antes de migrar:** enquanto uma migração continuar falhando, cada comando tenta abrir o banco de novo e deixa mais um `.bak` datado. Nada se perde, mas os arquivos se acumulam. A falha do `VACUUM INTO` por outro motivo que não banco danificado não tem teste: não há forma portável de provocá-la.
@@ -361,6 +361,8 @@ Lista única do que falta e não é item de entrega. Ao resolver um item, tire-o
 - **Formulário:** o foco não vai ao campo com erro, e a mensagem de campo não é uma região viva.
 - **Lampejo claro ao abrir no Escuro:** o CSS do `<head>` pinta o Papel antes de o módulo rodar o `bootTheme`. A CSP sem `'unsafe-inline'` impede um script inline; se incomodar, a saída é um script externo pequeno no `<head>`.
 - **Menores adiados do redesenho e das telas:** o `bootTheme` não protege o `localStorage` com try/catch (risco visto pelo revisor, não reproduzido); a janela de uma tarefa que some e volta por importação pode reabrir sozinha (o mesmo padrão vale para editar e excluir); dois espaços seguidos nas notas aparecem no editor, mas o bloco "Próxima tarefa" junta em um (`whitespace-pre-line`).
+- **Caminho pessoal nos mocks:** `artigo.html`, `formulario.html` e `tarefa.html` mostram a pasta de usuário do autor; trocar pela das fixtures (`C:\Users\estudante\…`) e gerar os PNGs de novo (`.agents/ui.md`, "Mocks de referência").
+- **Escolhas do construtor na V5, à espera do olhar do usuário:** a Dificuldade desmarca no nível já escolhido; o formulário não tem ✕ (fecha por Cancelar ou Esc); os pré-requisitos funcionam pelo teclado (seção 4.5 do design do redesenho); o filtro anunciado pela opção escolhida (hoje o Extras).
 - **Conferir no app real, comportamento ainda não visto** (só testes automáticos até aqui):
   - os diálogos nativos de exportar e importar (título, nome sugerido, filtro);
   - a recusa do salvar embaixo do campo apontado e o formulário preso enquanto salva;
@@ -380,7 +382,7 @@ Lista única do que falta e não é item de entrega. Ao resolver um item, tire-o
 
 ### Onde paramos
 
-Aqui ficam só a última entrada e as decisões que ainda valem e não têm outro documento. O histórico está no `git log`.
+Aqui ficam só a última entrada e as decisões que ainda valem e não têm outro documento. Uma nova linha datada substitui a "Última entrada"; antes disso, o que ainda vale da anterior passa para "Decisões que ainda valem" ou para o design dela, e o que ainda falta, para "Pendências abertas". O histórico está no `git log`.
 
 **Decisões que ainda valem**
 - 2026-12-19: o usuário autorizou commitar ao fim de cada entrega, sem pedir de novo.

@@ -123,6 +123,14 @@ Regras: design das tags, seção 6. `tags/` tem a janela (`TagsDialog`, aberta p
 
 A aparência de cada tela vem do mock aprovado em `docs/superpowers/mocks/` (HTML que abre offline no navegador, com o PNG ao lado). O design (`docs/superpowers/specs/2026-12-22-ui-redesign-design.md`, seção 4) guarda só o que o mock não mostra. Uma tela está pronta quando o screenshot do app real, com o mesmo exemplo e na mesma largura, bate com o PNG do mock nos dois temas: layout, textos e hierarquia. Os mocks usam os valores de `ui/styles.css` copiados em `mock.css`; ao mudar um token, atualize os dois.
 
+Os PNGs são gerados do HTML com o Edge headless, com a janela do tamanho do PNG atual (o da Recomendação é 1250×1420):
+
+```
+msedge --headless=new --hide-scrollbars --force-device-scale-factor=1 --window-size=1250,1420 --screenshot=<caminho do png> <caminho do recomendacao.html>
+```
+
+O comando foi usado só no `recomendacao.png`; ao gerar os outros, compare com a imagem anterior.
+
 ## Conferir no app real
 
 O WebView2 aceita depuração remota: rode `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS="--remote-debugging-port=9333 --lang=pt-BR --disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection" npm run tauri dev` (a variável substitui o `additionalBrowserArgs` do `tauri.conf.json`, então repita ali o idioma e os argumentos padrão) e conecte-se a `http://127.0.0.1:9333/json/list` (CDP) para clicar, digitar e tirar screenshots da janela de verdade. Antes de começar, guarde o `paper-ranker.db` da pasta de dados ao lado, com outro nome.

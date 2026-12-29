@@ -1,4 +1,4 @@
-import { formatDeadline, formatMinutes } from "@/format";
+import { formatDeadline, formatMinutes, plural } from "@/format";
 import { COMPLETE_DATE, WHOLE_NUMBER, type FormValues } from "./draft";
 import { minutesOfDuration } from "./duration";
 
@@ -8,7 +8,7 @@ export const DETAIL_FIELDS = ["difficulty", "pages", "minutes", "deadline"] as c
 
 function pagesSummary(text: string): string {
   if (!WHOLE_NUMBER.test(text)) return `${text} páginas`;
-  return Number(text) === 1 ? "1 página" : `${Number(text)} páginas`;
+  return plural(Number(text), "página", "páginas");
 }
 
 function minutesSummary(text: string): string {

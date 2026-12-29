@@ -50,5 +50,6 @@ fn valid_chain_and_done_prerequisite_are_accepted() {
 #[test]
 fn graph_errors_explain_in_portuguese() {
     assert_eq!(GraphError::SelfReference.to_string(), "Uma tarefa não pode ser pré-requisito dela mesma.");
+    assert_eq!(GraphError::UnknownPrerequisite(TaskId::new()).to_string(), "Um dos pré-requisitos escolhidos não existe mais.");
     assert_eq!(GraphError::Cycle(vec![]).to_string(), "Esses pré-requisitos criariam uma dependência circular.");
 }

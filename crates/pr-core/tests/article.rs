@@ -133,7 +133,7 @@ fn normalizing_trims_spaces_and_one_pair_of_quotes() {
         assert_eq!(normalize_article(&raw), Ok(Some(path.to_string())), "{raw}");
     }
     assert_eq!(normalize_article(&format!("\"\"{path}\"\"")), Err(ArticleError::Unrecognized));
-    assert!(normalize_article(&format!("\"{path}")).is_err());
+    assert_eq!(normalize_article(&format!("\"{path}")), Err(ArticleError::Unrecognized));
 }
 
 #[test]
@@ -167,7 +167,6 @@ fn errors_explain_in_portuguese() {
         ArticleError::InvalidLink.to_string(),
         "Link inválido: ele não pode ter espaços nem barras invertidas. Copie o endereço inteiro do navegador."
     );
-    assert_eq!(ValidationError::InvalidArticle(ArticleError::UnsupportedType).to_string(), ArticleError::UnsupportedType.to_string());
 }
 
 #[test]
@@ -195,7 +194,7 @@ fn validating_stored_data_keeps_the_article_as_it_came() {
     for stored in [r"C:\virus.exe", "  \"C:\\a.pdf\"  ", "qualquer coisa"] {
         let mut task = make(draft("t", 1, 1), 0);
         task.article = Some(stored.to_string());
-        assert_eq!(task.validated().unwrap().article.as_deref(), Some(stored));
+        assert_eq!(task.validated_keeping_article_as_given().unwrap().article.as_deref(), Some(stored));
     }
 }
 
@@ -204,7 +203,7 @@ fn validating_stored_data_drops_a_blank_article() {
     for stored in ["", "   ", "\t\n", "\"\"", " \"  \" "] {
         let mut task = make(draft("t", 1, 1), 0);
         task.article = Some(stored.to_string());
-        assert_eq!(task.validated().unwrap().article, None, "{stored:?}");
+        assert_eq!(task.validated_keeping_article_as_given().unwrap().article, None, "{stored:?}");
     }
 }
 

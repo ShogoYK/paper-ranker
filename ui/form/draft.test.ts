@@ -1,9 +1,8 @@
 import { emptyForm, formFromTask, toDraft, type FormValues } from "./draft";
 import { EXTRA_TAG_ID } from "@/api/types";
-import { allTasks } from "@/api/snapshot";
-import { monday } from "@/test/fixtures";
+import { monday, rankedOf } from "@/test/fixtures";
 
-const task = (title: string) => allTasks(monday).find((r) => r.task.title === title)!.task;
+const task = (title: string) => rankedOf(monday, title).task;
 const filled = (values: Partial<FormValues>): FormValues => ({ ...emptyForm(), title: "Assunto Z", urgency: "5", importance: "4", ...values });
 
 test("only title, urgency and importance are needed", () => {
@@ -19,6 +18,7 @@ test("only title, urgency and importance are needed", () => {
       deadline: null,
       prerequisites: [],
       notes: "",
+      article: null,
     },
   });
 });
@@ -66,6 +66,7 @@ test("a task comes back unchanged through the form", () => {
         deadline: original.deadline,
         prerequisites: original.prerequisites,
         notes: original.notes,
+        article: original.article,
       },
     });
   }

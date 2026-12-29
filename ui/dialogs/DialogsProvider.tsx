@@ -1,6 +1,6 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
 import type { TaskId } from "@/api/types";
-import { allTasks, dependentsOf } from "@/api/snapshot";
+import { allTasks, titleOf } from "@/api/snapshot";
 import { ConfirmDelete } from "@/components/ConfirmDelete";
 import { TaskDialog } from "@/form/TaskDialog";
 import { TaskWindow } from "@/form/TaskWindow";
@@ -49,8 +49,8 @@ export function DialogsProvider({ children }: { children: ReactNode }) {
       {open.kind === "edit" && target && <TaskDialog key={target.task.id} task={target.task} onClose={close} />}
       {open.kind === "delete" && target && (
         <ConfirmDelete
-          ranked={target}
-          dependents={dependentsOf(library.snapshot, target.task.id)}
+          title={target.task.title}
+          affectedTitles={target.affectedByDeletion.map(titleOf(library.snapshot))}
           onCancel={close}
           onConfirm={() => {
             close();

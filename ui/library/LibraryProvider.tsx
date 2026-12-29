@@ -1,12 +1,10 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { commands } from "@/api/commands";
-import type { Snapshot, TagDraft, TagId, TaskDraft, TaskId } from "@/api/types";
+import type { CommandError, Snapshot, TagDraft, TagId, TaskDraft, TaskId } from "@/api/types";
 import { Notice } from "@/components/Notice";
 import { Button } from "@/components/ui/button";
 
-export type Outcome = { kind: "done" } | { kind: "ignored" } | { kind: "failed"; message: string };
-
-export type SnapshotOutcome = { kind: "done"; snapshot: Snapshot } | { kind: "ignored" } | { kind: "failed"; message: string };
+type Outcome = { kind: "done"; snapshot: Snapshot } | ({ kind: "failed" } & CommandError);
 
 interface Actions {
   start(id: TaskId): Promise<void>;
@@ -16,8 +14,8 @@ interface Actions {
   remove(id: TaskId): Promise<void>;
   openArticle(id: TaskId): Promise<void>;
   save(id: TaskId | null, draft: TaskDraft): Promise<Outcome>;
-  importBackup(path: string): Promise<Outcome>;
-  createTag(draft: TagDraft): Promise<SnapshotOutcome>;
+  importBackup(): Promise<Outcome>;
+  createTag(draft: TagDraft): Promise<Outcome>;
   updateTag(id: TagId, draft: TagDraft): Promise<Outcome>;
   deleteTag(id: TagId): Promise<Outcome>;
   reportError(message: string): void;
@@ -40,62 +38,68 @@ interface Setters {
 
 const LibraryContext = createContext<Library | null>(null);
 
-export function messageOf(reason: unknown): string {
-  return typeof reason === "string" ? reason : String(reason);
-}
-
 function requestSnapshot(setLoad: Setters["setLoad"]) {
   commands.getSnapshot().then(
     (snapshot) => setLoad({ kind: "ready", snapshot }),
-    (reason) => setLoad({ kind: "failed", message: messageOf(reason) }),
+    (refusal: CommandError) => setLoad({ kind: "failed", message: refusal.message }),
   );
 }
 
-function createActions({ setLoad, setBusy, setError }: Setters): Actions {
-  let inFlight = false;
-  let running: Promise<unknown> = Promise.resolve();
-  const exclusiveSnapshot = async (command: () => Promise<Snapshot>): Promise<SnapshotOutcome> => {
-    if (inFlight) return { kind: "ignored" };
-    inFlight = true;
-    setBusy(true);
-    const pending = command();
-    running = pending.catch(() => undefined);
-    try {
-      const snapshot = await pending;
-      setLoad({ kind: "ready", snapshot });
-      return { kind: "done", snapshot };
-    } catch (reason) {
-      return { kind: "failed", message: messageOf(reason) };
-    } finally {
-      inFlight = false;
+function createCommandQueue({ setLoad, setBusy }: Setters) {
+  let pending = 0;
+  let last: { key: string; outcome: Promise<Outcome> } | null = null;
+  const settle = (outcome: Outcome) => {
+    pending -= 1;
+    if (pending === 0) {
+      last = null;
       setBusy(false);
     }
+    return outcome;
   };
-  const afterRunning = async (command: () => Promise<Snapshot>): Promise<SnapshotOutcome> => {
-    while (inFlight) await running;
-    return exclusiveSnapshot(command);
+  return (intent: unknown[], command: () => Promise<Snapshot>): Promise<Outcome> => {
+    const key = JSON.stringify(intent);
+    if (last?.key === key) return last.outcome;
+    const previous: Promise<unknown> = last?.outcome ?? Promise.resolve();
+    const outcome = previous.then(command).then(
+      (snapshot) => {
+        setLoad({ kind: "ready", snapshot });
+        return settle({ kind: "done", snapshot });
+      },
+      (refusal: CommandError) => settle({ kind: "failed", ...refusal }),
+    );
+    last = { key, outcome };
+    pending += 1;
+    setBusy(true);
+    return outcome;
   };
-  const exclusive = async (command: () => Promise<Snapshot>, wait = false): Promise<Outcome> => {
-    const outcome = await (wait ? afterRunning : exclusiveSnapshot)(command);
-    return outcome.kind === "done" ? { kind: "done" } : outcome;
-  };
-  const act = async (command: () => Promise<Snapshot>) => {
-    const outcome = await exclusive(command);
-    if (outcome.kind === "done") setError(null);
-    if (outcome.kind === "failed") setError(outcome.message);
+}
+
+function createActions(setters: Setters): Actions {
+  const { setError } = setters;
+  const enqueue = createCommandQueue(setters);
+  let refusals = 0;
+  const act = async (intent: unknown[], command: () => Promise<Snapshot>) => {
+    const refusalsWhenAsked = refusals;
+    const outcome = await enqueue(intent, command);
+    if (outcome.kind === "failed") {
+      refusals += 1;
+      setError(outcome.message);
+    } else if (refusals === refusalsWhenAsked) {
+      setError(null);
+    }
   };
   return {
-    start: (id) => act(() => commands.startTask(id)),
-    pause: (id) => act(() => commands.pauseTask(id)),
-    complete: (id) => act(() => commands.completeTask(id)),
-    reopen: (id) => act(() => commands.reopenTask(id)),
-    remove: (id) => act(() => commands.deleteTask(id)),
-    openArticle: (id) => commands.openArticle(id).then(() => setError(null), (reason) => setError(messageOf(reason))),
-    save: (id, draft) => exclusive(() => (id === null ? commands.createTask(draft) : commands.updateTask(id, draft))),
-    importBackup: (path) => exclusive(() => commands.importBackup(path)),
-    createTag: (draft) => afterRunning(() => commands.createTag(draft)),
-    updateTag: (id, draft) => exclusive(() => commands.updateTag(id, draft), true),
-    deleteTag: (id) => exclusive(() => commands.deleteTag(id), true),
+    start: (id) => act(["start", id], () => commands.startTask(id)),
+    pause: (id) => act(["pause", id], () => commands.pauseTask(id)),
+    complete: (id) => act(["complete", id], () => commands.completeTask(id)),
+    reopen: (id) => act(["reopen", id], () => commands.reopenTask(id)),
+    remove: (id) => act(["remove", id], () => commands.deleteTask(id)),
+    openArticle: (id) => commands.openArticle(id).then(() => setError(null), (refusal: CommandError) => setError(refusal.message)),
+    save: (id, draft) => enqueue(["save", id, draft], () => (id === null ? commands.createTask(draft) : commands.updateTask(id, draft))),
+    importBackup: () => enqueue(["importBackup"], () => commands.importBackup()),
+    createTag: (draft) => enqueue(["createTag", draft], () => commands.createTag(draft)),
+    updateTag: (id, draft) => enqueue(["updateTag", id, draft], () => commands.updateTag(id, draft)),
+    deleteTag: (id) => enqueue(["deleteTag", id], () => commands.deleteTag(id)),
     reportError: (message) => setError(message),
     dismissError: () => setError(null),
   };
@@ -104,7 +108,7 @@ function createActions({ setLoad, setBusy, setError }: Setters): Actions {
 function StartFresh({ path, onStarted }: { path: string; onStarted(snapshot: Snapshot): void }) {
   const [failure, setFailure] = useState<string | null>(null);
   const startFresh = () =>
-    commands.setAsideDamagedDatabase().then(onStarted, (reason) => setFailure(messageOf(reason)));
+    commands.setAsideDamagedDatabase().then(onStarted, (refusal: CommandError) => setFailure(refusal.message));
   return (
     <section className="mt-6 flex flex-col gap-3 border-t pt-6">
       <p>O arquivo está em:</p>

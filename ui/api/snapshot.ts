@@ -8,29 +8,39 @@ export function allTasks(snapshot: Snapshot): RankedTask[] {
   return [...openTasks(snapshot), ...snapshot.done];
 }
 
-export function titleOf(snapshot: Snapshot): (id: TaskId) => string {
-  const titles = new Map(allTasks(snapshot).map((ranked) => [ranked.task.id, ranked.task.title]));
-  return (id) => titles.get(id) ?? "tarefa removida";
+function oncePerSnapshot<T>(build: (snapshot: Snapshot) => T): (snapshot: Snapshot) => T {
+  const built = new WeakMap<Snapshot, T>();
+  return (snapshot) => {
+    const known = built.get(snapshot);
+    if (known !== undefined) return known;
+    const value = build(snapshot);
+    built.set(snapshot, value);
+    return value;
+  };
 }
+
+function taskTexts(snapshot: Snapshot, textOf: (task: Task) => string): (id: TaskId) => string {
+  const texts = new Map(allTasks(snapshot).map((ranked) => [ranked.task.id, textOf(ranked.task)]));
+  return (id) => texts.get(id) ?? "tarefa removida";
+}
+
+export const titleOf = oncePerSnapshot((snapshot) => taskTexts(snapshot, (task) => task.title));
 
 export function taskLabel(task: Task): string {
   return task.status === "done" ? `${task.title} (concluída)` : task.title;
 }
 
-export function prerequisiteLabelOf(snapshot: Snapshot): (id: TaskId) => string {
-  const labels = new Map(allTasks(snapshot).map((ranked) => [ranked.task.id, taskLabel(ranked.task)]));
-  return (id) => labels.get(id) ?? "tarefa removida";
-}
-
-export function dependentsOf(snapshot: Snapshot, id: TaskId): RankedTask[] {
-  return allTasks(snapshot).filter((ranked) => ranked.task.prerequisites.includes(id));
-}
+export const prerequisiteLabelOf = oncePerSnapshot((snapshot) => taskTexts(snapshot, taskLabel));
 
 export function isExtra(task: Task): boolean {
   return task.tags.includes(EXTRA_TAG_ID);
 }
 
-export const tagCollator = new Intl.Collator("pt-BR", { sensitivity: "accent" });
+const tagCollator = new Intl.Collator("pt-BR", { sensitivity: "accent" });
+
+export function sameTagName(a: string, b: string): boolean {
+  return tagCollator.compare(a, b) === 0;
+}
 
 function byName(a: Tag, b: Tag): number {
   return tagCollator.compare(a.name, b.name);
@@ -54,5 +64,5 @@ export function tagsOfTask(snapshot: Snapshot, task: Task): Tag[] {
 
 export function tagByName(snapshot: Snapshot, name: string): Tag | undefined {
   const wanted = name.trim();
-  return userTags(snapshot).find((tag) => tagCollator.compare(tag.name, wanted) === 0);
+  return userTags(snapshot).find((tag) => sameTagName(tag.name, wanted));
 }

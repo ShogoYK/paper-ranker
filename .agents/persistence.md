@@ -22,7 +22,7 @@ A usuária só instala o `.exe`. Ela não tem servidor de banco, SQLite instalad
 - IDs: UUID em texto minúsculo com hífens.
 - Datas e horas: RFC 3339 com nanossegundos e `Z`. Como a largura é fixa, a ordem do texto é a ordem do tempo.
 - Prazo: `AAAA-MM-DD`.
-- Status: `pending`, `inProgress` ou `done`.
+- Status: o nome que o serde dá ao `Status` do `pr-core` (o mesmo do JSON do retrato).
 - As faixas de urgência, importância e dificuldade **não** são repetidas em CHECKs do SQL: elas vivem em `pr-core/src/task.rs` e são revalidadas na leitura (`rows.rs`).
 
 ## Migrações
@@ -30,7 +30,7 @@ A usuária só instala o `.exe`. Ela não tem servidor de banco, SQLite instalad
 - Cada migração é um arquivo `crates/pr-store/migrations/000N_*.sql`, listado no fim de `MIGRATIONS` (`migrate.rs`). A versão fica em `PRAGMA user_version`, e cada migração roda na própria transação.
 - Nunca edite uma migração que já foi publicada.
 - Cada versão de schema tem uma fixture em `crates/pr-store/tests/fixtures/vN.db`, que é um banco real daquela versão. Um teste prova que ele abre na versão atual com os dados intactos. Nunca regere uma fixture; ao criar a versão N, adicione `vN.db` e o teste dela.
-- **Cópia antes de migrar** (`pr-store/src/safety_copy.rs`, chamada por `SqliteStore::open_migrating`, que recebe a lista de migrações):
+- **Cópia antes de migrar** (`pr-store/src/safety_copy.rs`, chamada por `SqliteStore::open`; os testes passam outra lista de migrações a `SqliteStore::open_migrating`, atrás da feature `testing`):
   - um banco em versão anterior à atual é copiado com `VACUUM INTO` para `paper-ranker.db.v{n}.bak`, em que `{n}` é a versão dele; um banco novo (versão 0) não é copiado;
   - a cópia nunca sobrescreve: com o nome ocupado, vai para `.v{n}-AAAAMMDD-HHMMSS-mmm.bak`;
   - se a cópia falhar, nada é migrado e o erro é `StoreError::SafetyCopy`; um banco danificado descoberto na cópia continua saindo como `NotADatabase`;
@@ -61,14 +61,25 @@ O `tauri-plugin-single-instance` faz com que abrir o app de novo só traga a jan
 
 - Os comandos ficam em `src-tauri/src/commands.rs` e são registrados por `with_commands`.
 - Todos são `async`, para não travar a janela durante o `busy_timeout` de 5 s.
-- Os que alteram dados devolvem `Result<Snapshot, String>`: o retrato completo, ou a mensagem em pt-BR. As exceções são `export_backup` e `open_article` (`()`), `check_article` (texto ou `null`), `pick_article` (caminho ou `null`), `inspect_backup` (`BackupSummary`) e `damaged_database` (caminho ou `null`).
+- Os que alteram dados devolvem o retrato completo. As exceções são `open_article` e `cancel_import` (`()`), `pick_article` e `export_backup` (caminho ou `null`), `inspect_backup` (`BackupSummary` ou `null`) e `damaged_database` (caminho ou `null`).
+- Toda recusa de comando chega como `{ field?, message }` (`CommandError`, `src-tauri/src/error.rs`): `message` em pt-BR e, quando o core aponta um campo do rascunho (`ValidationError::field`), o nome dele em `field` (inclusive `open_article` sobre um artigo gravado que a regra recusa: `article`). As demais não têm `field`. Recusas do próprio Tauri (argumento que não desserializa) chegam como texto.
 - Os argumentos chegam do JS em camelCase: `{ id }` e `{ draft: { title, urgency, importance, … } }`.
 - Tags: `create_tag { draft: { name, color } }`, `update_tag { id, draft }` e `delete_tag { id }` devolvem o retrato, como os de tarefa.
 - Os testes IPC (`src-tauri/tests/commands.rs`) invocam cada comando pelo `tauri::test`, com uma pasta temporária. Eles nunca tocam na pasta de dados real.
 
+## Fronteira de confiança
+
+A tela não é confiável para escolher em que arquivo o app mexe.
+
+- **Vem da tela:** rascunhos de tarefa e de tag, IDs e o texto do artigo. O core valida tudo antes de gravar.
+- **Nunca vem da tela:** caminho de arquivo para ler ou escrever. Nenhum comando recebe caminho: o backup é escolhido num diálogo nativo aberto pelo Rust, e a pasta de dados é a do Tauri.
+- **Artigo:** o caminho do arquivo é um dado da tarefa e chega no rascunho; por isso `open_article` recebe só o ID e revalida o que está gravado.
+- A tela recebe caminhos só para mostrar (backup salvo, banco danificado) ou para preencher o rascunho (`pick_article`).
+- `capabilities/default.json` só libera `core:default`: a tela não chama os plugins de diálogo nem de abertura.
+
 ## Artigo
 
-- `check_article { text }` não lê dados: devolve o texto normalizado, `null` se vazio, ou a mensagem do core.
+- O texto do artigo vai no rascunho; `create_task` e `update_task` o normalizam, e a recusa volta com `field: "article"`.
 - `open_article { id }` lê a tarefa gravada e revalida com `classify_article` antes de pedir qualquer coisa ao sistema, então um caminho de rede ou um `.exe` já gravado é recusado. Sem artigo, responde "Essa tarefa não tem artigo."; arquivo ausente, "Arquivo não encontrado: …". Não altera dados.
 - `pick_article` abre o seletor nativo com o filtro "Artigo" (`ARTICLE_EXTENSIONS`) e devolve `null` se cancelado. O caminho escolhido não é confiável: quem valida é o salvar.
 - Os pedidos ao sistema passam pela trait `Desktop` (`src-tauri/src/desktop.rs`). `run()` registra a `SystemDesktop` (`tauri-plugin-opener` e `tauri-plugin-dialog`, chamados do Rust); os testes IPC usam `RefusingDesktop` (o padrão em `tests/support/`) ou `RecordingDesktop` (`tests/support/recording.rs`).
@@ -81,11 +92,13 @@ O `tauri-plugin-single-instance` faz com que abrir o app de novo só traga a jan
 - **Fixture do formato:** cada versão tem uma fixture `crates/pr-core/tests/fixtures/backup-vN.json`, que nunca é regerada, e o teste não tem atalho para isso. Para mudar o formato, suba `BACKUP_VERSION`, adicione a fixture da versão nova com o teste dela e mantenha os testes que leem as anteriores. A versão 2 acrescentou `article`: um v1 importa sem artigo, e um app que só conhece o v1 recusa o v2 como versão mais nova. A versão 3 acrescentou `tags` (`{ id, name, color }`, com a Extra): um v1/v2 importa com a Extra na cor padrão.
 - **Arquivos:** `src-tauri/src/backup_file.rs` lê e grava. Exportar grava em `<destino>.tmp`, faz `sync` e renomeia por cima, então um erro no meio deixa o arquivo antigo intacto.
 - **Importar:**
-  - `inspect_backup` valida o arquivo para a tela de confirmação, e `import_backup` lê e valida de novo antes de gravar;
+  - `inspect_backup` abre o diálogo, valida o arquivo, devolve o resumo para a confirmação e guarda no `Backend` o caminho e o que leu. Cancelar ou falhar não guarda nada, e apaga a escolha anterior;
+  - `import_backup` não tem argumentos: relê o arquivo guardado e só importa se ele ainda for igual ao confirmado. Cada confirmação vale uma vez, mesmo quando a importação falha: para tentar de novo, é preciso escolher o arquivo outra vez;
+  - `cancel_import` é chamado quando a confirmação é cancelada e esquece a escolha;
   - antes de substituir, os dados atuais são exportados para `<pasta de dados>/backups/antes-de-importar-AAAAMMDD-HHMMSS-mmm.json`, sem sobrescrever (`create_new`);
   - se essa cópia falhar, nada é importado;
   - como a substituição é gravada: `.agents/core.md`, `Library::import`.
-- **Diálogo de arquivo:** o caminho vem do `tauri-plugin-dialog` (`dialog:allow-save` e `dialog:allow-open` em `capabilities/default.json`). O plugin é registrado em `run()`, fora do `with_commands`, para os testes IPC não dependerem dele.
+- **Diálogos de arquivo:** `export_backup` e `inspect_backup` os abrem pela trait `Desktop`. Títulos, filtro e nome sugerido ficam em `backup_file.rs`: o filtro é "Backup do Paper Ranker" (`.json`); exportar sugere `paper-ranker-backup-AAAA-MM-DD.json` com a data local e devolve o caminho salvo para o aviso. O `tauri-plugin-dialog` é registrado em `run()`, fora do `with_commands`, para os testes IPC não dependerem dele.
 
 ## Pendências
 

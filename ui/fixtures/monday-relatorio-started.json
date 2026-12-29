@@ -4,6 +4,7 @@
       "actions": [
         "reopen"
       ],
+      "affectedByDeletion": [],
       "effective": {
         "importance": 2,
         "importanceSource": null,
@@ -38,6 +39,7 @@
         "start",
         "complete"
       ],
+      "affectedByDeletion": [],
       "effective": {
         "importance": 3,
         "importanceSource": null,
@@ -46,7 +48,7 @@
       },
       "queuePosition": null,
       "task": {
-        "article": "C:\\Users\\Shogo\\Downloads\\foucault-vigiar-e-punir.epub",
+        "article": "C:\\Users\\estudante\\Downloads\\foucault-vigiar-e-punir.epub",
         "completedAt": null,
         "createdAt": "2026-12-21T08:05:00Z",
         "deadline": null,
@@ -73,6 +75,7 @@
         "pause",
         "complete"
       ],
+      "affectedByDeletion": [],
       "effective": {
         "importance": 5,
         "importanceSource": null,
@@ -107,6 +110,9 @@
         "start",
         "complete"
       ],
+      "affectedByDeletion": [
+        "00000000-0000-0000-0000-000000000102"
+      ],
       "effective": {
         "importance": 4,
         "importanceSource": "00000000-0000-0000-0000-000000000102",
@@ -140,6 +146,7 @@
         "start",
         "complete"
       ],
+      "affectedByDeletion": [],
       "effective": {
         "importance": 4,
         "importanceSource": null,
@@ -148,7 +155,7 @@
       },
       "queuePosition": 2,
       "task": {
-        "article": "C:\\Users\\Shogo\\Downloads\\artigo-1.pdf",
+        "article": "C:\\Users\\estudante\\Downloads\\artigo-1.pdf",
         "completedAt": null,
         "createdAt": "2026-12-21T08:01:00Z",
         "deadline": "2026-12-25",
@@ -176,6 +183,7 @@
         "start",
         "complete"
       ],
+      "affectedByDeletion": [],
       "effective": {
         "importance": 5,
         "importanceSource": null,
@@ -206,6 +214,7 @@
         "start",
         "complete"
       ],
+      "affectedByDeletion": [],
       "effective": {
         "importance": 4,
         "importanceSource": null,

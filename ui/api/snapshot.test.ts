@@ -1,4 +1,4 @@
-import { extraTag, tagByName, tagsOfTask, userTags } from "./snapshot";
+import { extraTag, prerequisiteLabelOf, tagByName, tagsOfTask, titleOf, userTags } from "./snapshot";
 import { EXTRA_TAG_ID, type Snapshot, type Tag } from "./types";
 import { monday } from "@/test/fixtures";
 
@@ -26,4 +26,12 @@ test("tagByName ignores case but not accents, like the core, and never returns e
 
 test("tagsOfTask skips ids the snapshot no longer knows", () => {
   expect(tagsOfTask(withTags, { ...task, tags: ["sumiu", "e"] }).map((tag) => tag.name)).toEqual(["Ética"]);
+});
+
+test("title and prerequisite lookups are built once per snapshot", () => {
+  const next: Snapshot = { ...monday };
+  expect(titleOf(monday)).toBe(titleOf(monday));
+  expect(prerequisiteLabelOf(monday)).toBe(prerequisiteLabelOf(monday));
+  expect(titleOf(next)).not.toBe(titleOf(monday));
+  expect(prerequisiteLabelOf(next)).not.toBe(prerequisiteLabelOf(monday));
 });

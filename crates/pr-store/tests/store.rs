@@ -1,7 +1,7 @@
 mod support;
 
 use chrono::{NaiveDate, TimeZone, Utc};
-use pr_core::{snapshot, Changes, Library, Snapshot, Status, Store, Tag, TagId, Task, TaskDraft, TaskId, EXTRA_TAG_COLOR};
+use pr_core::{snapshot, Changes, Library, Status, Store, Tag, TagId, Task, TaskDraft, TaskId, EXTRA_TAG_COLOR};
 use pr_store::{SqliteStore, StoreError};
 use rusqlite::Connection;
 use pr_core::testing::{at, draft, make, tag};
@@ -129,7 +129,7 @@ fn failed_commit_writes_nothing() {
     let ok = make(draft("Válida", 1, 1), 0);
     let mut bad = make(draft("Tag inexistente", 1, 1), 1);
     bad.tags.insert(TagId(uuid::Uuid::from_u128(99)));
-    assert!(store.commit(Changes { upserts: vec![ok, bad], deletes: vec![], ..Changes::default() }).is_err());
+    assert!(matches!(store.commit(Changes { upserts: vec![ok, bad], deletes: vec![], ..Changes::default() }), Err(StoreError::Sqlite(_))));
     assert!(store.load().unwrap().tasks.is_empty());
 }
 
@@ -139,7 +139,7 @@ fn deferred_prerequisite_violation_rolls_back_and_store_stays_usable() {
     let mut store = SqliteStore::open(&db_path(&dir)).unwrap();
     let ok = make(draft("Válida", 1, 1), 0);
     let orphan = make(TaskDraft { prerequisites: [TaskId::new()].into(), ..draft("Órfã", 1, 1) }, 1);
-    assert!(store.commit(Changes { upserts: vec![ok.clone(), orphan], deletes: vec![], ..Changes::default() }).is_err());
+    assert!(matches!(store.commit(Changes { upserts: vec![ok.clone(), orphan], deletes: vec![], ..Changes::default() }), Err(StoreError::Sqlite(_))));
     assert!(store.load().unwrap().tasks.is_empty());
     upsert(&mut store, vec![ok.clone()]);
     assert_eq!(store.load().unwrap().tasks, vec![ok]);
@@ -173,7 +173,7 @@ fn library_over_sqlite_gives_the_same_snapshot_after_reopening() {
     let after = Library::new(SqliteStore::open(&db_path(&dir)).unwrap()).snapshot().unwrap();
     assert_eq!(after, before);
     let stored = SqliteStore::open(&db_path(&dir)).unwrap().load().unwrap();
-    assert_eq!(after, Snapshot { tags: stored.tags, ..snapshot(&stored.tasks) });
+    assert_eq!(after, snapshot(&stored.tasks, &stored.tags));
     assert_eq!(after.in_progress[0].task.status, Status::InProgress);
 }
 
@@ -276,18 +276,17 @@ fn an_association_to_a_missing_task_is_reported_instead_of_crashing() {
 }
 
 #[test]
-fn a_database_held_by_another_program_explains_in_portuguese() {
+fn a_database_held_by_another_program_is_recognised() {
     let dir = tempfile::tempdir().unwrap();
     let mut store = SqliteStore::open(&db_path(&dir)).unwrap();
     let other = Connection::open(db_path(&dir)).unwrap();
     other.execute_batch("BEGIN EXCLUSIVE").unwrap();
     let err = store.commit(Changes { upserts: vec![make(draft("A", 1, 1), 0)], deletes: vec![], ..Changes::default() }).unwrap_err();
     assert!(matches!(err, StoreError::Locked), "{err:?}");
-    assert_eq!(err.to_string(), "Os dados do Paper Ranker estão em uso por outro programa. Feche esse programa e tente de novo.");
 }
 
 #[test]
-fn a_read_only_database_explains_in_portuguese() {
+fn a_read_only_database_is_recognised() {
     let dir = tempfile::tempdir().unwrap();
     drop(SqliteStore::open(&db_path(&dir)).unwrap());
     let set_read_only = |read_only| {
@@ -300,15 +299,13 @@ fn a_read_only_database_explains_in_portuguese() {
     set_read_only(false);
     let err = result.unwrap_err();
     assert!(matches!(err, StoreError::ReadOnly), "{err:?}");
-    assert_eq!(err.to_string(), "O Paper Ranker não tem permissão para gravar o arquivo de dados.");
 }
 
 #[test]
-fn a_full_disk_explains_in_portuguese() {
+fn a_full_disk_is_recognised() {
     let full = rusqlite::Error::SqliteFailure(rusqlite::ffi::Error::new(rusqlite::ffi::SQLITE_FULL), None);
     let err = StoreError::from(full);
     assert!(matches!(err, StoreError::DiskFull), "{err:?}");
-    assert_eq!(err.to_string(), "O disco está cheio. Libere espaço e tente de novo.");
 }
 
 fn user_tag(name: &str, color: &str) -> Tag {
@@ -366,4 +363,28 @@ fn import_like_commit_replaces_tags() {
     let stored = store.load().unwrap();
     assert_eq!(stored.tasks, vec![task]);
     assert!(stored.tags.contains(&new) && !stored.tags.contains(&old));
+}
+
+#[test]
+fn store_errors_explain_in_portuguese() {
+    let engine = || rusqlite::Error::QueryReturnedNoRows;
+    let cases = [
+        (StoreError::Sqlite(engine()), format!("Erro no banco de dados: {}", engine())),
+        (
+            StoreError::NewerSchema { found: 9, supported: 3 },
+            "Este arquivo de dados foi criado por uma versão mais nova do Paper Ranker (versão 9; esta aceita até 3). Instale a versão mais recente.".to_string(),
+        ),
+        (StoreError::NotADatabase, "O arquivo de dados do Paper Ranker está danificado ou não é um arquivo de dados. Ele não foi alterado.".to_string()),
+        (StoreError::Locked, "Os dados do Paper Ranker estão em uso por outro programa. Feche esse programa e tente de novo.".to_string()),
+        (StoreError::ReadOnly, "O Paper Ranker não tem permissão para gravar o arquivo de dados.".to_string()),
+        (StoreError::DiskFull, "O disco está cheio. Libere espaço e tente de novo.".to_string()),
+        (StoreError::InvalidData("urgência 7".to_string()), "Dado inválido no banco: urgência 7".to_string()),
+        (
+            StoreError::SafetyCopy { target: "dados.bak".into(), reason: "disco cheio.".to_string() },
+            "Não foi possível guardar uma cópia dos dados antes de atualizá-los. Nada foi alterado. Cópia: dados.bak. Motivo: disco cheio.".to_string(),
+        ),
+    ];
+    for (error, message) in cases {
+        assert_eq!(error.to_string(), message);
+    }
 }

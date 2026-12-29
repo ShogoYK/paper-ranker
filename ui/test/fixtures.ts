@@ -1,4 +1,4 @@
-import type { Action, Snapshot, Status, TaskId } from "@/api/types";
+import type { Action, RankedTask, Snapshot, Status, TaskId } from "@/api/types";
 import { allTasks } from "@/api/snapshot";
 import mondayJson from "../fixtures/monday.json";
 import mondayNextDoneJson from "../fixtures/monday-next-done.json";
@@ -32,10 +32,14 @@ export const mondayRelatorioStarted = snapshotFromJson(mondayRelatorioStartedJso
 export const mondayTwoStarted = snapshotFromJson(mondayTwoStartedJson);
 export const mondayThreeStarted = snapshotFromJson(mondayThreeStartedJson);
 
-export function idOf(snapshot: Snapshot, title: string): TaskId {
+export function rankedOf(snapshot: Snapshot, title: string): RankedTask {
   const found = allTasks(snapshot).find((ranked) => ranked.task.title === title);
   if (!found) throw new Error(`Tarefa "${title}" não está no retrato`);
-  return found.task.id;
+  return found;
+}
+
+export function idOf(snapshot: Snapshot, title: string): TaskId {
+  return rankedOf(snapshot, title).task.id;
 }
 
 export function tagIdOf(snapshot: Snapshot, name: string): string {

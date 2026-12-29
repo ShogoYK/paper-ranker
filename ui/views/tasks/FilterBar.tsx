@@ -3,11 +3,9 @@ import { cn } from "@/lib/utils";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { IMPORTANCE_LEVELS, URGENCY_LEVELS, type Tag, type TagId } from "@/api/types";
 import { TagBadge } from "@/components/TagBadges";
+import { plural } from "@/format";
 import { SegmentedChoice } from "@/form/SegmentedChoice";
 import { EXTRA_LABELS, EXTRA_OPTIONS, TAG_MODE_LABELS, TAG_MODES, type TagMode, type TaskFilters } from "./filters";
-
-const markedOptions = (count: number) => (count === 1 ? "1 marcado" : `${count} marcados`);
-const markedTags = (count: number) => (count === 1 ? "1 marcada" : `${count} marcadas`);
 
 const CHECKBOX = "size-4 accent-foreground";
 
@@ -76,7 +74,7 @@ function Choices<T extends string | number>({
 
 function LevelFilter({ label, levels, chosen, onChange }: { label: string; levels: readonly number[]; chosen: number[]; onChange: (chosen: number[]) => void }) {
   return (
-    <FilterPopover label={label} active={chosen.length > 0} count={chosen.length} chosenName={markedOptions(chosen.length)}>
+    <FilterPopover label={label} active={chosen.length > 0} count={chosen.length} chosenName={plural(chosen.length, "marcado", "marcados")}>
       <Choices options={levels} chosen={chosen} labelOf={String} onChange={onChange} />
     </FilterPopover>
   );
@@ -100,7 +98,7 @@ function TagFilter({ tags, filters, onChange }: { tags: Tag[]; filters: TaskFilt
   const marked = filters.tags;
   const setTags = (next: TagId[]) => onChange({ tags: next, tagMode: filters.tagMode });
   return (
-    <FilterPopover label="Tag" active={marked.length > 0} count={marked.length} chosenName={markedTags(marked.length)} width="w-[300px]">
+    <FilterPopover label="Tag" active={marked.length > 0} count={marked.length} chosenName={plural(marked.length, "marcada", "marcadas")} width="w-[300px]">
       <SegmentedChoice
         legend="Critério"
         name="tag-mode"

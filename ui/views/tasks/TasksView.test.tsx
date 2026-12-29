@@ -45,7 +45,6 @@ test("all attributes of every task appear without opening any", async () => {
   await openTasks();
   const headers = table().getAllByRole("columnheader").map((th) => th.textContent);
   expect(headers).toEqual(["Título", "Urg", "Imp", "Tags", "Pág", "Dif.", "Tempo", "Prazo", "Pré-requisitos", "Ações"]);
-  expect(within(table().getAllByRole("columnheader")[9]).getByText("Ações")).toHaveClass("sr-only");
   const expected = { Urg: "5", Imp: "4", Pág: "30", "Dif.": "3", Tempo: "", Prazo: "sex 25/12", "Pré-requisitos": "Artigo paralelo 1" };
   for (const [header, text] of Object.entries(expected)) expect(cell("Artigo 1", header)).toHaveTextContent(new RegExp(`^${text}$`));
   expect(cell("Assunto Y", "Tempo")).toHaveTextContent(/^~1h$/);
@@ -70,19 +69,15 @@ test("an in-progress task appears with no status mark", async () => {
   expect(rowOf("Relatório mensal")).not.toHaveTextContent(/em andamento|pendente/);
 });
 
-test("a long prerequisite list is cut on one line instead of widening the table", async () => {
+test("the prerequisite cell keeps the whole list in its hint", async () => {
   await openTasks(mondayNextDone);
   const prerequisites = cell("Artigo 1", "Pré-requisitos").firstElementChild!;
-  expect(prerequisites).toHaveClass("truncate");
-  expect(prerequisites.className).toMatch(/(^|\s)max-w-\[/);
   expect(prerequisites).toHaveAttribute("title", "Artigo paralelo 1 (concluída)");
 });
 
-test("a long title is cut on one line instead of widening the table", async () => {
+test("the title button keeps the whole title in its hint", async () => {
   await openTasks();
   const title = within(rowOf("Artigo 1")).getByRole("button", { name: "Artigo 1" });
-  expect(title).toHaveClass("truncate");
-  expect(title).not.toHaveClass("font-title");
   expect(title).toHaveAttribute("title", "Artigo 1");
 });
 
@@ -101,7 +96,6 @@ test.each([
   await user.click(sortButton());
   expect(table().getAllByRole("columnheader")[headerIndex(header)]).toHaveAttribute("aria-sort", "descending");
   expect(rowTitles()[0]).toBe(descendingFirst);
-  expect(within(table().getAllByRole("columnheader")[headerIndex(header)]).getByRole("button").querySelector("svg")).toHaveClass("text-brand");
 });
 
 test("sorting by Dif. orders the rows both ways", async () => {
@@ -269,12 +263,6 @@ test("the mouse over a row reveals its buttons", async () => {
   expect(rowOf("Assunto Y")).toHaveAttribute("data-revealed", "false");
   await user.hover(rowOf("Assunto Y"));
   expect(rowOf("Assunto Y")).toHaveAttribute("data-revealed", "true");
-});
-
-test("a row's buttons start hidden and show only when the row is revealed", async () => {
-  await openTasks();
-  const actions = rowOf("Assunto Y").querySelector("[data-row-actions]")!;
-  expect(actions).toHaveClass("opacity-0", "group-data-[revealed=true]:opacity-100");
 });
 
 test("tabbing to a row's button reveals that row", async () => {

@@ -4,6 +4,7 @@ import { prerequisiteLabelOf, tagsOfTask, titleOf } from "@/api/snapshot";
 import { URGENCY_MEANINGS, type RankedTask } from "@/api/types";
 import { ArticleAddressButton } from "@/components/ArticleLink";
 import { ImportanceBadge, UrgencyBadge } from "@/components/Badges";
+import { inheritedFrom } from "@/components/inheritance";
 import { TagBadge } from "@/components/TagBadges";
 import { Button } from "@/components/ui/button";
 import { DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -13,7 +14,7 @@ import { plainNotes } from "@/notes/format";
 import { FormattedNotes } from "@/notes/FormattedNotes";
 import { cn } from "@/lib/utils";
 import { DETAILS_BOX } from "./MoreDetails";
-import { inheritedFrom, taskFooter } from "./taskFacts";
+import { taskFooter } from "./taskFacts";
 
 const EMPTY = "—";
 
@@ -41,6 +42,8 @@ function Empty() {
   return <span className="text-muted-foreground">{EMPTY}</span>;
 }
 
+const besideOwnValue = (inheritance: string | null, own: number) => inheritance && `${inheritance} · própria: ${own}`;
+
 interface TaskViewProps {
   ranked: RankedTask;
   onEdit(): void;
@@ -51,8 +54,8 @@ export const TaskView = forwardRef<HTMLButtonElement, TaskViewProps>(function Ta
   const { snapshot } = useLibrary();
   const titles = titleOf(snapshot);
   const { task, effective } = ranked;
-  const urgencyInheritance = inheritedFrom(effective.urgencySource, task.urgency, titles);
-  const importanceInheritance = inheritedFrom(effective.importanceSource, task.importance, titles);
+  const urgencyInheritance = besideOwnValue(inheritedFrom(effective.urgencySource, titles), task.urgency);
+  const importanceInheritance = besideOwnValue(inheritedFrom(effective.importanceSource, titles), task.importance);
   const prerequisiteLabel = prerequisiteLabelOf(snapshot);
   const tags = tagsOfTask(snapshot, task);
   const detailsHeadingId = useId();

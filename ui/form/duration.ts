@@ -1,3 +1,5 @@
+import { twoDigits } from "@/format";
+
 export const DURATION_MESSAGE = "Use horas e minutos, como 03:00 para 3 horas.";
 export const DURATION_PLACEHOLDER = "hh:mm";
 
@@ -5,7 +7,6 @@ const DURATION = /^(\d+):([0-5]\d)$/;
 const PART_DIGITS = 2;
 
 const digitsOf = (text: string) => text.replace(/\D/g, "");
-const twoDigits = (value: number) => String(value).padStart(PART_DIGITS, "0");
 
 export function maskDuration(typed: string): string {
   const colon = typed.indexOf(":");
@@ -15,7 +16,7 @@ export function maskDuration(typed: string): string {
   }
   const hours = digitsOf(typed.slice(0, colon)).slice(0, PART_DIGITS);
   const minutes = digitsOf(typed.slice(colon + 1)).slice(0, PART_DIGITS);
-  return `${hours === "" ? "" : hours.padStart(PART_DIGITS, "0")}:${minutes}`;
+  return `${hours === "" ? "" : twoDigits(hours)}:${minutes}`;
 }
 
 export function minutesOfDuration(text: string): number | null {

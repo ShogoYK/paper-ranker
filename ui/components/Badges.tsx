@@ -1,5 +1,6 @@
 import type { ImportanceLevel, RankedTask, TaskId, UrgencyLevel } from "@/api/types";
 import { cn } from "@/lib/utils";
+import { inheritedFrom } from "./inheritance";
 
 const URGENCY_TONES: Record<number, string> = {
   5: "bg-urgency-5 text-urgency-5-foreground",
@@ -39,7 +40,7 @@ function Mark({ text, label, inherited, tone }: { text: string; label: string; i
 }
 
 function describe(name: string, value: number, source: TaskId | null, titleOf: BadgeProps["titleOf"]) {
-  return source ? `${name} ${value}, herdada de ${titleOf(source)}` : `${name} ${value}`;
+  return [`${name} ${value}`, inheritedFrom(source, titleOf)].filter(Boolean).join(", ");
 }
 
 export function UrgencyBadge({ ranked, titleOf, compact = false }: BadgeProps) {

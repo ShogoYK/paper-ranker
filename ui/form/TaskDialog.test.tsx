@@ -5,11 +5,12 @@ import { idOf, monday, mondayNextDone, tagIdOf } from "@/test/fixtures";
 import { openTasks, userTags } from "@/api/snapshot";
 import { DETAIL_FIELDS } from "./details";
 import type { Snapshot } from "@/api/types";
-import type { Call, Handlers } from "@/test/ipc";
+import { argsOf, type Call, type Handlers } from "@/test/ipc";
 import type { UserEvent } from "@testing-library/user-event";
+import { found } from "@/test/found";
 
 async function openApp(handlers: Handlers = {}, snapshot: Snapshot = monday) {
-  const rendered = renderApp({ snapshot, handlers: { ...acceptArticle, ...handlers } });
+  const rendered = renderApp({ snapshot, handlers });
   await screen.findByRole("tab", { name: "Recomendação" });
   return rendered;
 }
@@ -118,7 +119,7 @@ test("choosing a prerequisite by accent-free search", async () => {
   expect(prerequisites()).toHaveValue("");
   expect(prerequisites()).toHaveFocus();
   await user.click(dialog().getByRole("button", { name: "Criar tarefa" }));
-  const sent = calls.find((c) => c.cmd === "create_task")!.args as { draft: { prerequisites: string[] } };
+  const sent = argsOf(calls, "create_task") as { draft: { prerequisites: string[] } };
   expect(sent.draft.prerequisites).toEqual([idOf(monday, "Relatório mensal")]);
 });
 
@@ -155,7 +156,7 @@ test("prerequisites are chosen and removed with the keyboard alone", async () =>
   expect(screen.queryByRole("option")).not.toBeInTheDocument();
   expect(screen.getByRole("dialog")).toBeInTheDocument();
   await user.click(dialog().getByRole("button", { name: "Criar tarefa" }));
-  const sent = calls.find((c) => c.cmd === "create_task")!.args as { draft: { prerequisites: string[] } };
+  const sent = argsOf(calls, "create_task") as { draft: { prerequisites: string[] } };
   expect(sent.draft.prerequisites).toEqual([idOf(monday, secondTitle)]);
 });
 
@@ -188,7 +189,7 @@ test("a search with no match says so", async () => {
 test("a refused save keeps the form and shows the core message", async () => {
   const { user } = await openApp({
     update_task: () => {
-      throw "Esses pré-requisitos criariam uma dependência circular.";
+      throw { message: "Esses pré-requisitos criariam uma dependência circular." };
     },
   });
   await chooseFromTaskMenu(user, "Artigo paralelo 1", "Editar");
@@ -372,7 +373,7 @@ test("salvar sem abrir Mais detalhes mantém os detalhes da tarefa", async () =>
   const { user, calls } = await openApp({ update_task: () => monday });
   await chooseFromTaskMenu(user, "Artigo 1", "Editar");
   await user.click(dialog().getByRole("button", { name: "Salvar" }));
-  const sent = calls.find((c) => c.cmd === "update_task")!.args as { draft: { pages: number | null; difficulty: number | null; deadline: string | null } };
+  const sent = argsOf(calls, "update_task") as { draft: { pages: number | null; difficulty: number | null; deadline: string | null } };
   expect(sent.draft).toMatchObject({ pages: 30, difficulty: 3, deadline: "2026-12-25" });
 });
 
@@ -400,13 +401,13 @@ test("Mais detalhes contém exatamente os campos de DETAIL_FIELDS", async () => 
   const { user } = await openApp();
   await user.click(screen.getAllByRole("button", { name: "+ Nova tarefa" })[0]);
   await user.click(details());
-  const region = within(document.getElementById(details().getAttribute("aria-controls")!)!);
+  const region = within(found(document.getElementById(found(details().getAttribute("aria-controls")))));
   for (const field of DETAIL_FIELDS) {
     const { kind, name } = DETAIL_CONTROLS[field];
     expect(kind === "group" ? region.getByRole("group", { name }) : region.getByLabelText(name)).toBeVisible();
   }
   expect(region.getAllByRole("group")).toHaveLength(DETAIL_FIELDS.filter((field) => DETAIL_CONTROLS[field].kind === "group").length);
-  const regionElement = document.getElementById(details().getAttribute("aria-controls")!)!;
+  const regionElement = found(document.getElementById(found(details().getAttribute("aria-controls"))));
   const singleControls = regionElement.querySelectorAll("input:not([type=radio]), textarea, select");
   expect(singleControls).toHaveLength(DETAIL_FIELDS.filter((field) => DETAIL_CONTROLS[field].kind === "label").length);
 });
@@ -442,7 +443,7 @@ test("clicking the chosen difficulty again clears it, and saving sends no diffic
   await user.click(dense);
   for (const radio of group("Dificuldade").getAllByRole("radio")) expect(radio).not.toBeChecked();
   await user.click(dialog().getByRole("button", { name: "Salvar" }));
-  const sent = calls.find((c) => c.cmd === "update_task")!.args as { draft: { difficulty: number | null } };
+  const sent = argsOf(calls, "update_task") as { draft: { difficulty: number | null } };
   expect(sent.draft.difficulty).toBeNull();
 });
 
@@ -486,8 +487,7 @@ test("Tempo estimado stays empty when only Páginas and Dificuldade are filled",
   expect(minutes).toHaveValue("");
   expect(minutes).toHaveAttribute("placeholder", "hh:mm");
   await user.click(dialog().getByRole("button", { name: "Criar tarefa" }));
-  const created = calls.find((c) => c.cmd === "create_task");
-  expect((created!.args as { draft: object }).draft).toMatchObject({ pages: 8, difficulty: 2, minutes: null });
+  expect((argsOf(calls, "create_task") as { draft: object }).draft).toMatchObject({ pages: 8, difficulty: 2, minutes: null });
 });
 
 test("Tempo estimado takes hh:mm through a mask and saves minutes", async () => {
@@ -503,7 +503,7 @@ test("Tempo estimado takes hh:mm through a mask and saves minutes", async () => 
   await user.click(details());
   expect(details()).toHaveAccessibleName("Mais detalhes · ~3h");
   await user.click(dialog().getByRole("button", { name: "Criar tarefa" }));
-  expect((calls.find((c) => c.cmd === "create_task")!.args as { draft: object }).draft).toMatchObject({ minutes: 180 });
+  expect((argsOf(calls, "create_task") as { draft: object }).draft).toMatchObject({ minutes: 180 });
 });
 
 test("a half-typed Tempo estimado is caught before sending", async () => {
@@ -531,11 +531,10 @@ test("the editor has no delete button; deleting lives in the ⋯ menu", async ()
 
 const UNSUPPORTED_TYPE =
   "Tipo de arquivo não aceito. Use PDF, EPUB, DOC, DOCX, ODT, PPTX, TXT, MD ou HTML, ou um link que comece com http:// ou https://.";
-const ARTIGO_1_FILE = "C:\\Users\\Shogo\\Downloads\\artigo-1.pdf";
-const acceptArticle: Handlers = { check_article: ({ text }) => (text === "" ? null : text) };
+const ARTIGO_1_FILE = "C:\\Users\\estudante\\Downloads\\artigo-1.pdf";
 const article = () => dialog().getByLabelText("Artigo");
 const sentDraft = (calls: { cmd: string; args: unknown }[], cmd: "create_task" | "update_task") =>
-  (calls.find((c) => c.cmd === cmd)!.args as { draft: { article: string | null } }).draft;
+  (argsOf(calls, cmd) as { draft: { article: string | null } }).draft;
 
 async function startNewTask(user: ReturnType<typeof renderApp>["user"]) {
   await user.click(screen.getAllByRole("button", { name: "+ Nova tarefa" })[0]);
@@ -553,56 +552,119 @@ test("the Artigo field follows the mock: hint, example and the file button", asy
   expect(dialog().getByRole("button", { name: "Escolher arquivo…" })).toBeInTheDocument();
 });
 
-test("creating with a link checks it in the core and sends it in the draft", async () => {
+test("creating with a link sends it in the draft with one call", async () => {
   const { user, calls } = await openApp({ create_task: () => monday });
   await startNewTask(user);
   await user.type(article(), "https://doi.org/10.1590/s0102-311x2024000101");
   await user.click(dialog().getByRole("button", { name: "Criar tarefa" }));
-  const commandsSent = calls.map((c) => c.cmd);
-  expect(commandsSent.indexOf("check_article")).toBeLessThan(commandsSent.indexOf("create_task"));
-  expect(calls).toContainEqual({ cmd: "check_article", args: { text: "https://doi.org/10.1590/s0102-311x2024000101" } });
+  expect(calls.map((c) => c.cmd).filter((cmd) => cmd !== "get_snapshot")).toEqual(["create_task"]);
   expect(sentDraft(calls, "create_task").article).toBe("https://doi.org/10.1590/s0102-311x2024000101");
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });
 
-test("a quoted path is sent as the core normalized it", async () => {
+test("a refused article shows the core message under the field, from the save itself", async () => {
   const { user, calls } = await openApp({
-    check_article: ({ text }) => (text === '"C:\\Artigos\\a.pdf"' ? "C:\\Artigos\\a.pdf" : text),
-    create_task: () => monday,
-  });
-  await startNewTask(user);
-  await user.type(article(), '"C:\\Artigos\\a.pdf"');
-  await user.click(dialog().getByRole("button", { name: "Criar tarefa" }));
-  expect(sentDraft(calls, "create_task").article).toBe("C:\\Artigos\\a.pdf");
-});
-
-test("a refused article shows the core message under the field and saves nothing", async () => {
-  const { user, calls } = await openApp({
-    check_article: () => {
-      throw UNSUPPORTED_TYPE;
+    update_task: () => {
+      throw { field: "article", message: UNSUPPORTED_TYPE };
     },
-    create_task: () => monday,
   });
-  await startNewTask(user);
-  await user.type(article(), "C:\\Users\\Shogo\\Downloads\\instalar.exe");
-  await user.click(dialog().getByRole("button", { name: "Criar tarefa" }));
+  await chooseFromTaskMenu(user, "Artigo 1", "Editar");
+  await user.clear(article());
+  await user.type(article(), "C:\\Users\\estudante\\Downloads\\instalar.exe");
+  await user.click(dialog().getByRole("button", { name: "Salvar" }));
   expect(await screen.findByText(UNSUPPORTED_TYPE)).toBeInTheDocument();
   expect(article()).toHaveAttribute("aria-invalid", "true");
   expect(article()).toHaveAccessibleDescription(UNSUPPORTED_TYPE);
   expect(dialog().queryByRole("alert")).not.toBeInTheDocument();
-  expect(calls.some((c) => c.cmd === "create_task")).toBe(false);
-  expect(article()).toHaveValue("C:\\Users\\Shogo\\Downloads\\instalar.exe");
+  expect(calls.map((c) => c.cmd).filter((cmd) => cmd !== "get_snapshot")).toEqual(["update_task"]);
+  expect(article()).toHaveValue("C:\\Users\\estudante\\Downloads\\instalar.exe");
 });
 
-test("choosing a file puts its path in the field, checked only when saving", async () => {
+test("a refusal about the title appears under the title and leaves on the next save", async () => {
+  let attempts = 0;
+  const { user } = await openApp({
+    create_task: () => {
+      attempts += 1;
+      if (attempts === 1) throw { field: "title", message: "O título não pode ficar vazio." };
+      throw { message: "Os dados estão em uso." };
+    },
+  });
+  await startNewTask(user);
+  await user.click(dialog().getByRole("button", { name: "Criar tarefa" }));
+  expect(await dialog().findByText("O título não pode ficar vazio.")).toBeInTheDocument();
+  expect(dialog().getByLabelText("Título")).toHaveAccessibleDescription("O título não pode ficar vazio.");
+  expect(dialog().queryByRole("alert")).not.toBeInTheDocument();
+  await user.click(dialog().getByRole("button", { name: "Criar tarefa" }));
+  expect(await dialog().findByRole("alert")).toHaveTextContent("Os dados estão em uso.");
+  expect(dialog().queryByText("O título não pode ficar vazio.")).not.toBeInTheDocument();
+});
+
+test("a refusal about a field inside Mais detalhes opens the section", async () => {
+  const { user } = await openApp({
+    create_task: () => {
+      throw { field: "minutes", message: "O tempo estimado deve ser maior que zero." };
+    },
+  });
+  await startNewTask(user);
+  await user.click(dialog().getByRole("button", { name: "Criar tarefa" }));
+  expect(await dialog().findByText("O tempo estimado deve ser maior que zero.")).toBeInTheDocument();
+  expect(details()).toHaveAttribute("aria-expanded", "true");
+  expect(dialog().getByLabelText("Tempo estimado")).toHaveAccessibleDescription("O tempo estimado deve ser maior que zero.");
+});
+
+test("a refusal about an unknown tag appears under Tags", async () => {
+  const { user } = await openApp({
+    create_task: () => {
+      throw { field: "tags", message: "Uma das etiquetas escolhidas não existe." };
+    },
+  });
+  await startNewTask(user);
+  await user.click(dialog().getByRole("button", { name: "Criar tarefa" }));
+  expect(await dialog().findByText("Uma das etiquetas escolhidas não existe.")).toBeInTheDocument();
+  const tags = dialog().getByRole("combobox", { name: "Tags" });
+  expect(tags).toHaveAttribute("aria-invalid", "true");
+  expect(tags).toHaveAccessibleDescription("Uma das etiquetas escolhidas não existe.");
+  expect(dialog().queryByRole("alert")).not.toBeInTheDocument();
+});
+
+test("a refusal naming a field the form does not have still shows its message", async () => {
+  const { user } = await openApp({
+    create_task: () => {
+      throw { field: "campoNovo", message: "Algo que o formulário não conhece." };
+    },
+  });
+  await startNewTask(user);
+  await user.click(dialog().getByRole("button", { name: "Criar tarefa" }));
+  expect(await dialog().findByRole("alert")).toHaveTextContent("Algo que o formulário não conhece.");
+});
+
+test("the form cannot be closed while the save is in flight", async () => {
+  let refuse = () => {};
+  const { user } = await openApp({
+    create_task: () => new Promise((_, reject) => (refuse = () => reject({ message: "Os dados estão em uso." }))),
+  });
+  await startNewTask(user);
+  await user.click(dialog().getByRole("button", { name: "Criar tarefa" }));
+  const cancel = dialog().getByRole("button", { name: "Cancelar" });
+  expect(cancel).toBeDisabled();
+  await user.click(cancel);
+  await user.keyboard("{Escape}");
+  expect(screen.getByRole("dialog", { name: "Nova tarefa" })).toBeInTheDocument();
+  await act(async () => refuse());
+  expect(await dialog().findByRole("alert")).toHaveTextContent("Os dados estão em uso.");
+  expect(cancel).toBeEnabled();
+  await user.keyboard("{Escape}");
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+});
+
+test("choosing a file puts its path in the field, sent only when saving", async () => {
   const { user, calls } = await openApp({ pick_article: () => ARTIGO_1_FILE, create_task: () => monday });
   await startNewTask(user);
   await user.click(dialog().getByRole("button", { name: "Escolher arquivo…" }));
   await vi.waitFor(() => expect(article()).toHaveValue(ARTIGO_1_FILE));
   expect(article()).toHaveAttribute("title", ARTIGO_1_FILE);
-  expect(calls.some((c) => c.cmd === "check_article")).toBe(false);
+  expect(calls.some((c) => c.cmd === "create_task")).toBe(false);
   await user.click(dialog().getByRole("button", { name: "Criar tarefa" }));
-  expect(calls).toContainEqual({ cmd: "check_article", args: { text: ARTIGO_1_FILE } });
   expect(sentDraft(calls, "create_task").article).toBe(ARTIGO_1_FILE);
 });
 
@@ -633,42 +695,19 @@ test("clearing the article saves the task without one", async () => {
   expect(sentDraft(calls, "update_task").article).toBeNull();
 });
 
-test("while the core checks the article, saving is disabled", async () => {
+test("while the save is in flight, saving is disabled", async () => {
   let release = () => {};
   const { user, calls } = await openApp({
-    check_article: ({ text }) => new Promise((resolve) => (release = () => resolve(text))),
-    create_task: () => monday,
+    create_task: () => new Promise((resolve) => (release = () => resolve(monday))),
   });
   await startNewTask(user);
-  await user.type(article(), "https://exemplo.org/a");
   const create = dialog().getByRole("button", { name: "Criar tarefa" });
   await user.click(create);
   await vi.waitFor(() => expect(create).toBeDisabled());
   await user.click(create);
-  expect(calls.filter((c) => c.cmd === "check_article")).toHaveLength(1);
-  await act(async () => release());
   expect(calls.filter((c) => c.cmd === "create_task")).toHaveLength(1);
+  await act(async () => release());
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-});
-
-test("closing the form while the core checks the article saves nothing", async () => {
-  for (const close of ["Cancelar", "Escape"]) {
-    let release = () => {};
-    const { user, calls, unmount } = await openApp({
-      check_article: ({ text }) => new Promise((resolve) => (release = () => resolve(text))),
-      create_task: () => monday,
-      update_task: () => monday,
-    });
-    await chooseFromTaskMenu(user, "Artigo 1", "Editar");
-    await user.click(dialog().getByRole("button", { name: "Salvar" }));
-    await vi.waitFor(() => expect(calls.some((c) => c.cmd === "check_article")).toBe(true));
-    if (close === "Escape") await user.keyboard("{Escape}");
-    else await user.click(dialog().getByRole("button", { name: "Cancelar" }));
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    await act(async () => release());
-    expect(calls.some((c) => c.cmd === "update_task" || c.cmd === "create_task")).toBe(false);
-    unmount();
-  }
 });
 
 async function openNewTask(user: UserEvent) {
@@ -843,7 +882,7 @@ test.each([
 });
 
 const tagField = () => dialog().getByRole("combobox", { name: "Tags" });
-const chipNames = () => [...dialog().getByLabelText("Tags").closest("[data-chip-field]")!.querySelectorAll("[role=img]")].map((chip) => chip.textContent);
+const chipNames = () => [...found(dialog().getByLabelText("Tags").closest("[data-chip-field]")).querySelectorAll("[role=img]")].map((chip) => chip.textContent);
 
 test("choosing Teoria with the keyboard and saving sends its id", async () => {
   const { user, calls } = await openApp({ create_task: () => monday });
@@ -857,7 +896,7 @@ test("choosing Teoria with the keyboard and saving sends its id", async () => {
   expect(chipNames()).toEqual(["Teoria"]);
   expect(tagField()).toHaveValue("");
   await user.click(dialog().getByRole("button", { name: "Criar tarefa" }));
-  const sent = calls.find((c) => c.cmd === "create_task")!.args as { draft: { tags: string[] } };
+  const sent = argsOf(calls, "create_task") as { draft: { tags: string[] } };
   expect(sent.draft.tags).toEqual([tagIdOf(monday, "Teoria")]);
 });
 
@@ -881,7 +920,7 @@ test("editing Artigo 1 opens with its tags and Backspace takes the last one off"
   await user.click(dialog().getByRole("button", { name: "Remover “Fichamento”" }));
   expect(chipNames()).toEqual(["Metodologia"]);
   await user.click(dialog().getByRole("button", { name: "Salvar" }));
-  const sent = calls.find((c) => c.cmd === "update_task")!.args as { draft: { tags: string[] } };
+  const sent = argsOf(calls, "update_task") as { draft: { tags: string[] } };
   expect(sent.draft.tags).toEqual([tagIdOf(monday, "Metodologia")]);
 });
 
@@ -891,7 +930,7 @@ test("the extra checkbox and the tags field build one tag list", async () => {
   await user.click(dialog().getByRole("checkbox", { name: "Conhecimento extra" }));
   await user.type(tagField(), "teoria{Enter}");
   await user.click(dialog().getByRole("button", { name: "Criar tarefa" }));
-  const sent = calls.find((c) => c.cmd === "create_task")!.args as { draft: { tags: string[] } };
+  const sent = argsOf(calls, "create_task") as { draft: { tags: string[] } };
   expect(sent.draft.tags).toEqual(["00000000-0000-0000-0000-000000000001", tagIdOf(monday, "Teoria")]);
 });
 
@@ -918,14 +957,14 @@ test("typing a new name and Enter creates the tag with the next rotation color a
   expect(await screen.findByRole("img", { name: "Tag Epistemologia" })).toBeInTheDocument();
   expect(chipNames()).toEqual(["Epistemologia"]);
   await user.click(dialog().getByRole("button", { name: "Criar tarefa" }));
-  const sent = calls.find((c) => c.cmd === "create_task")!.args as { draft: { tags: string[] } };
+  const sent = argsOf(calls, "create_task") as { draft: { tags: string[] } };
   expect(sent.draft.tags).toEqual([epistemologia.id]);
 });
 
 test("a refused tag shows the core message in the field and nothing is added", async () => {
   const { user } = await openApp({
     create_tag: () => {
-      throw "Já existe uma tag com esse nome.";
+      throw { message: "Já existe uma tag com esse nome." };
     },
   });
   await startNewTask(user);

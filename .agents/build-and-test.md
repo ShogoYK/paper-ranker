@@ -17,6 +17,7 @@ Avisos do Rust falham o gate: clippy roda com `-D warnings`, e dependência decl
 - **Comandos Tauri:** `src-tauri/tests/`; os comandos são invocados pelo IPC do `tauri::test`, sem abrir janela real.
 - **Interface:** `*.test.tsx` ao lado do componente em `ui/`, consultando a tela por papel e texto, como a usuária enxerga. Os retratos usados vêm de `ui/fixtures/`, gerados pelo core (ver `.agents/ui.md`).
 - **Contrato UI ↔ core:** `crates/pr-core/tests/ui_contract.rs` falha se o JSON do retrato mudar sem as fixtures serem regeradas.
+- **Erros do Rust:** o texto pt-BR de cada variante é conferido uma vez, no teste de mensagens do crate que define o enum; os outros testes comparam a variante (no IPC, pelo `Display` dela).
 
 ## Verificar o app de verdade
 
@@ -28,6 +29,7 @@ Avisos do Rust falham o gate: clippy roda com `-D warnings`, e dependência decl
 
 - só NSIS, instalação por usuário (`%LOCALAPPDATA%\Paper Ranker`, sem administrador), em pt-BR;
 - WebView2 embutido em modo `offlineInstaller`, por isso o instalador tem centenas de MiB: instalar não depende de rede;
+- sem assinatura de código, por isso o SmartScreen avisa (o guia de quem usa explica);
 - o runtime do C++ entra estático no binário (padrão do Tauri, `build.windows.staticVCRuntime`). O `.exe` importa só a UCRT (`api-ms-win-crt-*`), que vem no Windows 10 e 11, e não `vcruntime140.dll`.
 
 A versão do app vive só em `src-tauri/Cargo.toml`. O `tauri.conf.json` não tem a chave `version`, então o Tauri usa a do crate.
@@ -46,8 +48,6 @@ Versionamento semântico (`MAJOR.MINOR.PATCH`), com a versão em `src-tauri/Carg
 2. `npm run check` e `npm run bundle`;
 3. `git tag -a v<versão> -m "Paper Ranker <versão>"` e `git push origin v<versão>`;
 4. `gh release create v<versão> <instalador> --title "Paper Ranker <versão>" --notes "..."`. Anexe o instalador com um nome sem espaço (`PaperRanker_<versão>_x64-setup.exe`), porque o GitHub troca espaços por pontos.
-
-A primeira release é a `v1.0.0`.
 
 ## Windows
 

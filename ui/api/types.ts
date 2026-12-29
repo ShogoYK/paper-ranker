@@ -54,6 +54,7 @@ export interface RankedTask {
   effective: Effective;
   queuePosition: number | null;
   actions: Action[];
+  affectedByDeletion: TaskId[];
 }
 
 export interface Snapshot {
@@ -86,3 +87,10 @@ export interface BackupSummary {
 export const EXTRA_TAG_ID = "00000000-0000-0000-0000-000000000001";
 
 export const EMPTY_SNAPSHOT: Snapshot = { inProgress: [], queue: [], extras: [], done: [], tags: [] };
+
+export type DraftField = "title" | "urgency" | "importance" | "tags" | "pages" | "difficulty" | "minutes" | "article";
+
+export interface CommandError {
+  field?: DraftField;
+  message: string;
+}

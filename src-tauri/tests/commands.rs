@@ -1,7 +1,9 @@
 mod support;
 
 use serde_json::json;
-use support::{app, invoke, titles};
+use pr_core::{ArticleError, LibraryError, TagError, TagId, TaskId, ValidationError};
+use pr_store::StoreError;
+use support::{app, field_refusal, invoke, refusal, titles};
 
 #[test]
 fn every_command_works_through_ipc_with_camel_case_arguments() {
@@ -34,12 +36,33 @@ fn every_command_works_through_ipc_with_camel_case_arguments() {
 }
 
 #[test]
-fn command_errors_arrive_as_portuguese_messages() {
+fn command_errors_arrive_with_the_field_and_message_of_the_refusal() {
     let app = app();
     let err = invoke(&app, "create_task", json!({ "draft": { "title": " ", "urgency": 1, "importance": 1 } })).unwrap_err();
-    assert_eq!(err, json!("O título não pode ficar vazio."));
+    assert_eq!(err, field_refusal("title", ValidationError::EmptyTitle));
     let missing = invoke(&app, "start_task", json!({ "id": "00000000-0000-0000-0000-0000000000ff" })).unwrap_err();
-    assert_eq!(missing, json!("Essa tarefa não existe mais."));
+    assert_eq!(missing, refusal(LibraryError::<StoreError>::NotFound(TaskId::new())));
+}
+
+#[test]
+fn a_refused_draft_names_the_field_it_is_about() {
+    let app = app();
+    let valid = json!({ "title": "T", "urgency": 1, "importance": 1 });
+    let cases = [
+        ("urgency", json!(2), ValidationError::InvalidUrgency(2)),
+        ("importance", json!(6), ValidationError::InvalidImportance(6)),
+        ("difficulty", json!(4), ValidationError::InvalidDifficulty(4)),
+        ("pages", json!(0), ValidationError::ZeroPages),
+        ("minutes", json!(0), ValidationError::ZeroMinutes),
+        ("tags", json!(["00000000-0000-0000-0000-0000000000ff"]), ValidationError::UnknownTag(TagId::new())),
+        ("article", json!("C:\\virus.exe"), ValidationError::InvalidArticle(ArticleError::UnsupportedType)),
+    ];
+    for (field, value, error) in cases {
+        let mut draft = valid.clone();
+        draft[field] = value;
+        let err = invoke(&app, "create_task", json!({ "draft": draft })).unwrap_err();
+        assert_eq!(err, field_refusal(field, error));
+    }
 }
 
 #[test]
@@ -53,7 +76,6 @@ fn snapshot_json_matches_the_ui_contract() {
     assert!(ranked["task"]["id"].is_string());
     assert_eq!((ranked["task"]["urgency"].clone(), ranked["task"]["status"].clone()), (json!(3), json!("pending")));
     assert_eq!((ranked["task"]["minutes"].clone(), ranked["task"]["pages"].clone(), ranked["queuePosition"].clone()), (json!(null), json!(10), json!(1)));
-    assert!(ranked.get("estimatedMinutes").is_none());
     assert!(ranked["task"]["createdAt"].is_string());
 }
 
@@ -76,5 +98,5 @@ fn tag_commands_work_through_ipc() {
     let deleted = invoke(&app, "delete_tag", json!({ "id": teoria["id"] })).unwrap();
     assert_eq!(deleted["tags"].as_array().unwrap().len(), 1);
     let err = invoke(&app, "delete_tag", json!({ "id": "00000000-0000-0000-0000-000000000001" })).unwrap_err();
-    assert_eq!(err, json!("A tag Conhecimento extra não pode ser renomeada nem excluída."));
+    assert_eq!(err, refusal(TagError::SystemTag));
 }

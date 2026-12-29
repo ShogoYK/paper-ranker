@@ -2,6 +2,9 @@ pub mod backend;
 mod backup_file;
 mod commands;
 pub mod desktop;
+pub mod error;
+
+pub use backup_file::backup_file_name;
 
 use std::sync::Mutex;
 
@@ -15,7 +18,6 @@ pub fn with_commands<R: Runtime>(builder: Builder<R>) -> Builder<R> {
         commands::get_snapshot,
         commands::create_task,
         commands::update_task,
-        commands::check_article,
         commands::open_article,
         commands::pick_article,
         commands::start_task,
@@ -29,6 +31,7 @@ pub fn with_commands<R: Runtime>(builder: Builder<R>) -> Builder<R> {
         commands::export_backup,
         commands::inspect_backup,
         commands::import_backup,
+        commands::cancel_import,
         commands::damaged_database,
         commands::set_aside_damaged_database,
     ])

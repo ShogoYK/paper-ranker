@@ -83,10 +83,9 @@ fn failed_copy_does_not_migrate_nor_change_anything() {
 
     let err = SqliteStore::open_migrating(&path, ONE_PENDING, moment()).err().unwrap();
 
-    assert!(matches!(err, StoreError::SafetyCopy { .. }), "{err:?}");
-    let message = err.to_string();
-    assert!(message.starts_with("Não foi possível guardar uma cópia dos dados antes de atualizá-los."), "{message}");
-    assert!(message.contains(&dated_copy_name()) && message.contains("já existe"), "{message}");
+    let StoreError::SafetyCopy { target, reason } = &err else { panic!("{err:?}") };
+    assert!(target.ends_with(dated_copy_name()), "{target:?}");
+    assert!(reason.contains("já existe"), "{reason}");
     assert_eq!(std::fs::read(&path).unwrap(), before);
     for name in &taken {
         assert_eq!(std::fs::read_to_string(dir.path().join(name)).unwrap(), "ocupado");
@@ -115,7 +114,7 @@ fn copy_is_kept_when_the_migration_itself_fails() {
     let path = v1_database(&dir);
     let original = contents(&path);
 
-    assert!(SqliteStore::open_migrating(&path, BROKEN_PENDING, moment()).is_err());
+    assert!(matches!(SqliteStore::open_migrating(&path, BROKEN_PENDING, moment()), Err(StoreError::Sqlite(_))));
 
     assert_eq!(contents(&path), original);
     assert_eq!(contents(&dir.path().join("paper-ranker.db.v1.bak")), original);

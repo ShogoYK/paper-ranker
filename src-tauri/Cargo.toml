@@ -18,6 +18,7 @@ tauri-plugin-opener = "2"
 pr-core = { path = "../crates/pr-core" }
 pr-store = { path = "../crates/pr-store" }
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+serde = { version = "1", features = ["derive"] }
 
 [dev-dependencies]
 pr-core = { path = "../crates/pr-core", features = ["testing"] }

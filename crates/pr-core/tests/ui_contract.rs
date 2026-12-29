@@ -43,9 +43,9 @@ impl Monday {
         Self { tasks, tags: monday_tags() }
             .with("Artigo 1", |t| t.notes = "Ler com o **caderno** ao *lado*".to_string())
             .with("Relatório mensal", |t| t.notes = "Mandar para a **orientadora** até *quarta*".to_string())
-            .with("Artigo 1", |t| t.article = Some(r"C:\Users\Shogo\Downloads\artigo-1.pdf".to_string()))
+            .with("Artigo 1", |t| t.article = Some(r"C:\Users\estudante\Downloads\artigo-1.pdf".to_string()))
             .with("Artigo paralelo 1", |t| t.article = Some("https://doi.org/10.1590/s0102-311x2024000101".to_string()))
-            .with("Curiosidade Foucault", |t| t.article = Some(r"C:\Users\Shogo\Downloads\foucault-vigiar-e-punir.epub".to_string()))
+            .with("Curiosidade Foucault", |t| t.article = Some(r"C:\Users\estudante\Downloads\foucault-vigiar-e-punir.epub".to_string()))
             .with("Assunto Y", |t| t.minutes = Some(60))
             .with("Artigo paralelo 1", tagged(&["Metodologia", "Sociologia"]))
             .with("Artigo 1", tagged(&["Fichamento", "Metodologia", "Sociologia"]))
@@ -60,7 +60,7 @@ impl Monday {
     }
 
     fn snapshot(&self) -> Snapshot {
-        Snapshot { tags: self.tags.clone(), ..snapshot(&self.tasks) }
+        snapshot(&self.tasks, &self.tags)
     }
 }
 
@@ -106,7 +106,7 @@ fn monday_with_relatorio_started_matches_the_core() {
 fn monday_with_two_started_matches_the_core() {
     let s = Monday::new()
         .with("Relatório mensal", |t| t.start().unwrap())
-        .with("Relatório mensal", |t| t.article = Some(r"C:\Users\Shogo\Documents\relatorio-novembro.docx".to_string()))
+        .with("Relatório mensal", |t| t.article = Some(r"C:\Users\estudante\Documents\relatorio-novembro.docx".to_string()))
         .with("Assunto X", |t| t.start().unwrap())
         .snapshot();
     assert_eq!(titles(&s.in_progress), ["Relatório mensal", "Assunto X"]);

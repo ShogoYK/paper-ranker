@@ -2,10 +2,24 @@ use std::fs::OpenOptions;
 use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
 
+use chrono::{DateTime, TimeZone};
 use pr_core::{Backup, BackupError};
 use pr_store::sibling_with_suffix;
 
+use crate::desktop::FileDialog;
+
 const UNCHANGED: &str = "Os dados atuais não foram alterados.";
+
+pub const EXPORT_DIALOG: FileDialog<'static> = dialog("Exportar dados do Paper Ranker");
+pub const IMPORT_DIALOG: FileDialog<'static> = dialog("Importar backup do Paper Ranker");
+
+const fn dialog(title: &'static str) -> FileDialog<'static> {
+    FileDialog { title: Some(title), filter: "Backup do Paper Ranker", extensions: &["json"] }
+}
+
+pub fn backup_file_name<Tz: TimeZone>(now: DateTime<Tz>) -> String {
+    format!("paper-ranker-backup-{}.json", now.date_naive().format("%Y-%m-%d"))
+}
 
 pub fn read(path: &Path) -> Result<Backup, String> {
     let bytes = std::fs::read(path).map_err(|e| format!("Não foi possível ler o arquivo {}: {e}. {UNCHANGED}", path.display()))?;

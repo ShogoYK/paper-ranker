@@ -4,10 +4,11 @@ mod recording;
 
 use std::path::{Path, PathBuf};
 
-use pr_core::{ArticleError, ARTICLE_EXTENSIONS};
-use recording::{recorded, DesktopCall};
+use pr_core::{ArticleError, LibraryError, TaskId, ARTICLE_EXTENSIONS};
+use pr_store::StoreError;
+use recording::{recorded, DesktopCall, Dialog, RecordingDesktop};
 use serde_json::{json, Value};
-use support::{app, app_in, invoke, titles, App};
+use support::{app, field_refusal, invoke, refusal, titles, App};
 
 fn create_with_article(app: &App, title: &str, article: Value) -> Value {
     let snapshot = invoke(app, "create_task", json!({ "draft": { "title": title, "urgency": 3, "importance": 3, "article": article } })).unwrap();
@@ -22,15 +23,22 @@ fn article_file(app: &App, name: &str) -> PathBuf {
     path
 }
 
-fn store_article_outside_the_rule(app: &App, stored: &str) -> Value {
+fn store_article_outside_the_rule(app: &App, desktop: &RecordingDesktop, stored: &str) -> Value {
     let id = create_with_article(app, "Artigo 1", json!("https://exemplo.org/artigo"));
     let path = app.data_dir().join("b.json");
-    invoke(app, "export_backup", json!({ "path": path })).unwrap();
+    desktop.choose(Some(path.clone()));
+    invoke(app, "export_backup", json!({})).unwrap();
     let mut backup: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
     backup["tasks"][0]["article"] = json!(stored);
     std::fs::write(&path, backup.to_string()).unwrap();
-    invoke(app, "import_backup", json!({ "path": path })).unwrap();
+    invoke(app, "inspect_backup", json!({})).unwrap();
+    invoke(app, "import_backup", json!({})).unwrap();
     id
+}
+
+fn opened(desktop: &RecordingDesktop) -> Vec<DesktopCall> {
+    let opens = |call: &DesktopCall| matches!(call, DesktopCall::OpenUrl(_) | DesktopCall::OpenPath(_));
+    desktop.calls().into_iter().filter(opens).collect()
 }
 
 fn snapshot(app: &App) -> Value {
@@ -38,24 +46,17 @@ fn snapshot(app: &App) -> Value {
 }
 
 #[test]
-fn check_article_normalizes_accepts_and_refuses_in_portuguese() {
+fn saving_normalizes_the_article_and_refuses_it_under_its_field() {
     let app = app();
-    assert_eq!(invoke(&app, "check_article", json!({ "text": "  \"C:\\Artigos\\a.pdf\"  " })).unwrap(), json!(r"C:\Artigos\a.pdf"));
-    assert_eq!(invoke(&app, "check_article", json!({ "text": "https://exemplo.org/a" })).unwrap(), json!("https://exemplo.org/a"));
-    assert_eq!(invoke(&app, "check_article", json!({ "text": "   " })).unwrap(), Value::Null);
-    let refused = invoke(&app, "check_article", json!({ "text": r"C:\Programas\virus.exe" })).unwrap_err();
-    assert_eq!(refused, json!(ArticleError::UnsupportedType.to_string()));
-    let relative = invoke(&app, "check_article", json!({ "text": r"Artigos\a.pdf" })).unwrap_err();
-    assert_eq!(relative, json!(ArticleError::RelativePath.to_string()));
-}
-
-#[test]
-fn check_article_answers_even_when_the_data_does_not_open() {
-    let dir = tempfile::tempdir().unwrap();
-    std::fs::write(dir.path().join("paper-ranker.db"), b"isto nao e um banco de dados".repeat(200)).unwrap();
-    let app = app_in(dir);
-    assert!(invoke(&app, "get_snapshot", json!({})).is_err());
-    assert_eq!(invoke(&app, "check_article", json!({ "text": "https://exemplo.org/a" })).unwrap(), json!("https://exemplo.org/a"));
+    let id = create_with_article(&app, "Artigo 1", json!("  \"C:\\Artigos\\a.pdf\"  "));
+    assert_eq!(snapshot(&app)["queue"][0]["task"]["article"], json!(r"C:\Artigos\a.pdf"));
+    let before = snapshot(&app);
+    for (text, error) in [(r"C:\Programas\virus.exe", ArticleError::UnsupportedType), (r"Artigos\a.pdf", ArticleError::RelativePath)] {
+        let draft = json!({ "title": "Artigo 1", "urgency": 3, "importance": 3, "article": text });
+        let refused = invoke(&app, "update_task", json!({ "id": id, "draft": draft })).unwrap_err();
+        assert_eq!(refused, field_refusal("article", error));
+    }
+    assert_eq!(snapshot(&app), before);
 }
 
 #[test]
@@ -90,7 +91,7 @@ fn open_article_reports_a_missing_file_without_asking_the_system() {
         "Arquivo não encontrado: {}. Ele pode ter sido movido ou apagado. Edite a tarefa para apontar o novo lugar.",
         file.display()
     );
-    assert_eq!(err, json!(expected));
+    assert_eq!(err, refusal(expected));
     assert_eq!(desktop.calls(), []);
 }
 
@@ -99,7 +100,7 @@ fn open_article_refuses_a_task_without_article() {
     let (app, desktop) = recorded();
     let id = create_with_article(&app, "Sem artigo", Value::Null);
     let err = invoke(&app, "open_article", json!({ "id": id })).unwrap_err();
-    assert_eq!(err, json!("Essa tarefa não tem artigo."));
+    assert_eq!(err, refusal("Essa tarefa não tem artigo."));
     assert_eq!(desktop.calls(), []);
 }
 
@@ -108,47 +109,51 @@ fn open_article_refuses_a_stored_executable_without_asking_the_system() {
     let (app, desktop) = recorded();
     let program = app.data_dir().join("virus.exe");
     std::fs::write(&program, b"MZ").unwrap();
-    let id = store_article_outside_the_rule(&app, program.to_str().unwrap());
+    let id = store_article_outside_the_rule(&app, &desktop, program.to_str().unwrap());
     let err = invoke(&app, "open_article", json!({ "id": id })).unwrap_err();
-    assert_eq!(err, json!(ArticleError::UnsupportedType.to_string()));
-    assert_eq!(desktop.calls(), []);
+    assert_eq!(err, field_refusal("article", ArticleError::UnsupportedType));
+    assert_eq!(opened(&desktop), []);
 }
 
 #[test]
 fn open_article_refuses_a_stored_network_path_without_asking_the_system() {
     let (app, desktop) = recorded();
-    let id = store_article_outside_the_rule(&app, r"\\servidor\pasta\a.pdf");
+    let id = store_article_outside_the_rule(&app, &desktop, r"\\servidor\pasta\a.pdf");
     let err = invoke(&app, "open_article", json!({ "id": id })).unwrap_err();
-    assert_eq!(err, json!(ArticleError::NetworkPath.to_string()));
-    assert_eq!(desktop.calls(), []);
+    assert_eq!(err, field_refusal("article", ArticleError::NetworkPath));
+    assert_eq!(opened(&desktop), []);
 }
 
 #[test]
 fn open_article_refuses_a_stored_link_with_another_scheme() {
     let (app, desktop) = recorded();
-    let id = store_article_outside_the_rule(&app, "file:///C:/Artigos/a.pdf");
+    let id = store_article_outside_the_rule(&app, &desktop, "file:///C:/Artigos/a.pdf");
     let err = invoke(&app, "open_article", json!({ "id": id })).unwrap_err();
-    assert_eq!(err, json!(ArticleError::Unrecognized.to_string()));
-    assert_eq!(desktop.calls(), []);
+    assert_eq!(err, field_refusal("article", ArticleError::Unrecognized));
+    assert_eq!(opened(&desktop), []);
 }
 
 #[test]
 fn open_article_of_an_unknown_task_is_refused() {
     let (app, desktop) = recorded();
     let err = invoke(&app, "open_article", json!({ "id": "00000000-0000-0000-0000-0000000000ff" })).unwrap_err();
-    assert_eq!(err, json!("Essa tarefa não existe mais."));
+    assert_eq!(err, refusal(LibraryError::<StoreError>::NotFound(TaskId::new())));
     assert_eq!(desktop.calls(), []);
 }
 
 fn picker_with_core_extensions() -> DesktopCall {
-    DesktopCall::PickFile { filter: "Artigo".to_string(), extensions: ARTICLE_EXTENSIONS.iter().map(|e| e.to_string()).collect() }
+    DesktopCall::PickFile(Dialog {
+        title: None,
+        filter: "Artigo".to_string(),
+        extensions: ARTICLE_EXTENSIONS.iter().map(|e| e.to_string()).collect(),
+    })
 }
 
 #[test]
 fn pick_article_returns_the_chosen_path_with_the_core_filter() {
     let (app, desktop) = recorded();
     let chosen = Path::new(r"C:\Artigos\escolhido.pdf").to_path_buf();
-    *desktop.choice.lock().unwrap() = Some(chosen.clone());
+    desktop.choose(Some(chosen.clone()));
     assert_eq!(invoke(&app, "pick_article", json!({})).unwrap(), json!(chosen));
     assert_eq!(desktop.calls(), [picker_with_core_extensions()]);
 }

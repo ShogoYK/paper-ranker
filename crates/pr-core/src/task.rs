@@ -249,7 +249,7 @@ impl Task {
         Ok(())
     }
 
-    pub fn validated(self) -> Result<Task, ValidationError> {
+    pub fn validated_keeping_article_as_given(self) -> Result<Task, ValidationError> {
         if (self.status == Status::Done) != self.completed_at.is_some() {
             return Err(ValidationError::CompletionMismatch);
         }
@@ -282,6 +282,19 @@ impl Task {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum DraftField {
+    Title,
+    Urgency,
+    Importance,
+    Tags,
+    Pages,
+    Difficulty,
+    Minutes,
+    Article,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ValidationError {
     EmptyTitle,
@@ -293,6 +306,22 @@ pub enum ValidationError {
     UnknownTag(TagId),
     CompletionMismatch,
     InvalidArticle(ArticleError),
+}
+
+impl ValidationError {
+    pub fn field(&self) -> Option<DraftField> {
+        match self {
+            Self::EmptyTitle => Some(DraftField::Title),
+            Self::InvalidUrgency(_) => Some(DraftField::Urgency),
+            Self::InvalidImportance(_) => Some(DraftField::Importance),
+            Self::InvalidDifficulty(_) => Some(DraftField::Difficulty),
+            Self::ZeroPages => Some(DraftField::Pages),
+            Self::ZeroMinutes => Some(DraftField::Minutes),
+            Self::UnknownTag(_) => Some(DraftField::Tags),
+            Self::InvalidArticle(_) => Some(DraftField::Article),
+            Self::CompletionMismatch => None,
+        }
+    }
 }
 
 impl fmt::Display for ValidationError {

@@ -1,56 +1,45 @@
 import { useState } from "react";
 import { Download, Settings, Tag, Upload } from "lucide-react";
 import { commands } from "@/api/commands";
-import { chooseBackupFile, chooseExportPath } from "@/api/files";
 import { allTasks } from "@/api/snapshot";
-import type { BackupSummary } from "@/api/types";
+import type { BackupSummary, CommandError } from "@/api/types";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { countTasks } from "@/format";
-import { messageOf, useLibrary } from "@/library/LibraryProvider";
+import { useLibrary } from "@/library/LibraryProvider";
 import { useDialogs } from "@/dialogs/DialogsProvider";
 import { ConfirmImport } from "./ConfirmImport";
-
-interface PendingImport {
-  path: string;
-  summary: BackupSummary;
-}
 
 export function BackupMenu() {
   const library = useLibrary();
   const dialogs = useDialogs();
   const [notice, setNotice] = useState<string | null>(null);
-  const [pending, setPending] = useState<PendingImport | null>(null);
+  const [pending, setPending] = useState<BackupSummary | null>(null);
   const [importing, setImporting] = useState(false);
 
-  const exportData = async () => {
+  const reportRefusal = (refusal: CommandError) => library.reportError(refusal.message);
+
+  const exportData = () => {
     setNotice(null);
-    try {
-      const path = await chooseExportPath(new Date());
-      if (path === null) return;
-      await commands.exportBackup(path);
-      setNotice(`Backup salvo em ${path}.`);
-    } catch (reason) {
-      library.reportError(messageOf(reason));
-    }
+    return commands.exportBackup().then((path) => {
+      if (path !== null) setNotice(`Backup salvo em ${path}.`);
+    }, reportRefusal);
   };
 
-  const chooseImport = async () => {
+  const chooseImport = () => {
     setNotice(null);
-    try {
-      const path = await chooseBackupFile();
-      if (path === null) return;
-      setPending({ path, summary: await commands.inspectBackup(path) });
-    } catch (reason) {
-      library.reportError(messageOf(reason));
-    }
+    return commands.inspectBackup().then(setPending, reportRefusal);
   };
 
-  const confirmImport = async ({ path, summary }: PendingImport) => {
+  const cancelImport = () => {
+    setPending(null);
+    return commands.cancelImport().catch(reportRefusal);
+  };
+
+  const confirmImport = async (summary: BackupSummary) => {
     setImporting(true);
-    const outcome = await library.importBackup(path);
+    const outcome = await library.importBackup();
     setImporting(false);
-    if (outcome.kind === "ignored") return;
     setPending(null);
     if (outcome.kind === "done") {
       library.dismissError();
@@ -90,11 +79,11 @@ export function BackupMenu() {
       </DropdownMenu>
       {pending && (
         <ConfirmImport
-          summary={pending.summary}
+          summary={pending}
           currentCount={allTasks(library.snapshot).length}
           importing={importing}
           locked={library.busy}
-          onCancel={() => setPending(null)}
+          onCancel={() => void cancelImport()}
           onConfirm={() => void confirmImport(pending)}
         />
       )}

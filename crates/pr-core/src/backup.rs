@@ -16,9 +16,9 @@ const BYTE_ORDER_MARK: char = '\u{feff}';
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Backup {
-    pub exported_at: DateTime<Utc>,
-    pub tags: Vec<Tag>,
-    pub tasks: Vec<Task>,
+    pub(crate) exported_at: DateTime<Utc>,
+    pub(crate) tags: Vec<Tag>,
+    pub(crate) tasks: Vec<Task>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
@@ -93,6 +93,14 @@ impl Backup {
         Ok(Backup { exported_at: envelope.exported_at, tags, tasks })
     }
 
+    pub fn tags(&self) -> &[Tag] {
+        &self.tags
+    }
+
+    pub fn tasks(&self) -> &[Task] {
+        &self.tasks
+    }
+
     pub fn summary(&self) -> BackupSummary {
         BackupSummary { exported_at: self.exported_at, task_count: self.tasks.len() }
     }
@@ -118,7 +126,7 @@ fn tags_from(raw: Vec<Value>) -> Result<Vec<Tag>, BackupError> {
 fn task_from(number: usize, raw: Value, tags: &[Tag]) -> Result<Task, BackupError> {
     let task: Task = serde_json::from_value(raw).map_err(|_| BackupError::InvalidTask { number, reason: None })?;
     let invalid = |reason| BackupError::InvalidTask { number, reason: Some(reason) };
-    let task = task.validated().map_err(invalid)?;
+    let task = task.validated_keeping_article_as_given().map_err(invalid)?;
     refuse_unknown_tags(&task, tags).map_err(invalid)?;
     Ok(task)
 }

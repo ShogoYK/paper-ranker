@@ -4,19 +4,19 @@ import { ArticleIconButton } from "@/components/ArticleLink";
 import { ImportanceBadge, UrgencyBadge } from "@/components/Badges";
 import { TagBadges } from "@/components/TagBadges";
 import { TaskActions } from "@/components/TaskActions";
+import { TaskTitleButton } from "@/components/TaskTitleButton";
 import { formatDeadline, formatMinutes } from "@/format";
 import type { ColumnId } from "./viewState";
 
 interface ColumnContext {
   titleOf: (id: TaskId) => string;
   prerequisiteLabel: (id: TaskId) => string;
-  onView: (id: TaskId) => void;
   tagsOf: (task: Task) => Tag[];
 }
 
 type Column = ColumnDef<RankedTask, unknown> & { id: ColumnId | "tags" | "prerequisites" | "actions"; header: string };
 
-export function taskColumns({ titleOf, prerequisiteLabel, onView, tagsOf }: ColumnContext): Column[] {
+export function taskColumns({ titleOf, prerequisiteLabel, tagsOf }: ColumnContext): Column[] {
   return [
     {
       id: "title",
@@ -25,13 +25,7 @@ export function taskColumns({ titleOf, prerequisiteLabel, onView, tagsOf }: Colu
       sortingFn: (a, b) => a.original.task.title.localeCompare(b.original.task.title, "pt-BR"),
       cell: ({ row }) => (
         <div className="flex items-center gap-1">
-          <button
-            title={row.original.task.title}
-            className="block min-w-0 truncate text-left font-medium hover:underline"
-            onClick={() => onView(row.original.task.id)}
-          >
-            {row.original.task.title}
-          </button>
+          <TaskTitleButton ranked={row.original} tooltip={row.original.task.title} className="block min-w-0 truncate font-medium" />
           <ArticleIconButton ranked={row.original} />
         </div>
       ),

@@ -46,7 +46,7 @@ test("a malformed hex shows the core refusal, Esc brings back the saved value, a
   const { user, calls } = await openTags({
     update_tag: () => {
       attempt += 1;
-      if (attempt === 1) throw "A cor precisa estar no formato #RRGGBB.";
+      if (attempt === 1) throw { message: "A cor precisa estar no formato #RRGGBB." };
       return recolored("Orientação", "#2F5D8A");
     },
   });
@@ -70,7 +70,7 @@ test("a malformed hex shows the core refusal, Esc brings back the saved value, a
 test("renaming Sociologia to metodologia shows the core refusal under the row", async () => {
   const { user, calls } = await openTags({
     update_tag: () => {
-      throw "Já existe uma tag com esse nome.";
+      throw { message: "Já existe uma tag com esse nome." };
     },
   });
   await user.clear(nameField("Sociologia"));
@@ -127,6 +127,48 @@ test("a new tag typed while a rename is still saving waits for it instead of bei
   await waitFor(() => expect(calls.some((c) => c.cmd === "create_tag")).toBe(true));
   expect(await screen.findByRole("textbox", { name: "Nome de Método" })).toBeInTheDocument();
   expect(tagsDialog().getByRole("textbox", { name: "Nome de Teoria social" })).not.toHaveAttribute("aria-invalid");
+});
+
+test("Enter followed by leaving the field while it is still saving renames once", async () => {
+  let finishRename: (snapshot: Snapshot) => void = () => {};
+  const { user, calls } = await openTags({ update_tag: () => new Promise<Snapshot>((resolve) => (finishRename = resolve)) });
+  await user.clear(nameField("Teoria"));
+  await user.type(nameField("Teoria"), "Teoria social{Enter}");
+  await user.tab();
+  finishRename({ ...monday, tags: monday.tags.map((tag) => (tag.name === "Teoria" ? { ...tag, name: "Teoria social" } : tag)) });
+  await waitFor(() => expect(tagsDialog().getByRole("textbox", { name: "Nome de Teoria social" })).toHaveAttribute("data-editing", "false"));
+  expect(calls.filter((c) => c.cmd === "update_tag")).toHaveLength(1);
+});
+
+test("Enter followed by leaving the field with a refused rename asks once and shows the refusal once", async () => {
+  let refuse: () => void = () => {};
+  const { user, calls } = await openTags({
+    update_tag: () => new Promise((_, reject) => (refuse = () => reject({ message: "Já existe uma tag com esse nome." }))),
+  });
+  await user.clear(nameField("Sociologia"));
+  await user.type(nameField("Sociologia"), "metodologia{Enter}");
+  await user.tab();
+  refuse();
+  expect(await tagsDialog().findByText("Já existe uma tag com esse nome.")).toBeInTheDocument();
+  expect(tagsDialog().getAllByText("Já existe uma tag com esse nome.")).toHaveLength(1);
+  expect(nameField("Sociologia")).toHaveValue("metodologia");
+  expect(calls.filter((c) => c.cmd === "update_tag")).toHaveLength(1);
+});
+
+test("leaving a field and then deleting another tag deletes it after the rename", async () => {
+  let finishRename: (snapshot: Snapshot) => void = () => {};
+  const withoutFichamento: Snapshot = { ...monday, tags: monday.tags.filter((tag) => tag.name !== "Fichamento") };
+  const { user, calls } = await openTags({
+    update_tag: () => new Promise<Snapshot>((resolve) => (finishRename = resolve)),
+    delete_tag: () => withoutFichamento,
+  });
+  await user.clear(nameField("Teoria"));
+  await user.type(nameField("Teoria"), "Teoria social");
+  await user.click(tagsDialog().getByRole("button", { name: "Excluir tag Fichamento" }));
+  await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Excluir" }));
+  expect(calls.some((c) => c.cmd === "delete_tag")).toBe(false);
+  finishRename(monday);
+  await waitFor(() => expect(tagsDialog().queryByRole("textbox", { name: "Nome de Fichamento" })).not.toBeInTheDocument());
 });
 
 test("recoloring extra sends its fixed name", async () => {
@@ -193,7 +235,7 @@ test("leaving the new tag empty or pressing Esc discards it without creating any
 test("a refused new name shows the core message under the new row and keeps what was typed", async () => {
   const { user } = await openTags({
     create_tag: () => {
-      throw "Já existe uma tag com esse nome.";
+      throw { message: "Já existe uma tag com esse nome." };
     },
   });
   await user.click(tagsDialog().getByRole("button", { name: "+ Nova tag" }));

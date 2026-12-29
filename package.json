@@ -18,7 +18,6 @@
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/react-table": "^8.21.3",
     "@tauri-apps/api": "^2.13.0",
-    "@tauri-apps/plugin-dialog": "^2.9.0",
     "@tiptap/core": "^3.35.3",
     "@tiptap/extension-bold": "^3.35.3",
     "@tiptap/extension-document": "^3.35.3",

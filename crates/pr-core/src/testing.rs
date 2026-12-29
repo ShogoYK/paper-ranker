@@ -5,6 +5,8 @@ use std::rc::Rc;
 use chrono::{DateTime, Duration, NaiveDate, TimeZone, Utc};
 use uuid::Uuid;
 
+use crate::backup::Backup;
+use crate::library::Library;
 use crate::snapshot::{RankedTask, Snapshot};
 use crate::store::{Changes, Store, Stored};
 use crate::tag::{Tag, TagDraft, TagId, EXTRA_TAG_COLOR};
@@ -61,6 +63,24 @@ pub fn every_field() -> Vec<Task> {
     tasks
 }
 
+pub fn exported_backup(tags: Vec<Tag>, tasks: Vec<Task>, now: DateTime<Utc>) -> Backup {
+    let store = MemoryStore::default();
+    {
+        let mut state = store.state.borrow_mut();
+        state.tags = tags;
+        state.tasks = tasks;
+    }
+    Library::new(store).export(now).expect("o MemoryStore sem falhas sempre exporta")
+}
+
+pub fn parsed_backup(tags: Vec<Tag>, tasks: Vec<Task>, now: DateTime<Utc>) -> Backup {
+    Backup::parse(&exported_backup(tags, tasks, now).to_json()).expect("o backup do teste passa na validação")
+}
+
+pub fn extra_tag_only() -> Vec<Tag> {
+    vec![Tag::extra(EXTRA_TAG_COLOR).expect("a cor padrão é válida")]
+}
+
 pub fn titles(items: &[RankedTask]) -> Vec<&str> {
     items.iter().map(|r| r.task.title.as_str()).collect()
 }
@@ -92,7 +112,7 @@ impl Default for MemoryState {
     fn default() -> Self {
         Self {
             tasks: Vec::new(),
-            tags: vec![Tag::extra(EXTRA_TAG_COLOR).expect("a cor padrão é válida")],
+            tags: extra_tag_only(),
             commits: 0,
             fail_next_commit: false,
             fail_loads_after_next_commit: false,

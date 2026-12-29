@@ -21,9 +21,9 @@ export function DeckProvider({ children }: { children: ReactNode }) {
   const reconciled = reconcileDeck(order, inProgress);
   if (!sameOrder(order, reconciled)) setOrder(reconciled);
 
-  const byId = new Map(snapshot.inProgress.map((ranked) => [ranked.task.id, ranked]));
+  const position = (ranked: RankedTask) => reconciled.indexOf(ranked.task.id);
   const deck: Deck = {
-    tasks: reconciled.map((id) => byId.get(id)!),
+    tasks: [...snapshot.inProgress].sort((a, b) => position(a) - position(b)),
     bringToFront: (id) => setOrder(bringToFront(reconciled, id)),
   };
   return <DeckContext.Provider value={deck}>{children}</DeckContext.Provider>;

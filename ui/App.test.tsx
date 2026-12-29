@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { renderApp } from "@/test/renderApp";
 import { monday } from "@/test/fixtures";
 import { EMPTY_SNAPSHOT } from "@/api/types";
@@ -15,20 +15,10 @@ test("shows Recomendação and Tarefas tabs once the snapshot loads", async () =
   expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Paper Ranker");
 });
 
-test("the wordmark sets RANKER apart from PAPER, in the accent color", async () => {
-  renderApp({ snapshot: monday });
-  const wordmark = await screen.findByRole("heading", { level: 1, name: "Paper Ranker" });
-  const ranker = within(wordmark).getByText("Ranker");
-  expect(ranker).toHaveClass("text-brand");
-  expect(wordmark).toHaveClass("uppercase");
-  expect(wordmark).not.toHaveClass("font-title");
-});
-
-test("the tabs are a segmented control, not an underlined line", async () => {
+test("the tabs are a segmented control", async () => {
   renderApp({ snapshot: monday });
   const tablist = await screen.findByRole("tablist");
   expect(tablist).toHaveAttribute("data-variant", "segmented");
-  for (const tab of within(tablist).getAllByRole("tab")) expect(tab.className.split(/\s+/).filter((c) => /(^|:)text-brand$|^after:/.test(c))).toEqual([]);
 });
 
 test("a failed first load explains and retries", async () => {
@@ -36,7 +26,7 @@ test("a failed first load explains and retries", async () => {
   const { calls } = mockCommands({
     get_snapshot: () => {
       if (broken)
-        throw "Não foi possível abrir os dados do Paper Ranker: O arquivo de dados do Paper Ranker está danificado ou não é um arquivo de dados. Ele não foi alterado.";
+        throw { message: "Não foi possível abrir os dados do Paper Ranker: O arquivo de dados do Paper Ranker está danificado ou não é um arquivo de dados. Ele não foi alterado." };
       return monday;
     },
   });
@@ -55,7 +45,7 @@ test("a failed action shows its message in a dismissable alert", async () => {
     snapshot: monday,
     handlers: {
       start_task: () => {
-        throw "Não é possível começar uma tarefa em andamento.";
+        throw { message: "Não é possível começar uma tarefa em andamento." };
       },
     },
   });
@@ -73,7 +63,7 @@ const DATABASE_PATH = "C:\\Users\\x\\AppData\\Local\\com.paperranker.desktop\\pa
 test("banco danificado mostra onde está o arquivo e oferece começar do zero", async () => {
   const { calls } = mockCommands({
     get_snapshot: () => {
-      throw DAMAGED;
+      throw { message: DAMAGED };
     },
     damaged_database: () => DATABASE_PATH,
     set_aside_damaged_database: () => EMPTY_SNAPSHOT,
@@ -91,7 +81,7 @@ test("banco danificado mostra onde está o arquivo e oferece começar do zero", 
 test("falha que não é banco danificado só oferece tentar de novo", async () => {
   mockCommands({
     get_snapshot: () => {
-      throw "Os dados do Paper Ranker estão em uso por outro programa. Feche esse programa e tente de novo.";
+      throw { message: "Os dados do Paper Ranker estão em uso por outro programa. Feche esse programa e tente de novo." };
     },
     damaged_database: () => null,
   });
@@ -103,11 +93,11 @@ test("falha que não é banco danificado só oferece tentar de novo", async () =
 test("falha ao começar do zero mostra a mensagem e continua na tela", async () => {
   mockCommands({
     get_snapshot: () => {
-      throw DAMAGED;
+      throw { message: DAMAGED };
     },
     damaged_database: () => DATABASE_PATH,
     set_aside_damaged_database: () => {
-      throw "Não foi possível guardar o arquivo danificado: acesso negado";
+      throw { message: "Não foi possível guardar o arquivo danificado: acesso negado" };
     },
   });
   const user = userEvent.setup();

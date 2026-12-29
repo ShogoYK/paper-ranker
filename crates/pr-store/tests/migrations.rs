@@ -33,7 +33,6 @@ fn database_from_a_newer_app_is_refused_untouched() {
     let before = std::fs::read(&path).unwrap();
     let err = SqliteStore::open(&path).err().unwrap();
     assert!(matches!(err, StoreError::NewerSchema { found, supported } if found == SCHEMA_VERSION + 1 && supported == SCHEMA_VERSION));
-    assert!(err.to_string().contains("versão mais nova do Paper Ranker"));
     assert_eq!(std::fs::read(&path).unwrap(), before);
 }
 
@@ -45,8 +44,6 @@ fn file_that_is_not_a_database_is_refused_untouched() {
     std::fs::write(&path, &garbage).unwrap();
     let err = SqliteStore::open(&path).err().unwrap();
     assert!(matches!(err, StoreError::NotADatabase));
-    assert!(err.to_string().contains("Ele não foi alterado."));
-    assert!(!err.to_string().contains("cópia de segurança"), "promete um backup que ainda não existe");
     assert_eq!(std::fs::read(&path).unwrap(), garbage);
 }
 

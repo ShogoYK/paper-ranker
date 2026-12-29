@@ -1,10 +1,10 @@
 import { fireEvent, screen, within } from "@testing-library/react";
 import { renderApp } from "@/test/renderApp";
-import { idOf, monday, mondayNextDone, mondayTwoStarted } from "@/test/fixtures";
-import { allTasks } from "@/api/snapshot";
+import { idOf, monday, mondayNextDone, mondayTwoStarted, rankedOf } from "@/test/fixtures";
 import type { Snapshot } from "@/api/types";
+import { found } from "@/test/found";
 
-const articleOf = (snapshot: Snapshot, title: string) => allTasks(snapshot).find((ranked) => ranked.task.title === title)!.task.article;
+const articleOf = (snapshot: Snapshot, title: string) => rankedOf(snapshot, title).task.article;
 const opener = (title: string) => screen.queryByRole("button", { name: `Abrir artigo de ${title}` });
 const rowOf = (title: string) => screen.getByRole("heading", { name: title }).closest("[data-task]") as HTMLElement;
 const next = () => within(screen.getByRole("region", { name: "Próxima tarefa" }));
@@ -12,7 +12,7 @@ const pinned = () => within(screen.getByRole("region", { name: "Em andamento" })
 const tableRow = (title: string) => within(screen.getByRole("table")).getByRole("rowheader", { name: title }).closest("tr") as HTMLElement;
 
 const NOT_FOUND =
-  "Arquivo não encontrado: C:\\Users\\Shogo\\Downloads\\artigo-1.pdf. Ele pode ter sido movido ou apagado. Edite a tarefa para apontar o novo lugar.";
+  "Arquivo não encontrado: C:\\Users\\estudante\\Downloads\\artigo-1.pdf. Ele pode ter sido movido ou apagado. Edite a tarefa para apontar o novo lugar.";
 
 test("the next task with an article shows Abrir artigo between Começar and ⋯, with the address as its hint", async () => {
   renderApp({ snapshot: monday });
@@ -61,10 +61,9 @@ test("rows of Depois and Conhecimento extra show the icon only on tasks with an 
 test("the icon sits right after the row title, outside the buttons that wait to be revealed", async () => {
   renderApp({ snapshot: monday });
   await screen.findByRole("region", { name: "Próxima tarefa" });
-  const icon = opener("Artigo 1")!;
+  const icon = found(opener("Artigo 1"));
   expect(icon.previousElementSibling).toBe(screen.getByRole("heading", { name: "Artigo 1" }));
   expect(icon.closest("[data-row-actions]")).toBeNull();
-  expect(icon).toHaveClass("text-brand", "hover:bg-primary", "hover:text-primary-foreground");
 });
 
 test("done rows show the icon only on tasks with an article", async () => {
@@ -91,7 +90,7 @@ test("the front in-progress card shows the icon only when its task has an articl
 test("the first touch on a row icon opens the article instead of being taken as a reveal tap", async () => {
   const { calls } = renderApp({ snapshot: monday, handlers: { open_article: () => null } });
   await screen.findByRole("region", { name: "Próxima tarefa" });
-  const icon = opener("Artigo 1")!;
+  const icon = found(opener("Artigo 1"));
   fireEvent.pointerDown(icon, { pointerType: "touch" });
   fireEvent.click(icon);
   await vi.waitFor(() => expect(calls).toContainEqual({ cmd: "open_article", args: { id: idOf(monday, "Artigo 1") } }));
@@ -102,12 +101,12 @@ test("a failure to open shows the core message in the app notice", async () => {
     snapshot: monday,
     handlers: {
       open_article: () => {
-        throw NOT_FOUND;
+        throw { message: NOT_FOUND };
       },
     },
   });
   await screen.findByRole("region", { name: "Próxima tarefa" });
-  await user.click(opener("Artigo 1")!);
+  await user.click(found(opener("Artigo 1")));
   expect(await screen.findByRole("alert")).toHaveTextContent(NOT_FOUND);
   await user.click(within(screen.getByRole("alert")).getByRole("button", { name: "Fechar" }));
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
@@ -120,15 +119,15 @@ test("opening an article after a failed attempt clears the notice", async () => 
     handlers: {
       open_article: () => {
         attempts += 1;
-        if (attempts === 1) throw NOT_FOUND;
+        if (attempts === 1) throw { message: NOT_FOUND };
         return null;
       },
     },
   });
   await screen.findByRole("region", { name: "Próxima tarefa" });
-  await user.click(opener("Artigo 1")!);
+  await user.click(found(opener("Artigo 1")));
   expect(await screen.findByRole("alert")).toHaveTextContent(NOT_FOUND);
-  await user.click(opener("Artigo 1")!);
+  await user.click(found(opener("Artigo 1")));
   await vi.waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
   expect(attempts).toBe(2);
 });

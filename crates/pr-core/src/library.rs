@@ -4,12 +4,12 @@ use std::fmt;
 use chrono::{DateTime, Utc};
 
 use crate::backup::Backup;
-use crate::graph::{validate_prerequisites, GraphError};
+use crate::graph::{affected_by_deleting, validate_prerequisites, GraphError};
 use crate::snapshot::{snapshot, Snapshot};
 use crate::status::TransitionError;
 use crate::store::{Changes, Store, Stored};
 use crate::tag::{normalize_name, refuse_duplicate_name, refuse_unknown_tags, Tag, TagDraft, TagError, TagId};
-use crate::task::{Task, TaskDraft, TaskId, ValidationError};
+use crate::task::{DraftField, Task, TaskDraft, TaskId, ValidationError};
 
 #[derive(Debug)]
 pub enum LibraryError<E> {
@@ -46,6 +46,15 @@ impl<E> From<GraphError> for LibraryError<E> {
     }
 }
 
+impl<E> LibraryError<E> {
+    pub fn field(&self) -> Option<DraftField> {
+        match self {
+            Self::Validation(e) => e.field(),
+            _ => None,
+        }
+    }
+}
+
 pub struct Library<S: Store> {
     store: S,
 }
@@ -58,7 +67,8 @@ impl<S: Store> Library<S> {
     }
 
     pub fn snapshot(&self) -> Outcome<S> {
-        Ok(view(self.load()?))
+        let stored = self.load()?;
+        Ok(snapshot(&stored.tasks, &stored.tags))
     }
 
     pub fn task(&self, id: TaskId) -> Result<Task, LibraryError<S::Error>> {
@@ -101,9 +111,10 @@ impl<S: Store> Library<S> {
     pub fn delete(&mut self, id: TaskId) -> Outcome<S> {
         let tasks = self.load()?.tasks;
         find(&tasks, id)?;
+        let affected = affected_by_deleting(id, &tasks);
         let freed_dependents = tasks
             .into_iter()
-            .filter(|t| t.prerequisites.contains(&id))
+            .filter(|t| affected.contains(&t.id))
             .map(|mut t| {
                 t.prerequisites.remove(&id);
                 t
@@ -178,16 +189,12 @@ impl<S: Store> Library<S> {
     fn save(&mut self, changes: Changes) -> Outcome<S> {
         self.store.commit(changes).map_err(LibraryError::Storage)?;
         let saved = self.store.load().map_err(LibraryError::SavedButNotReloaded)?;
-        Ok(view(saved))
+        Ok(snapshot(&saved.tasks, &saved.tags))
     }
 
     fn load(&self) -> Result<Stored, LibraryError<S::Error>> {
         self.store.load().map_err(LibraryError::Storage)
     }
-}
-
-fn view(stored: Stored) -> Snapshot {
-    Snapshot { tags: stored.tags, ..snapshot(&stored.tasks) }
 }
 
 fn find_tag<E>(tags: &[Tag], id: TagId) -> Result<Tag, LibraryError<E>> {

@@ -2325,6 +2325,7 @@ dependencies = [
  "chrono",
  "pr-core",
  "pr-store",
+ "serde",
  "serde_json",
  "tauri",
  "tauri-build",
@@ -2517,7 +2518,9 @@ version = "0.1.0"
 dependencies = [
  "chrono",
  "pr-core",
+ "pr-store",
  "rusqlite",
+ "serde_json",
  "tempfile",
  "uuid",
 ]

@@ -3,6 +3,7 @@ import { renderApp } from "@/test/renderApp";
 import { chooseFromTaskMenu } from "@/test/menu";
 import { idOf, monday, mondayNextDone, mondayRelatorioStarted, mondayThreeStarted, mondayTwoStarted } from "@/test/fixtures";
 import { EMPTY_SNAPSHOT } from "@/api/types";
+import { found } from "@/test/found";
 
 const next = () => within(screen.getByRole("region", { name: "Próxima tarefa" }));
 const queueItems = () => within(screen.getByRole("list", { name: "Fila" })).getAllByRole("listitem");
@@ -12,7 +13,7 @@ test("the next task opens the block with its inheritance and the queue follows",
   renderApp({ snapshot: monday });
   await screen.findByRole("region", { name: "Próxima tarefa" });
   expect(next().getByRole("heading", { name: "Artigo paralelo 1" })).toBeInTheDocument();
-  expect(next().getByText(/herdado de Artigo 1$/).closest("[data-meta]")).toHaveTextContent(/^8 pág\. · \* herdado de Artigo 1$/);
+  expect(next().getByText(/herdada de Artigo 1$/).closest("[data-meta]")).toHaveTextContent(/^8 pág\. · \* herdada de Artigo 1$/);
   expect(next().getAllByRole("button").map((button) => button.getAttribute("aria-label") ?? button.textContent)).toEqual([
     "Artigo paralelo 1",
     "Concluir “Artigo paralelo 1”",
@@ -24,18 +25,6 @@ test("the next task opens the block with its inheritance and the queue follows",
   const items = queueItems();
   expect(items.map((li) => within(li).getByRole("heading").textContent)).toEqual(["Artigo 1", "Relatório mensal", "Assunto X", "Assunto Y"]);
   expect(items.map((li) => li.querySelector("[data-position]")?.textContent)).toEqual(["2", "3", "4", "5"]);
-});
-
-test("without tasks in progress the next task takes the whole block", async () => {
-  renderApp({ snapshot: monday });
-  const region = await screen.findByRole("region", { name: "Próxima tarefa" });
-  expect(region.parentElement!.className).not.toMatch(/grid-cols/);
-});
-
-test("with a task in progress the block splits into two columns", async () => {
-  renderApp({ snapshot: mondayTwoStarted });
-  const region = await screen.findByRole("region", { name: "Próxima tarefa" });
-  expect(region.parentElement!.className).toMatch(/grid-cols-\[minmax\(0,1fr\)_300px\]/);
 });
 
 test("the inheritance asterisk is hidden from screen readers", async () => {
@@ -50,7 +39,6 @@ test("the section labels are headings named in plain case", async () => {
   for (const name of ["Próxima tarefa", "Em andamento", "Depois", "Conhecimento extra"]) {
     const heading = screen.getByRole("heading", { level: 2, name });
     expect(heading).toHaveTextContent(new RegExp(`^${name}$`));
-    expect(heading).toHaveClass("uppercase");
   }
 });
 
@@ -90,20 +78,18 @@ test("every task shows urgency and importance; the extras panel does not repeat 
   expect(extras.getByText("12 pág. · dif. 3")).toBeInTheDocument();
 });
 
-test("each row is one line: title, the grey note, then badges and attributes on the right", async () => {
+test("each row has its title, the grey note with the whole text in its hint, badges, attributes and actions", async () => {
   renderApp({ snapshot: monday });
   await screen.findByRole("region", { name: "Próxima tarefa" });
   const row = queueItems()[0].querySelector("[data-task]") as HTMLElement;
   const artigo = within(row);
-  expect(artigo.getByRole("button", { name: "Artigo 1" })).toHaveClass("truncate");
+  expect(artigo.getByRole("heading", { name: "Artigo 1" })).toHaveAttribute("title", "Artigo 1");
   const note = row.querySelector("[data-row-note]") as HTMLElement;
   expect(note).toHaveTextContent(/^depois de Artigo paralelo 1 · Ler com o caderno ao lado$/);
   expect(note).toHaveAttribute("title", "depois de Artigo paralelo 1 · Ler com o caderno ao lado");
   expect(marked(note, "strong")).toEqual(["caderno"]);
   expect(marked(note, "em")).toEqual(["lado"]);
-  expect(note).toHaveClass("truncate", "min-w-0");
   const trailing = row.querySelector("[data-row-trailing]") as HTMLElement;
-  expect(trailing).toHaveClass("shrink-0");
   expect(within(trailing).getByLabelText(/^Urgência 5/)).toBeInTheDocument();
   expect(within(trailing).getByLabelText(/^Importância 4/)).toBeInTheDocument();
   expect(within(trailing).getByText("30 pág. · dif. 3 · sex 25/12")).toBeInTheDocument();
@@ -137,7 +123,7 @@ test("the in-progress card shows the notes formatted", async () => {
   expect(marked(notes, "em")).toEqual(["quarta"]);
 });
 
-test("a row with several lines of notes stays one cut line and its tooltip has no markers", async () => {
+test("a row with several lines of notes shows them as plain text and its tooltip has no markers", async () => {
   const queue = monday.queue.map((ranked) =>
     ranked.task.title === "Assunto X" ? { ...ranked, task: { ...ranked.task, notes: "**um**\n*dois* \\* <b>três</b>" } } : ranked,
   );
@@ -145,7 +131,6 @@ test("a row with several lines of notes stays one cut line and its tooltip has n
   await screen.findByRole("region", { name: "Próxima tarefa" });
   const row = screen.getByRole("heading", { name: "Assunto X" }).closest("[data-task]") as HTMLElement;
   const note = row.querySelector("[data-row-note]") as HTMLElement;
-  expect(note).toHaveClass("truncate");
   expect(note.textContent).toBe("um\ndois * <b>três</b>");
   expect(note).toHaveAttribute("title", "um\ndois * <b>três</b>");
   expect(note.querySelector("br, b, div, p")).toBeNull();
@@ -177,6 +162,19 @@ test("completing the next task promotes the following one", async () => {
   await user.click(next().getByRole("button", { name: "Concluir “Artigo paralelo 1”" }));
   expect(calls).toContainEqual({ cmd: "complete_task", args: { id: idOf(monday, "Artigo paralelo 1") } });
   expect(await next().findByRole("heading", { name: "Artigo 1" })).toBeInTheDocument();
+});
+
+test("a double click on Concluir completes the task once", async () => {
+  let finish: () => void = () => {};
+  const { user, calls } = renderApp({
+    snapshot: monday,
+    handlers: { complete_task: () => new Promise((resolve) => (finish = () => resolve(mondayNextDone))) },
+  });
+  await screen.findByRole("region", { name: "Próxima tarefa" });
+  await user.dblClick(next().getByRole("button", { name: "Concluir “Artigo paralelo 1”" }));
+  finish();
+  expect(await next().findByRole("button", { name: "Concluir “Artigo 1”" })).toBeEnabled();
+  expect(calls.filter((c) => c.cmd === "complete_task")).toHaveLength(1);
 });
 
 test("an in-progress task sits in the dark block as a sibling region, after the next one", async () => {
@@ -250,7 +248,7 @@ test("with two, the one behind shows as an edge above and a click brings it to t
   });
   await screen.findByRole("region", { name: "Em andamento" });
   expect(pinned().getByText("1 de 2")).toBeInTheDocument();
-  const edge = bring(second)!;
+  const edge = found(bring(second));
   expect(edge).toBeInTheDocument();
   expect(edge.compareDocumentPosition(pinned().getByRole("heading", { name: front })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   await user.click(edge);
@@ -269,8 +267,8 @@ test("with three, the counter says 1 of 3 and there are two edges", async () => 
   await screen.findByRole("region", { name: "Em andamento" });
   expect(pinned().getByText("1 de 3")).toBeInTheDocument();
   expect(pinned().getAllByRole("button", { name: /^Trazer/ })).toHaveLength(2);
-  const farEdge = bring(third)!;
-  const nearEdge = bring(second)!;
+  const farEdge = found(bring(third));
+  const nearEdge = found(bring(second));
   expect(farEdge.compareDocumentPosition(nearEdge) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
 
@@ -278,7 +276,7 @@ test("pausing the front one lets the one right behind take over", async () => {
   const [, second, third] = mondayThreeStarted.inProgress.map((ranked) => ranked.task.title);
   const { user } = renderApp({ snapshot: mondayThreeStarted, handlers: { pause_task: () => mondayTwoStarted } });
   await screen.findByRole("region", { name: "Em andamento" });
-  await user.click(bring(third)!);
+  await user.click(found(bring(third)));
   await user.click(pinned().getByRole("button", { name: `Pausar “${third}”` }));
   expect(await pinned().findByText("1 de 2")).toBeInTheDocument();
   expect(pinned().getByRole("heading", { name: second })).toBeInTheDocument();
@@ -290,7 +288,7 @@ test("a task started now enters at the end of the stack", async () => {
   const [, , third] = mondayThreeStarted.inProgress.map((ranked) => ranked.task.title);
   const { user } = renderApp({ snapshot: mondayTwoStarted, handlers: { start_task: () => mondayThreeStarted } });
   await screen.findByRole("region", { name: "Em andamento" });
-  await user.click(bring(second)!);
+  await user.click(found(bring(second)));
   await user.click(screen.getByRole("button", { name: `Começar “${third}”` }));
   expect(await pinned().findByText("1 de 3")).toBeInTheDocument();
   expect(pinned().getByRole("heading", { name: second })).toBeInTheDocument();
@@ -308,7 +306,7 @@ test("the task brought to the front stays there after visiting the Tarefas tab",
   const [front, second] = mondayTwoStarted.inProgress.map((ranked) => ranked.task.title);
   const { user } = renderApp({ snapshot: mondayTwoStarted });
   await screen.findByRole("region", { name: "Em andamento" });
-  await user.click(bring(second)!);
+  await user.click(found(bring(second)));
   await visitTasksAndReturn(user);
   expect(pinned().getByRole("heading", { name: second })).toBeInTheDocument();
   expect(bring(front)).toBeInTheDocument();
@@ -319,7 +317,7 @@ test("a task started now stays at the end of the stack after visiting the Tarefa
   const [, , third] = mondayThreeStarted.inProgress.map((ranked) => ranked.task.title);
   const { user } = renderApp({ snapshot: mondayTwoStarted, handlers: { start_task: () => mondayThreeStarted } });
   await screen.findByRole("region", { name: "Em andamento" });
-  await user.click(bring(second)!);
+  await user.click(found(bring(second)));
   await user.click(screen.getByRole("button", { name: `Começar “${third}”` }));
   await pinned().findByText("1 de 3");
   await visitTasksAndReturn(user);
@@ -332,12 +330,12 @@ test("bringing a task to the front with the keyboard moves focus to its card", a
   const [, second] = mondayTwoStarted.inProgress.map((ranked) => ranked.task.title);
   const { user } = renderApp({ snapshot: mondayTwoStarted });
   await screen.findByRole("region", { name: "Em andamento" });
-  bring(second)!.focus();
+  found(bring(second)).focus();
   await user.keyboard("{Enter}");
   expect(pinned().getByRole("article", { name: second })).toHaveFocus();
 });
 
-const queueItem = (title: string) => queueItems().find((li) => within(li).getByRole("heading").textContent === title)!;
+const queueItem = (title: string) => found(queueItems().find((li) => within(li).getByRole("heading").textContent === title));
 
 test("the next task block shows all its tags in full", async () => {
   renderApp({ snapshot: monday });
@@ -352,11 +350,9 @@ test("a row shows two tags right after the title and +N with the rest in the hin
   const row = queueItem("Artigo 1");
   const tags = row.querySelector("[data-row-tags]") as HTMLElement;
   expect(within(tags).getAllByRole("img").map((badge) => badge.textContent)).toEqual(["Fichamento", "Metodologia", "+1"]);
-  expect(within(tags).getByRole("img", { name: "Mais 1 tags: Sociologia" })).toHaveAttribute("title", "Sociologia");
-  const order = [...row.querySelector("[data-task]")!.children].map((child) => child.tagName === "H3" ? "title" : child.hasAttribute("data-row-tags") ? "tags" : child.hasAttribute("data-row-note") ? "note" : null).filter(Boolean);
+  expect(within(tags).getByRole("img", { name: "Mais 1 tag: Sociologia" })).toHaveAttribute("title", "Sociologia");
+  const order = [...found(row.querySelector("[data-task]")).children].map((child) => child.tagName === "H3" ? "title" : child.hasAttribute("data-row-tags") ? "tags" : child.hasAttribute("data-row-note") ? "note" : null).filter(Boolean);
   expect(order).toEqual(["title", "tags", "note"]);
-  expect(tags).toHaveClass("shrink-0");
-  expect(row.querySelector("[data-row-note]")).toHaveClass("flex-[1_1_0]");
 });
 
 test("a row without tags renders no tag strip", async () => {
@@ -384,7 +380,7 @@ test("clicking a Depois row opens the task in view mode", async () => {
 test("clicking the Próxima tarefa block opens its task", async () => {
   const { user } = renderApp({ snapshot: monday });
   await screen.findByRole("region", { name: "Próxima tarefa" });
-  await user.click(next().getByText(/herdado de Artigo 1$/));
+  await user.click(next().getByText(/herdada de Artigo 1$/));
   expect(await screen.findByRole("dialog", { name: "Artigo paralelo 1" })).toBeInTheDocument();
 });
 

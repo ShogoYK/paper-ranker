@@ -9,7 +9,7 @@ Este arquivo é um índice e um conjunto de regras, não o spec. Spec: `docs/sup
 1. **Início:** leia a seção 13 do spec ("Progresso das entregas" e "Onde paramos").
 2. **Fim de cada tarefa:** atualize os docs que a mudança tornou falsos ou incompletos.
 3. **Fim de cada entrega (E0–E5):** dispare um subagente revisor *frio*. Passe só o caminho do spec, a entrega e a lista de arquivos alterados. Peça que verifique a definição de pronto (seção 10) e as regras abaixo. Corrija o que ele encontrar antes de marcar a entrega.
-4. **Fim da sessão:** marque na seção 13 só o que tem evidência (teste rodado, tela conferida) e adicione uma linha datada em "Onde paramos".
+4. **Fim da sessão:** marque na seção 13 só o que tem evidência (teste rodado, tela conferida) e substitua a última entrada de "Onde paramos" por uma linha datada (regra na seção 13).
 
 ## Regras
 

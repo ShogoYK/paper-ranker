@@ -343,6 +343,7 @@ Plano concluído e removido; ver `git log`.
 - [x] 5. Qualidade do código da UI
 - [x] 6. Testes
 - [x] 7. Documentação
+- [x] Merge na `main` e versão 1.0.2 lançada (tag `v1.0.2`, release no GitHub com o instalador)
 
 ### v1
 - [ ] Uma semana real de uso pela amiga, e o que ela relatar foi registrado
@@ -388,4 +389,4 @@ Aqui ficam só a última entrada e as decisões que ainda valem e não têm outr
 - 2026-12-19: o usuário autorizou commitar ao fim de cada entrega, sem pedir de novo.
 
 **Última entrada**
-- 2026-12-28: **Correções da auditoria, tarefas 1 a 7** (branch `fix/correcoes-da-auditoria`). Exportar e importar abrem o diálogo nativo no Rust e nenhum comando recebe caminho; toda recusa chega como `{ field?, message }`; `Backup` e `Snapshot` têm as invariantes garantidas pelo tipo; cada regra ficou num lugar só (o retrato traz `affectedByDeletion`, o texto de herança é "herdada de …" e o armazenamento lê as tags com `ORDER BY id`, só por determinismo, porque a ordem de exibição é da UI); a UI ganhou uma fila de comandos; os testes deixaram de conferir classes e a ida e volta do backup pelo IPC cobre tags; a documentação perdeu os planos concluídos, o histórico antigo e as repetições. Evidência: `npm run check` com saída 0; testes vermelhos antes e verdes depois nas tarefas 1, 2, 4 e 5, e mutações derrubando o teste de ida e volta na 6. Nada foi conferido no app real (ver "Pendências abertas"). Revisor frio do plano inteiro: pronto para merge, sem achado crítico ou importante; os menores foram corrigidos (`299e557`). **Próximo passo:** merge na `main` e, depois, versão e instalador novos (o 1.0.1 é anterior a estas correções).
+- 2026-12-28: **Versão 1.0.2 lançada com as correções da auditoria.** As sete tarefas entraram na `main` (merge `b215ce9`); o revisor frio do plano inteiro deu pronto para merge, sem achado crítico ou importante, e os menores foram corrigidos. A versão subiu em `src-tauri/Cargo.toml` (`9bbabb4`), a tag `v1.0.2` foi enviada e a release https://github.com/ShogoYK/paper-ranker/releases/tag/v1.0.2 tem o instalador `PaperRanker_1.0.2_x64-setup.exe` anexado. O `CLAUDE.md` passou a mandar substituir a última entrada de "Onde paramos". Evidência: `npm run check` com saída 0 no resultado do merge e de novo antes do `npm run bundle`; a release foi conferida com `gh release view`. Nada das correções foi conferido no app real (ver "Pendências abertas"). **Próximo passo:** instalar a 1.0.2 e conferir no app real o que "Pendências abertas" lista, começando por exportar e importar um backup.
